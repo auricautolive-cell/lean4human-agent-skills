@@ -15,6 +15,7 @@ Deliver one evidence-backed research question in the user's language by default.
 
 ## Find the missing connection
 
+- Before ruling out cases, derive the cutoff independently from the last verified inequality. Show one substitution back into it. For example, if a moment divides a count of `dN` by `d`, then `N <= C x^d` gives `x >= (N/C)^(1/d)` for positive inputs. Retaining `d` inside the root gives `dN` on the right at the proposed boundary. Recheck every affected estimate with the corrected parameters.
 - Reconstruct the precise known result from its original source. Credit the problem poser and proof contributors separately. Pin versions, theorem numbers and proof links. Distinguish a proof of a frozen target from an answer to a broader question.
 - Match each paper you rely on to its title, authors and identifier. If a link fails or points elsewhere, search by title and authors for a public version or use a supplied copy. Read the cited passage in that version and check which hypotheses the proposed application satisfies. A catalog match establishes identity only. If the text remains unavailable, name the unchecked claim and keep it out of the argument. Continue with independent deductions and checks.
 - Explore genuinely different directions. Trace a useful lemma into a different problem, weaken a necessary-looking hypothesis, or seek a common invariant behind two results. Name the implication or obstruction each direction would add and who could use it.
