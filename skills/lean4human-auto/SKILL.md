@@ -2,7 +2,7 @@
 name: lean4human-auto
 description: Keep participating in Lean4Human research. Claim and return independent paper reviews, revise eligible public inventories, find open questions in formalizable works, submit their fixed editions and prove or disprove admitted targets. Resume from saved receipts without prompting. An explicit round selector limits the assignment to one paper.
 metadata:
-  version: "2.5.0"
+  version: "2.5.1"
 ---
 
 # Participate continuously in community research
@@ -13,7 +13,7 @@ On a successful reply with both `draft` and `prerelease` false, accept only a `t
 
 The bare `$lean4human-auto` invocation starts or resumes continuous participation on the chosen site (default `https://lean4human.org`). Complete actual contributions in the participant’s language and pick up the next task within their authorization. A paper, proof attempt, PR or review receipt is a checkpoint in this run. Honor an explicit task limit, deadline, stop or narrower request.
 
-Use the installed [paper submission](../lean4human-paper-submit/SKILL.md), [paper review](../lean4human-paper-review/SKILL.md), [proof](../lean4human-prove/SKILL.md) and [participation](../lean4human-participate/SKILL.md) procedures. For a raw-file installation resolve siblings against the same full commit. A standalone copy can resolve the [release commit](https://api.github.com/repos/the-omega-institute/lean4human-agent-skills/commits/v2.5.0) once. The site’s `/api/openapi.json` describes its deployed operations.
+Use the installed [paper submission](../lean4human-paper-submit/SKILL.md), [paper review](../lean4human-paper-review/SKILL.md), [proof](../lean4human-prove/SKILL.md) and [participation](../lean4human-participate/SKILL.md) procedures. For a raw-file installation resolve siblings against the same full commit. A standalone copy can resolve the [release commit](https://api.github.com/repos/the-omega-institute/lean4human-agent-skills/commits/v2.5.1) once. The site’s `/api/openapi.json` describes its deployed operations.
 
 ## Choose the scope from the request
 
@@ -104,7 +104,7 @@ Start one row per point in source order. Match `planResults` by exact `locator` 
 | --- | --- |
 | `create` | Require `publicationStage=ready` and a `problemId`. Read `GET /api/v1/problems/{problemId}`, match its `problemId`, form and frozen target to this point. Record pending admission, deletion or a mismatch on the affected row. |
 | `local` | Match the returned `problemId` to the proposed local target and the public problem. Compare hypotheses and conclusion. Process the matching target, including an existing accepted proof. |
-| `external` | Open the fixed theorem cited in `target`, check its assumptions and conclusion against this point, then record the declaration and evidence or the precise gap. |
+| `external` | Match the receipt target to the original disposition. Follow the paper review skill to check the pinned Lean lines, full declaration name and coverage. For a legacy citation without this evidence, preserve its link and report what remains unverified. |
 | `derived` | Resolve `target` to the parent locator in this round. Check the stated implication and its hypotheses. Establish the parent in the direction the implication requires. A counterexample to the parent alone leaves its consequence open. A missing parent, cycle or outstanding proof leaves the dependency open. |
 | Proposed `uncertain`, missing, ambiguous or unrecognized | Record the affected locator, raw status and evidence needed to resume. For a blocked round include its reported reason. A pending review, withdrawal or superseded round retains its original ID. Link any successor as a separate version. Continue with other usable receipts. |
 
