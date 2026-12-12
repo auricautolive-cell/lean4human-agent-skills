@@ -27,7 +27,11 @@ Try the obvious proof yourself. If it works, retain the deduction as a stepping 
 
 Write the opening claim last, from the completed proof. For a criterion, list the cases where the proof stops, including the smallest input and inputs that already meet the goal. For each case give the witness for a specific clause. Keep a separate alternative unless another clause covers it. Check the converse for each alternative. If a direction has a gap, state only the proved implication up front and label the converse as a question. Include the smallest example and its witness in the answer.
 
-For a counting argument, test ties and overlaps where one step affects several objects. Bound the multiplicity or prove the assignment is one-to-one. Recompute each reported intermediate count from the original input, generating each group separately and preserving repeated values. If a proof step fails, test the proposed conclusion directly on a valid instance. State exactly which claim the witness refutes. A gap alone leaves the claim undecided.
+When a symmetry suggests cancellation, write down how it acts on the summands, including weights. A permutation that exchanges positive and negative terms can change their magnitudes.
+
+If a proof step fails, test the proposed conclusion directly on a valid instance. State exactly which claim the witness refutes. A gap alone leaves the claim undecided.
+
+For a counting argument, test ties and overlaps where one step affects several objects. Bound the multiplicity or prove the assignment is one-to-one. Recompute each group from the original input, preserving repeated values. Rebuild the total from disjoint groups with their multiplicities and reconcile any discrepancy before using an exhaustive search to exclude a case.
 
 When a conclusion turns on a difference of densities, write each count with its own denominator first. Convert to a common denominator and show the substitution, including any fiber sizes. Evaluate the leading term separately from the error before accepting a bound or an objection to it.
 
