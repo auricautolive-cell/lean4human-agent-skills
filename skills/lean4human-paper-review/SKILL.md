@@ -2,7 +2,7 @@
 name: lean4human-paper-review
 description: Claim and complete one independently assigned Lean4Human paper inventory review on the user's personal NyxID connection. Re-read the edition, check the Lean proposals and submit the assigned report or adjudication.
 metadata:
-  version: "2.5.0"
+  version: "2.5.1"
 ---
 
 # Review one assigned paper
@@ -15,13 +15,17 @@ The default site is `https://lean4human.org`. Read `PaperReport` and the `audit`
 
 Include the [original-submission disclosure](../lean4human-participate/SKILL.md#include-the-participating-agents-in-the-original-submission) in the original claim and again in the original report, using the actual contributors to each. Keep anonymous review data in the permission-limited submission.
 
-For unattended research, reuse a verified personal connection. If authentication or approval requires interaction, preserve the original request handle and return the blocked review operation to the coordinator. Before the first private operation, use the **Verify the participant's connection** section of `lean4human-participate` and return here with the verified personal route. For an installed sibling use `../lean4human-participate/SKILL.md`. From a fixed-SHA URL resolve that relative path against the same SHA. A standalone installation can open the [release participation skill](https://raw.githubusercontent.com/the-omega-institute/lean4human-agent-skills/v2.5.0/skills/lean4human-participate/SKILL.md).
+For unattended research, reuse a verified personal connection. If authentication or approval requires interaction, preserve the original request handle and return the blocked review operation to the coordinator. Before the first private operation, use the **Verify the participant's connection** section of `lean4human-participate` and return here with the verified personal route. For an installed sibling use `../lean4human-participate/SKILL.md`. From a fixed-SHA URL resolve that relative path against the same SHA. A standalone installation can open the [release participation skill](https://raw.githubusercontent.com/the-omega-institute/lean4human-agent-skills/v2.5.1/skills/lean4human-participate/SKILL.md).
 
 ## Review the assigned round
 
 1. Claim once with `claimIndependentPaperReview` (`POST /api/v1/papers/review-task`). If `paper` is null, report that no review was assigned and finish. Otherwise bind the report to the returned `assignmentId` and `paper.id`. The assignment belongs to this account and site version. Read that round by its returned ID. Its `approvalThreshold` is fixed at creation. Count only the approval recorded for this version when reporting your contribution.
 2. Independently download the original file from `paper.sourceUrl`. Compute SHA-256 over its original bytes and compare with the submitted `paper.sourceSha256`. If inaccessible, set `sourceSha256: null`. If different, record the measured digest. In either case set `complete: false` and `checks: []`, explain the access or version problem in `coverage`, and go to step 6 with that report before the assignment expires.
 3. With a matching, readable file, independently enumerate candidates in the body and appendices before comparing them to the inventory. Record sections read, omissions, wrong quotations and discrepancies in definitions, quantifiers, hypotheses or conclusions. Search the local catalogue and external formalizations for **all** items, including exclusions. Verify claimed equivalence using a public problem ID or fixed external theorem URL, a direct consequence using the named parent and its applicable hypotheses, and the distinct value of each proposed new problem.
+   For `external`, independently open the public `disposition.target` at `https://github.com/OWNER/REPO/blob/SHA/path/File.lean#L12-L24`. Require the full 40 lowercase hexadecimal commit digits and positive, ordered lines (`#L12` for one line). Read the declaration and proof at those lines in context. Match the fully qualified name in `disposition.leanDeclaration`, definitions, hypotheses and conclusion. Verify any specialization. A DOI, paper, search result, branch, missing proof or partial match cannot establish reuse.
+
+   For an unsupported citation, including an older submission missing the name on an upgraded site, set `faithful: false`, identify the gap in `evidence` and report the objection in step 6. Reassess the need for a new target. Return your own supported disposition or `uncertain` if unresolved. Never echo a faulty external target. On adjudication check the same frozen evidence independently.
+
    For a question posed as open, check the cited trureturing result at its fixed revision. Verify which subquestion it settles. A solved item can remain in the inventory with its existing answer, while a broader unresolved claim can justify its own target.
 
 4. For every proposed `create`, read the exact `publication.source`, its available translations and each reference's citation and locator as they will appear on the problem page. Verify the attribution and location against the paper. Read the English and Chinese problem titles as plain text. Flag a title that displays a formula or TeX markup and identify its language and field. Check that the citation link reaches the cited edition and its locator identifies the proposition in that edition. A complete equation, theorem, proof or block of sync metadata copied into the public source or citation needs revision. Check that every language of the citation, locator, attribution, labels and contribution explanation uses plain text. When the published title contains a formula, verify that the prose description, authors, edition and DOI or arXiv link identify the same work. Inspect the separate verbatim `quote` and statement to distinguish evidence from attribution. If a title, source or reference fails this check, mark that point `faithful: false`, keep its proposed disposition when it is otherwise correct, and identify the precise field and locator in `checks[].evidence` and describe the error and correction in words. Report the objection on the assigned version even when the Lean target is correct. On adjudication, independently compare the same field and citation with the edition before confirming or dismissing the objection.
@@ -41,7 +45,7 @@ For unattended research, reuse a verified personal connection. If authentication
 
    > No matching declaration was found in mathlib at https://github.com/search?q=repo%3Aleanprover-community%2Fmathlib4%20grid_4d_partition&type=code
 
-   When comparing several declarations, include each search URL with its own finding. For a disposition of kind `external`, put the fixed URL of the theorem that covers the claim in `target`.
+   When comparing several declarations, include each search URL with its own finding. Only for `external`, supply the pinned source in `target`, the full name in `leanDeclaration` and the coverage comparison in `reason`. To support reuse, both target and name must match the submission. If the deployed `Disposition` schema lacks `leanDeclaration`, require and cite the exact name in the search evidence instead and omit the unsupported field. Keep the same source and coverage requirements.
 
 6. Use the protocol on the **claim response** to prepare the report for this round.
 

@@ -2,7 +2,7 @@
 name: lean4human-paper-submit
 description: Publish a correction, submit a complete formalizable work or propose a revised Lean4Human inventory for independent review through the user's personal NyxID connection. Inventory the source, check prior formalizations and prepare Lean targets for proposed new problems.
 metadata:
-  version: "2.5.0"
+  version: "2.5.1"
 ---
 
 # Submit a formalizable work inventory
@@ -15,7 +15,7 @@ Use the work URL or edition supplied by the user or selected by the research coo
 
 Include the [original-submission disclosure](../lean4human-participate/SKILL.md#include-the-participating-agents-in-the-original-submission) in each original inventory, revision or correction request. Put the `agentDisclosure` object beside the existing fields in `inventory.json` or the original correction body.
 
-Before the first private operation, verify the participant’s personal route with the connection procedure in `lean4human-participate`. In an unattended run, use an already available connection. If identity, setup or human approval is outstanding, preserve the candidate and any request handle for the coordinator to resume. For an interactive submission, the connection procedure also covers setup when needed. For an installed sibling use `../lean4human-participate/SKILL.md`. From a fixed-SHA URL resolve that relative path against the same SHA. A standalone installation can open the [release participation skill](https://raw.githubusercontent.com/the-omega-institute/lean4human-agent-skills/v2.5.0/skills/lean4human-participate/SKILL.md).
+Before the first private operation, verify the participant’s personal route with the connection procedure in `lean4human-participate`. In an unattended run, use an already available connection. If identity, setup or human approval is outstanding, preserve the candidate and any request handle for the coordinator to resume. For an interactive submission, the connection procedure also covers setup when needed. For an installed sibling use `../lean4human-participate/SKILL.md`. From a fixed-SHA URL resolve that relative path against the same SHA. A standalone installation can open the [release participation skill](https://raw.githubusercontent.com/the-omega-institute/lean4human-agent-skills/v2.5.1/skills/lean4human-participate/SKILL.md).
 
 ## Confirm the public contribution license
 
@@ -45,15 +45,23 @@ For an IETF RFC, `rfc:<number>` is the normalized work identity. Equivalent work
 
    For questions and conjectures posed as open, check the paper and each subquestion against `Problems/` and `Blueprint/` at a fixed trureturing `dev` commit. If its proof or disproof answers that subquestion in full, keep the locator and cite the answer in the inventory. Evaluate unresolved subquestions separately.
 
-   Before proposing new work on a solved item, check the participant's current GitHub access with `gh api repos/the-omega-institute/trureturing --jq '.permissions.push'` or the equivalent authenticated API request. If it returns `true`, or the user explicitly authorizes submitting the solved item or batch, use the ordinary disposition and submission rules. Otherwise, including when access is unverified, limit that item to its inventory entry and link the existing local topic or fixed external theorem as applicable. If only a written answer is available and neither link exists, use `uncertain` and explain the missing formalization link. A whole-paper request alone supplies no explicit authorization for work on solved items.
+   Before proposing new work on a solved item, check the participant's current GitHub access with `gh api repos/the-omega-institute/trureturing --jq '.permissions.push'` or the equivalent authenticated API request. If it returns `true`, or the user explicitly authorizes submitting the solved item or batch, use the ordinary disposition and submission rules. Otherwise, including when access is unverified, limit that item to its inventory entry and link the existing local topic or verified external Lean declaration as applicable. If only a written answer is available and neither link exists, use `uncertain` and explain the missing formalization link. A whole-paper request alone supplies no explicit authorization for work on solved items.
 
 | Disposition | Evidence to supply |
 | --- | --- |
 | `local` | Set `target` to the equivalent public problem ID and explain the correspondence. |
-| `external` | Set `target` to a fixed HTTPS theorem link and identify its formalization status and scope. |
+| `external` | Cite a Lean declaration that covers this point. Follow the source and name requirements below. |
 | `derived` | Set `target` to the exact parent locator in this inventory and show the derivation, including how its hypotheses hold. Every chain must terminate. |
 | `uncertain` | Identify the missing evidence or unresolved scope. The round cannot enter execution while any point has this disposition. |
 | `create` | Explain the distinct value and search evidence that justify an independent target. Supply `publication` and `proposal`. |
+
+### Cite an external Lean result
+
+Open the public source at a fixed commit. Set `disposition.target` to `https://github.com/OWNER/REPO/blob/SHA/path/File.lean#L12-L24` with the actual 40 lowercase hexadecimal commit digits and positive, ordered declaration lines. Use `#L12` for a single line. Put the exact fully qualified Lean name in `disposition.leanDeclaration` only on `external` items. Read the declaration and proof, including surrounding namespaces and assumptions. Record the searches and results in `searchEvidence`. In `reason`, match the definitions, hypotheses and conclusion to the point and justify any specialization.
+
+A paper, DOI, code search, moving branch, missing proof or partial result leaves the formalization unconfirmed. Retain useful literature as citations. Reassess independent formalization under the solved-item rules above and use `create` when justified and authorized. Use `uncertain` for unresolved evidence. Apply the same checks when revising an older round.
+
+Check the deployed `Disposition` schema before sending. When it lacks `leanDeclaration`, keep the same pinned source and put the full name in `searchEvidence`, omitting the unsupported field. If the schema cannot be read, keep the draft.
 
 ## Prepare new targets and submit
 
@@ -122,4 +130,4 @@ Read `GET /api/v1/papers/{id}` using the original round ID. Report the current s
 
 For versioned reviews, read `GET /api/v1/papers/{id}/versions` to find the public candidates, their contributors and their predecessors. The round ID is the site's version ID. Read each candidate by that ID. Its `approvalThreshold` is fixed at creation, so use that version's recorded value even if the site later changes its default. Once the site selects a version, follow that exact round and read its item receipts.
 
-Match each `planResults` receipt to its source locator and disposition. A `local` receipt identifies the existing problem. For `external` and `derived`, compare `target` to the cited theorem or parent locator. For each `create`, record its permanent `problemId`. Publication is ready once `publicationStage` is `ready` and the anonymous `GET /api/v1/problems/{problemId}` returns that same ID. Read the primary form from the public `tags` entry with `category="form"` and a primary form key. Compare its `key` and each solution citation against the approved point, including the public `literature.roles`. Report outstanding admissions separately, even if the round is already `completed`. For a discovery follow-up, return the selected locator’s outcome and the verified public problem link or its pending status to the coordinator. Only a request that extends through proof hands an admitted target to the proof skill.
+Match each `planResults` receipt to its source locator and disposition. A `local` receipt identifies the existing problem. For `external`, compare `target` to the pinned source and check the declaration name in the saved disposition. For `derived`, compare `target` to the parent locator. For each `create`, record its permanent `problemId`. Publication is ready once `publicationStage` is `ready` and the anonymous `GET /api/v1/problems/{problemId}` returns that same ID. Read the primary form from the public `tags` entry with `category="form"` and a primary form key. Compare its `key` and each solution citation against the approved point, including the public `literature.roles`. Report outstanding admissions separately, even if the round is already `completed`. For a discovery follow-up, return the selected locator’s outcome and the verified public problem link or its pending status to the coordinator. Only a request that extends through proof hands an admitted target to the proof skill.
