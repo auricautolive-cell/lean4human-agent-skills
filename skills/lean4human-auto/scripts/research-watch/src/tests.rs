@@ -16,6 +16,33 @@ fn candidate() -> Candidate {
 }
 
 #[test]
+fn private_dispatch_requires_a_session_and_pinned_identity() {
+    let parse = |args: &[&str]| {
+        Config::parse(
+            ["--state-dir", "/private/watch", "--interactive"]
+                .into_iter()
+                .chain(args.iter().copied())
+                .map(str::to_owned),
+        )
+    };
+    assert!(parse(&[]).is_err());
+    assert!(parse(&["--session", "--nyxid-subject", "alice"]).is_err());
+    let valid = [
+        "--session",
+        "--nyxid-service",
+        "svc",
+        "--nyxid-subject",
+        "alice",
+    ];
+    assert!(parse(&valid).is_ok());
+    for clash in ["--http", "--once"] {
+        assert!(parse(&[&valid[..], &[clash]].concat()).is_err());
+    }
+    let staging = parse(&[&valid[..], &["--staging"]].concat()).unwrap();
+    assert_eq!(staging.state, PathBuf::from("/private/watch/staging"));
+}
+
+#[test]
 fn subscribed_sources_rotate_without_unselected_reads() {
     let parse = |extra: &[&str]| {
         Config::parse(
