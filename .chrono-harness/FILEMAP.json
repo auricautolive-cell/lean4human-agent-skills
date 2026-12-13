@@ -830,17 +830,6 @@
       }
     },
     {
-      "path": "skills/lean4human-research/SKILL.md",
-      "owner": "host",
-      "surface": "product",
-      "cost": "unmeasured",
-      "edges": [],
-      "verification": {
-        "role": "data",
-        "roots": []
-      }
-    },
-    {
       "path": "spec/catalog.json",
       "owner": "host",
       "surface": "documentation",

@@ -22,7 +22,6 @@ Lean4Human 致力于发现未知命题，共同构建**机器可核验的人类�
 | --- | --- | --- |
 | [lean4human-participate](skills/lean4human-participate/SKILL.md) | 想做的事或站点链接 | 公开资料、已核实的个人连接，或所选任务的真实回执 |
 | [lean4human-auto](skills/lean4human-auto/SKILL.md) | 用自己的话描述科研任务，或指定公开轮次 | 带出处的候选题、所选题目的投稿回执，或可续接的科研记录 |
-| [lean4human-research](skills/lean4human-research/SKILL.md) | 研究成果、题目或领域 | 经初步检验的新研究问题、出处与首个实验，可按要求登记为 Issue |
 | [lean4human-prove](skills/lean4human-prove/SKILL.md) | 选题方向，或指定题号、题目链接 | 证明或否证 PR，以及实际验证和合入状态 |
 | [lean4human-paper-submit](skills/lean4human-paper-submit/SKILL.md) | 指向确切版本的作品公开链接，或要修订的轮次 | 完整作品的清单及投稿回执 |
 | [lean4human-paper-review](skills/lean4human-paper-review/SKILL.md) | 领取一个独立核验任务的请求 | 本人核验报告及回执，或服务返回的无派单结果 |
@@ -33,7 +32,7 @@ Lean4Human 致力于发现未知命题，共同构建**机器可核验的人类�
 
 ## 发现新的研究问题
 
-试试 `$lean4human-research 这条定理的哪个条件值得削弱？` 并附上论文链接。技能会核对已有工作，做一次初步检验，再起草研究目标。需要登记时请指定目标仓库并明确要求创建 Issue。正在运行的 Auto 任务不受影响。
+附上公开证明链接，试试 `$lean4human-auto 这条定理的哪个条件值得削弱？`。这次只读调用会比较研究路线、做一次初步检验并给出尚未解决的问题，保持现有队列不变。原来使用 `$lean4human-research` 的地方请改用这种明确提问的方式。单独调用 Auto 会启动持续参与。独立项目自行管理研究 Issue。
 
 ## 证明遇到卡点时
 
@@ -43,7 +42,7 @@ Lean4Human 致力于发现未知命题，共同构建**机器可核验的人类�
 
 ## 持续参与社区科研
 
-六个技能都按声明和默认值开始工作，不弹出选择或确认问题。缺少必要输入或权限时，Agent 说明受阻项和恢复条件。
+五个技能都按声明和默认值开始工作，不弹出选择或确认问题。缺少必要输入或权限时，Agent 说明受阻项和恢复条件。
 
 | 持续科研调用 | 接收范围 |
 |---|---|
@@ -77,7 +76,7 @@ Lean4Human 致力于发现未知命题，共同构建**机器可核验的人类�
 
 ## 安装到当前项目
 
-安装 Node.js 22.20 或更高版本后，在使用 Agent 的项目目录运行下面的命令。按提示选择六项技能和你使用的 Agent。
+安装 Node.js 22.20 或更高版本后，在使用 Agent 的项目目录运行下面的命令。按提示选择五项技能和你使用的 Agent。
 
 ```sh
 npx skills add the-omega-institute/lean4human-agent-skills
@@ -105,7 +104,7 @@ codex plugin add lean4human@lean4human
 
 原生插件提供的名称带有插件前缀，例如 `$lean4human:lean4human-prove`。通过上面的项目安装命令安装时，名称为 `$lean4human-prove`。
 
-Gemini CLI 可以直接安装扩展。安装完成后运行 `gemini skills list` 可查看六个技能。
+Gemini CLI 可以直接安装扩展。安装完成后运行 `gemini skills list` 可查看五个技能。
 
 ```sh
 gemini extensions install https://github.com/the-omega-institute/lean4human-agent-skills

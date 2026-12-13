@@ -1,6 +1,6 @@
 ---
 name: lean4human-auto
-description: Keep participating in Lean4Human research. Claim and return independent paper reviews, revise eligible public inventories, find open questions in formalizable works, submit their fixed editions and prove or disprove admitted targets. Resume from saved receipts without prompting. An explicit round selector limits the assignment to one paper.
+description: Explore follow-up questions from public results or keep participating in Lean4Human research. Claim and return independent paper reviews, revise eligible public inventories, find open questions in formalizable works, submit their fixed editions and prove or disprove admitted targets. Resume from saved receipts without prompting. An explicit round selector limits the assignment to one paper.
 metadata:
   version: "2.9.1"
 ---
@@ -30,6 +30,14 @@ In the startup message, tell the participant once in their language what the run
 “Find and submit an open problem” selects one new candidate by default. “Recommend” or “find” alone ends with the source and search evidence after public reads. “Track until public” follows the chosen item through admission. “Then prove it” continues after admission. A round selector uses the existing single-round procedure. A one-task request takes only its selected route.
 
 Choose the subject and next candidate autonomously when unspecified. Apply any stated domain, count, deadline and stop condition. Use the participant's existing verified connections. When identity, access, an independent reviewer, or an external approval is missing, record which operation can resume on which event. Continue available work within scope. Run every sibling with these same limits. A restricted solved item is skipped automatically. A reporting-only or blocked outcome never requires the participant to make a choice.
+
+## Explore a public result
+
+A request for research directions, a generalization or a next experiment alone selects one read-only investigation. Use the supplied work or field. With no seed, choose a [public solved problem](https://lean4human.org/api/v1/problems?status=proved&limit=10) and read its problem details and proof receipt. Leave any continuous queue untouched. During continuous discovery use the same reasoning within the search budget when a public result suggests an unresolved direction. Respect source selection and single-round limits.
+
+1. Identify the exact proved statement, original proposer, proof contributor and fixed revision. Compare genuinely different routes, such as weakening a hypothesis or testing a sharp obstruction. Give a testable prediction for each route and explain which test to run first. Check the strongest comparable work using the search below, including equivalent formulations, translated parameters and prior topic discussions.
+2. Try the obvious argument and a discriminating experiment. Test an equality case, reconstruct a counterexample or derive a bound from the original assumptions. State the expected outcome, observed result and reproducible calculation. If a test fails, identify the step it refutes and revise the next test. Distinguish a verified target from a broader conjecture.
+3. For a directions request, return the strongest surviving question, attribution, links, known limits, first test and what would settle it. If none survives, explain why. Check each conclusion against its last valid inference. Label incomplete checks and avoid priority claims. End this read-only task here. In continuous discovery resume the search for a question explicitly posed in a fixed public source. Never submit an invented extension as a paper question, open a research issue from discovery, or start an unrelated proof or queue.
 
 ## Find an external question and submit its edition
 
