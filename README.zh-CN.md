@@ -84,6 +84,12 @@ npx skills add the-omega-institute/lean4human-agent-skills
 
 在该项目中开启新的 Agent 会话。使用 Codex 时，输入 `$lean4human-prove` 并附上题目链接，或直接粘贴站点给出的完整调用。在项目中运行 `npx skills list` 可查看安装结果。安装工具支持 Claude Code、Codex、Cursor、Gemini CLI 等 Agent Skills 客户端。[安装工具](https://github.com/vercel-labs/skills)
 
+### 升级用过 Research 的项目
+
+装入五个技能后，项目里可能还留着旧的 `lean4human-research`。运行 `npx skills list` 核对来源，确认已安装的 Auto 包含 **Explore a public result**，再把保存的提示词改成[单次提问](#发现新的研究问题)。直接在线读取时，使用与本指南同一提交的 [Auto](skills/lean4human-auto/SKILL.md#explore-a-public-result)。上面固定的 v2.9.1 发布于这次迁移之前。
+
+确认共用该项目的客户端都已迁移，保留本地修改后，可运行 `npx skills remove lean4human-research` 移除项目里的旧入口。再用 `npx skills list` 核对 Lean4Human 的五个入口，并开启新会话。仅指定一个客户端移除时，共享目录里可能还留着旧入口。
+
 ## 原生插件
 
 Claude Code 用户也可以安装插件。在 Claude Code 会话里分别输入下面两行命令。
