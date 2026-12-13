@@ -31,6 +31,8 @@ type Result<T> = std::result::Result<T, Box<dyn Error>>;
 #[serde(rename_all = "snake_case")]
 enum Task {
     Review,
+    Revision,
+    Discovery,
     Proof,
 }
 
@@ -42,6 +44,8 @@ impl Task {
     ) -> Result<Vec<Candidate>> {
         match self {
             Self::Review => review(config, execute),
+            Self::Revision => revisions(execute),
+            Self::Discovery => discovery(None),
             Self::Proof => proofs(execute),
         }
     }
@@ -77,6 +81,8 @@ impl Config {
                 "--task" => {
                     let task = match value()?.as_str() {
                         "review" => Task::Review,
+                        "revision" => Task::Revision,
+                        "discovery" => Task::Discovery,
                         "proof" => Task::Proof,
                         other => return Err(format!("unknown task {other}").into()),
                     };
@@ -150,14 +156,20 @@ impl Config {
             }
         } else {
             if config.tasks.is_empty() {
-                return Err("select one or more --task values".into());
+                config
+                    .tasks
+                    .extend([Task::Review, Task::Revision, Task::Discovery, Task::Proof]);
             }
-            if config.tasks.contains(&Task::Review)
+            let personal =
+                config.service.is_some() || config.subject.is_some() || config.slug.is_some();
+            if personal
+                && config.tasks.contains(&Task::Review)
                 && !config.service.as_deref().is_some_and(valid_id)
             {
                 return Err("review requires a valid --nyxid-service ID".into());
             }
-            if config.tasks.contains(&Task::Review)
+            if personal
+                && config.tasks.contains(&Task::Review)
                 && !config.subject.as_deref().is_some_and(|id| !id.is_empty())
             {
                 return Err("review requires --nyxid-subject".into());
@@ -209,6 +221,10 @@ struct Candidate {
 struct History {
     pending: Option<Candidate>,
     seen: BTreeSet<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    deferred: Vec<Candidate>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    last: Option<Task>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     claim: Option<claim::Claim>,
 }
@@ -347,11 +363,21 @@ fn personal_activity(
     })
 }
 
+fn review_activity(
+    config: &Config,
+    execute: &mut impl FnMut(&mut Command) -> io::Result<Output>,
+) -> Result<Vec<Paper>> {
+    if config.service.is_none() {
+        return Ok(Vec::new());
+    }
+    personal_activity(config, execute)
+}
+
 fn review(
     config: &Config,
     execute: &mut impl FnMut(&mut Command) -> io::Result<Output>,
 ) -> Result<Vec<Candidate>> {
-    let activity = personal_activity(config, execute)?;
+    let activity = review_activity(config, execute)?;
     let mut available = Vec::new();
     for status in ["adjudicating", "pending"] {
         available.extend(papers(|before| {
@@ -363,6 +389,72 @@ fn review(
         })?);
     }
     Ok(paper_candidates(&available, activity))
+}
+
+fn revision_candidates(rows: &[Paper]) -> Vec<Candidate> {
+    rows.iter()
+        .filter(|p| p.status == "changes-requested" && valid_id(&p.id))
+        .map(|p| Candidate {
+            task: Task::Revision,
+            id: p.id.clone(),
+            event_id: format!("revision:{}", p.id),
+        })
+        .collect()
+}
+
+fn revisions(
+    execute: &mut impl FnMut(&mut Command) -> io::Result<Output>,
+) -> Result<Vec<Candidate>> {
+    let rows = papers(|before| {
+        let mut url = String::from("/api/v1/papers?status=changes-requested");
+        if let Some(cursor) = before {
+            url.push_str(&format!("&before={cursor}"));
+        }
+        public_json(&url, execute)
+    })?;
+    let mut checked = BTreeSet::new();
+    let mut events = Vec::new();
+    for event in revision_candidates(&rows) {
+        if checked.contains(&event.id) {
+            continue;
+        }
+        let versions = papers(|before| {
+            let mut url = format!("/api/v1/papers/{}/versions", event.id);
+            if let Some(cursor) = before {
+                url.push_str(&format!("?before={cursor}"));
+            }
+            public_json(&url, execute)
+        })?;
+        if !versions.iter().any(|p| p.id == event.id) {
+            return Err("missing revision parent in public versions".into());
+        }
+        checked.extend(versions.iter().map(|v| v.id.clone()));
+        if versions
+            .iter()
+            .all(|v| matches!(v.status.as_str(), "changes-requested" | "superseded"))
+            && versions.first().is_some_and(|v| v.id == event.id)
+        {
+            events.push(event);
+        }
+    }
+    Ok(events)
+}
+
+fn discovery(day: Option<u64>) -> Result<Vec<Candidate>> {
+    let day = match day {
+        Some(day) => day,
+        None => {
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)?
+                .as_secs()
+                / 86_400
+        }
+    };
+    Ok(vec![Candidate {
+        task: Task::Discovery,
+        id: day.to_string(),
+        event_id: format!("discovery:{day}"),
+    }])
 }
 
 fn proofs(execute: &mut impl FnMut(&mut Command) -> io::Result<Output>) -> Result<Vec<Candidate>> {
@@ -417,10 +509,46 @@ fn connect(host: &'static str) -> Result<WebSocket<MaybeTlsStream<TcpStream>>> {
 enum Snapshot {
     Research {
         papers: Vec<Paper>,
-        problems: Vec<Problem>,
+        #[serde(flatten)]
+        public: PublicTasks,
         #[serde(rename = "presenceVersion", default)]
         presence: Option<u32>,
     },
+}
+
+#[derive(Deserialize)]
+struct PublicTasks {
+    problems: Vec<Problem>,
+    revisions: Option<Vec<Paper>>,
+    #[serde(rename = "discoveryDay")]
+    discovery_day: Option<u64>,
+}
+
+impl PublicTasks {
+    fn candidates(
+        &self,
+        config: &Config,
+        task: Task,
+        rows: &[Paper],
+        check_review: bool,
+        changed: bool,
+        execute: &mut impl FnMut(&mut Command) -> io::Result<Output>,
+    ) -> Result<Vec<Candidate>> {
+        match task {
+            Task::Review if check_review => {
+                Ok(paper_candidates(rows, review_activity(config, execute)?))
+            }
+            Task::Revision if self.revisions.is_none() && check_review => revisions(execute),
+            Task::Revision if changed => Ok(revision_candidates(
+                self.revisions.as_deref().unwrap_or_default(),
+            )),
+            Task::Discovery if changed || (check_review && self.discovery_day.is_none()) => {
+                discovery(self.discovery_day)
+            }
+            Task::Proof if changed => Ok(proof_candidates(&self.problems)),
+            _ => Ok(Vec::new()),
+        }
+    }
 }
 
 fn wait_for_event<S: Read + Write>(
@@ -432,35 +560,35 @@ fn wait_for_event<S: Read + Write>(
 ) -> Result<Option<Candidate>> {
     if !config.http {
         if let Ok(mut socket) = open() {
-            let mut papers = None;
+            let mut snapshot: Option<(Vec<Paper>, PublicTasks)> = None;
             let mut last_review = now();
             loop {
-                let (changed, problems) = match socket.read() {
+                let (changed, fresh) = match socket.read() {
                     Ok(Message::Text(text)) => {
                         let Ok(Snapshot::Research {
                             papers: rows,
-                            problems,
+                            public,
                             ..
                         }) = serde_json::from_str(&text)
                         else {
                             break;
                         };
-                        let changed = papers.as_ref() != Some(&rows);
-                        papers = Some(rows);
-                        (changed, problems)
+                        let changed = snapshot.as_ref().map(|s| &s.0) != Some(&rows);
+                        snapshot = Some((rows, public));
+                        (changed, true)
                     }
                     Ok(Message::Ping(_)) => {
                         // Tungstenite queues the corresponding pong on read.
                         if socket.flush().is_err() {
                             break;
                         }
-                        (false, Vec::new())
+                        (false, false)
                     }
-                    Ok(Message::Pong(_)) => (false, Vec::new()),
+                    Ok(Message::Pong(_)) => (false, false),
                     _ => break,
                 };
                 let time = now();
-                let Some(rows) = &papers else {
+                let Some((rows, public)) = &snapshot else {
                     if time.duration_since(last_review) >= IDLE_TIMEOUT {
                         break;
                     }
@@ -471,12 +599,8 @@ fn wait_for_event<S: Read + Write>(
                 if check_review {
                     last_review = time;
                 }
-                let outcome = find_event(config, history, |config, task| match task {
-                    Task::Review if check_review => {
-                        Ok(paper_candidates(rows, personal_activity(config, execute)?))
-                    }
-                    Task::Review => Ok(Vec::new()),
-                    Task::Proof => Ok(proof_candidates(&problems)),
+                let outcome = find_event(config, history, |config, task| {
+                    public.candidates(config, task, rows, check_review, fresh, execute)
                 });
                 if config.once || matches!(outcome, Ok(Some(_))) {
                     return outcome;
@@ -514,9 +638,19 @@ fn find_event(
     mut fetch: impl FnMut(&Config, Task) -> Result<Vec<Candidate>>,
 ) -> Result<Option<Candidate>> {
     let mut failure = None;
-    for &task in &config.tasks {
+    let mut tasks: Vec<_> = config.tasks.iter().copied().collect();
+    if let Some(last) = history.last {
+        let offset = tasks.partition_point(|t| *t <= last);
+        tasks.rotate_left(offset);
+    }
+    for task in tasks {
         match fetch(config, task) {
-            Ok(items) => {
+            Ok(mut items) => {
+                if task == Task::Proof && items.len() > 1 {
+                    let offset =
+                        getrandom::u64().map_err(|e| e.to_string())? as usize % items.len();
+                    items.rotate_left(offset);
+                }
                 if let Some(event) = items.into_iter().find(|event| {
                     policy::should_dispatch(
                         config.tasks.contains(&event.task),
@@ -567,8 +701,30 @@ fn acknowledge(dir: &Path, history: &mut History, event_id: &str) -> Result<()> 
         return Err("event ID does not match the pending event".into());
     }
     history.seen.insert(event_id.to_owned());
-    history.pending = None;
+    history.last = history.pending.take().map(|event| event.task);
     save(dir, history)
+}
+
+fn select_pending(config: &Config, history: &mut History) -> Result<()> {
+    let paused = history
+        .pending
+        .as_ref()
+        .is_some_and(|event| !config.tasks.contains(&event.task));
+    if paused {
+        history.deferred.extend(history.pending.take());
+    } else if history.pending.is_some() {
+        return Ok(());
+    }
+    if let Some(index) = history
+        .deferred
+        .iter()
+        .position(|e| config.tasks.contains(&e.task))
+    {
+        history.pending = Some(history.deferred.remove(index));
+    } else if !paused {
+        return Ok(());
+    }
+    save(&config.state, history)
 }
 
 fn run(config: &Config) -> Result<()> {
@@ -588,11 +744,7 @@ fn run(config: &Config) -> Result<()> {
     if let Some(event_id) = &config.ack {
         return acknowledge(&config.state, &mut history, event_id);
     }
-    if let Some(event) = &history.pending {
-        if !config.tasks.contains(&event.task) {
-            return Err("state directory has an event for a different task selection".into());
-        }
-    }
+    select_pending(config, &mut history)?;
     if config.session {
         return session::run(config, history);
     }
@@ -629,9 +781,10 @@ fn main() -> Result<()> {
     }
     if args == ["--help"] {
         println!(
-            "lean4human-research-watch --task review|proof [--task ...] \
+            "lean4human-research-watch [--task review|revision|discovery|proof] [--task ...] \
   --state-dir ABSOLUTE_PATH [--once] [--http] [--nyxid-slug SLUG --nyxid-service ID --nyxid-subject ID]\n\
   lean4human-research-watch --state-dir ABSOLUTE_PATH --ack EVENT_ID\n\
+  Omit --task to receive all four sources. Public notifications require no credentials.\n\
   Add --session instead of --once/--http for continuous work. Write 'ack EVENT_ID' after work or 'stop' to stdin.\n\
   After ready, send 'claim REQUEST_ID' for an authorized review using private STATE_DIR/claim.json.\n\
   Save events.json claim.response before 'recorded REQUEST_ID'. Resolve uncertain writes before 'reconciled REQUEST_ID'.\n\

@@ -2,10 +2,12 @@
 name: lean4human-research
 description: Set new mathematical research goals from existing results, papers or Lean4Human topics. Compare possible extensions, test the strongest gap and draft or register an actionable research issue. Use lean4human-auto for ongoing community assignments.
 metadata:
-  version: "2.7.0"
+  version: "2.8.0"
 ---
 
 # Decide what to investigate next
+
+By default, return one research question using public evidence. Choose a public starting point if none was supplied. Register an issue only when explicitly requested. Use explicit instructions and saved restrictions, then the stated defaults. Never prompt for choices or confirmation. Report invalid or missing required inputs and unresolved permissions with the recovery condition. Preserve pending receipts, skip only the affected operation and continue other authorized work. Honor external authorization checks.
 
 **At startup**, recover the user's update choice. On the first Lean4Human call, tell them once in their language, “I'll automatically reload new stable Lean4Human skills and upgrade the research watcher if we use it. Say ‘don't auto-update’ or `updates=off` at any time to opt out.” If they already declined or asked to stay on a version, say updates are off instead. A versioned installation link alone is not a refusal. Combine this with any scope and license notice. Start work without waiting for a reply.
 

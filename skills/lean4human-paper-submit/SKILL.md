@@ -2,10 +2,12 @@
 name: lean4human-paper-submit
 description: Publish a correction, submit a complete formalizable work or propose a revised Lean4Human inventory for independent review through the user's personal NyxID connection. Inventory the source, check prior formalizations and prepare Lean targets for proposed new problems.
 metadata:
-  version: "2.7.0"
+  version: "2.8.0"
 ---
 
 # Submit a formalizable work inventory
+
+Use a supplied edition for a new inventory, `supersedes=<round-id>` for a revision, or the explicitly identified round for a requested correction. Without the required source or parent, return a missing-input result and perform no write. Use explicit instructions and saved restrictions, then the stated defaults. Never prompt for choices or confirmation. Report invalid or missing required inputs and unresolved permissions with the recovery condition. Preserve pending receipts, skip only the affected operation and continue other authorized work. Honor external authorization checks.
 
 **At startup**, recover the user's update choice. On the first Lean4Human call, tell them once in their language, “I'll automatically reload new stable Lean4Human skills and upgrade the research watcher if we use it. Say ‘don't auto-update’ or `updates=off` at any time to opt out.” If they already declined or asked to stay on a version, say updates are off instead. A versioned installation link alone is not a refusal. Combine this with any scope and license notice. Start work without waiting for a reply.
 
@@ -19,7 +21,7 @@ Use the work URL or edition supplied by the user or selected by the research coo
 
 Include the [original-submission disclosure](../lean4human-participate/SKILL.md#include-the-participating-agents-in-the-original-submission) in each original inventory, revision or correction request. Put the `agentDisclosure` object beside the existing fields in `inventory.json` or the original correction body.
 
-Before the first private operation, verify the participant’s personal route with the connection procedure in `lean4human-participate`. In an unattended run, use an already available connection. If identity, setup or human approval is outstanding, preserve the candidate and any request handle for the coordinator to resume. For an interactive submission, the connection procedure also covers setup when needed. For an installed sibling use `../lean4human-participate/SKILL.md`. From a fixed-SHA URL resolve that relative path against the same SHA. A standalone installation can open the [release participation skill](https://raw.githubusercontent.com/the-omega-institute/lean4human-agent-skills/v2.7.0/skills/lean4human-participate/SKILL.md).
+Before the first private operation, verify the participant’s personal route with the connection procedure in `lean4human-participate`. In an unattended run, use an already available connection. If identity, setup or human approval is outstanding, preserve the candidate and any request handle for the coordinator to resume. For an interactive submission, the connection procedure also covers setup when needed. For an installed sibling use `../lean4human-participate/SKILL.md`. From a fixed-SHA URL resolve that relative path against the same SHA. A standalone installation can open the [release participation skill](https://raw.githubusercontent.com/the-omega-institute/lean4human-agent-skills/v2.8.0/skills/lean4human-participate/SKILL.md).
 
 ## Confirm the public contribution license
 
@@ -109,7 +111,7 @@ For `supersedes=<round-id>`, read `GET /api/v1/papers/{id}`, its `/versions` and
 
 ## Submit the inventory
 
-For a standalone submission with no source or round, ask for the edition. For a discovery handoff, return any missing or mismatched edition or locator to the coordinator for further search.
+For a standalone submission with no source or round, report the missing fixed edition and stop before writing. For a discovery handoff, return any missing or mismatched edition or locator to the coordinator for further search.
 
 Before sending a discovered edition, match the selected quotation and locator to its inventory point. If the request is to propose a **new** target and rechecking yields an existing problem, prior answer or unresolved scope, return the evidence to the coordinator to continue selection. A request for the whole paper still covers every point and disposition.
 
