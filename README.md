@@ -84,6 +84,12 @@ npx skills add the-omega-institute/lean4human-agent-skills
 
 Open a new agent session in that project. In Codex, type `$lean4human-prove` and append the problem URL, or copy a complete invocation from the site. Use `npx skills list` in the project to inspect the installation. The installer supports Claude Code, Codex, Cursor, Gemini CLI, and other Agent Skills clients. [Installer](https://github.com/vercel-labs/skills)
 
+### Upgrade a project that used Research
+
+Installing the five skills can leave an older `lean4human-research` copy in the project. Run `npx skills list` and check its source. Confirm that the installed Auto includes **Explore a public result** before switching saved prompts to the [one-off question](#choose-a-new-research-question). For a direct web read, use [Auto on dev](skills/lean4human-auto/SKILL.md#explore-a-public-result) at the same commit as this guide. The pinned v2.9.1 release above predates the move.
+
+If every client sharing the project has migrated, preserve any local edits and remove only the old project entry with `npx skills remove lean4human-research`. Check `npx skills list` again for the five Lean4Human entries and start a new session. An agent-specific removal can leave the shared copy visible.
+
 ## Native plugins
 
 Claude Code users can also install the marketplace plugin. In a Claude Code session, enter the commands on separate lines.

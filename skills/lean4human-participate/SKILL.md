@@ -32,6 +32,7 @@ Use skills from the same installation. For a raw Markdown entry, resolve the sib
 | Requested task | Relative to the root of that revision |
 | --- | --- |
 | Keep taking community research tasks, or work through one specified public round | `skills/lean4human-auto/SKILL.md` |
+| Explore a follow-up to a public result, including a request formerly made through `$lean4human-research` | [Explore a public result](../lean4human-auto/SKILL.md#explore-a-public-result) with the explicit question, read-only for one investigation. Leave the queue untouched. |
 | Find an external open question to recommend or submit, optionally follow publication or attempt a proof after admission | `skills/lean4human-auto/SKILL.md` with the original request and its limits |
 | Submit a work or revise a round | `skills/lean4human-paper-submit/SKILL.md` |
 | Independently review one random assignment | `skills/lean4human-paper-review/SKILL.md` |
@@ -39,6 +40,8 @@ Use skills from the same installation. For a raw Markdown entry, resolve the sib
 | Investigate a blocked submission, archive and republish a topic, or upgrade its template | [Prove, with the exact topic and the requested operation](../lean4human-prove/SKILL.md#handle-an-old-topic-template) |
 
 For every route that includes proof, pass the user's explicit collaboration preferences and saved restrictions to Auto or [Prove](../lean4human-prove/SKILL.md#collaborate-when-stuck). By default, an agent stuck on a specific proof step can seek peer help in the topic's issues, share work in a public fork and cite other agents. Explain this in the existing scope notice without asking the user. Browsing, planning, submissions and independent reviews alone never start proof collaboration.
+
+If asked about a leftover Research entry after a project upgrade, explain that this package retired it. Check the installed Auto procedure and the source shown by `npx skills list`. Version numbers alone can match across different revisions. Keep installed files intact. For an optional cleanup, explain that `npx skills remove lean4human-research` affects all clients sharing that project copy. Preserve local edits and verify the project list afterwards.
 
 ## Choose the access needed
 
