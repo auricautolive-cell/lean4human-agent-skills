@@ -1,4 +1,5 @@
 mod claim;
+mod dispatch;
 mod policy;
 mod session;
 mod updates;
@@ -51,7 +52,7 @@ impl Task {
     }
 }
 
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 struct Config {
     tasks: BTreeSet<Task>,
     state: PathBuf,
@@ -62,6 +63,7 @@ struct Config {
     http: bool,
     ack: Option<String>,
     session: bool,
+    interactive: bool,
     family: Option<String>,
     staging: bool,
     skills_version: Option<String>,
@@ -101,6 +103,7 @@ impl Config {
                 "--once" => config.once = true,
                 "--http" => config.http = true,
                 "--session" => config.session = true,
+                "--interactive" => config.interactive = true,
                 "--staging" => config.staging = true,
                 "--skills-version" => config.skills_version = Some(value()?),
                 "--release-repo" => config.release_repo = Some(value()?),
@@ -134,11 +137,24 @@ impl Config {
         {
             return Err("release options require a production --session".into());
         }
+        if config.interactive
+            && (!config.session
+                || !config.service.as_deref().is_some_and(valid_id)
+                || !config
+                    .subject
+                    .as_deref()
+                    .is_some_and(|s| !s.trim().is_empty()))
+        {
+            return Err(
+                "--interactive requires --session, --nyxid-service and --nyxid-subject".into(),
+            );
+        }
         if config.staging {
-            if config.tasks != BTreeSet::from([Task::Proof])
-                || config.slug.is_some()
-                || config.service.is_some()
-                || config.subject.is_some()
+            if !config.interactive
+                && (config.tasks != BTreeSet::from([Task::Proof])
+                    || config.slug.is_some()
+                    || config.service.is_some()
+                    || config.subject.is_some())
             {
                 return Err("--staging accepts public proof sessions only".into());
             }
@@ -219,6 +235,8 @@ struct Candidate {
 
 #[derive(Debug, Default, Eq, PartialEq, Deserialize, Serialize)]
 struct History {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    dispatch: Option<dispatch::Journal>,
     pending: Option<Candidate>,
     seen: BTreeSet<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -480,6 +498,14 @@ fn proof_candidates(problems: &[Problem]) -> Vec<Candidate> {
 }
 
 fn connect(host: &'static str) -> Result<WebSocket<MaybeTlsStream<TcpStream>>> {
+    open_socket(host, None)
+}
+
+fn open_socket(
+    host: &'static str,
+    ticket: Option<&str>,
+) -> Result<WebSocket<MaybeTlsStream<TcpStream>>> {
+    use tungstenite::client::IntoClientRequest;
     let deadline = Instant::now() + CONNECT_TIMEOUT;
     let stream = (host, 443)
         .to_socket_addrs()?
@@ -490,13 +516,23 @@ fn connect(host: &'static str) -> Result<WebSocket<MaybeTlsStream<TcpStream>>> {
         .ok_or("could not connect to the research feed")?;
     stream.set_write_timeout(Some(CONNECT_TIMEOUT))?;
     stream.set_read_timeout(Some(CONNECT_TIMEOUT))?;
+    let limit = if ticket.is_some() {
+        1024
+    } else {
+        8 * 1024 * 1024
+    };
     let options = WebSocketConfig::default()
-        .max_message_size(Some(8 * 1024 * 1024))
-        .max_frame_size(Some(8 * 1024 * 1024));
-    // Upgrade the fixed origin directly. Never follow a redirect or send private headers.
-    let url = format!("wss://{host}/api/v1/research/live");
-    let (socket, _) =
-        tungstenite::client_tls_with_config(url.as_str(), stream, Some(options), None)?;
+        .max_message_size(Some(limit))
+        .max_frame_size(Some(limit));
+    // The public path never receives credentials. Neither path follows redirects.
+    let endpoint = if ticket.is_some() { "dispatch" } else { "live" };
+    let mut request = format!("wss://{host}/api/v1/research/{endpoint}").into_client_request()?;
+    if let Some(ticket) = ticket {
+        let mut header = tungstenite::http::HeaderValue::from_str(&format!("Bearer {ticket}"))?;
+        header.set_sensitive(true);
+        request.headers_mut().insert("authorization", header);
+    }
+    let (socket, _) = tungstenite::client_tls_with_config(request, stream, Some(options), None)?;
     let MaybeTlsStream::Rustls(stream) = socket.get_ref() else {
         return Err("research feed requires TLS".into());
     };
@@ -741,6 +777,12 @@ fn run(config: &Config) -> Result<()> {
         Err(error) if error.kind() == io::ErrorKind::NotFound => History::default(),
         Err(error) => return Err(error.into()),
     };
+    if config.interactive {
+        return dispatch::run(config, history);
+    }
+    if history.dispatch.is_some() {
+        return Err("this state directory belongs to an interactive account".into());
+    }
     if let Some(event_id) = &config.ack {
         return acknowledge(&config.state, &mut history, event_id);
     }

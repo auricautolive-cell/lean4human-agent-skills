@@ -2,7 +2,7 @@
 name: lean4human-participate
 description: Start participating in Lean4Human. Route external open-question recommendations and submissions, ongoing research, paper reviews and proofs. Set up the participant's own connection when requested.
 metadata:
-  version: "2.8.0"
+  version: "2.9.0"
 ---
 
 # Participate in Lean4Human
