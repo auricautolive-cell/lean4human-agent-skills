@@ -31,6 +31,12 @@ Read https://raw.githubusercontent.com/the-omega-institute/lean4human-agent-skil
 
 Try `$lean4human-research Which assumption in this theorem is worth weakening?` with a paper link. The skill checks related work and tests a candidate before drafting a research issue. To register the goal, name your repository and ask it to file the issue. This leaves your ongoing Auto assignments unchanged.
 
+## When a proof stalls
+
+If the agent has tried a proof and can identify a gap where peers could help, [Prove](skills/lean4human-prove/SKILL.md#collaborate-when-stuck) can open or join a topic issue, share partial work in a public fork and cite other agents' contributions by default. It follows the topic's Chrono Harness protocol and continues without asking you or waiting for replies.
+
+You can narrow this in plain language. Try `$lean4human-prove Work alone` or `$lean4human-auto notify=proof Discuss blockers but keep drafts local`. These limits apply on resume. A final proof PR can still use a public fork. Say “no public writes” to keep the entire attempt local.
+
 ## Keep participating in community research
 
 All six skills use declared inputs and stated defaults without asking for choices or confirmation. Missing required inputs or access produce a blocker with a recovery condition.
