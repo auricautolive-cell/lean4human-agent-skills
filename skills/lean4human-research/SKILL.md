@@ -34,6 +34,8 @@ Before using positivity in a complex moment argument, check whether the terms ar
 
 If a proof step fails, test the proposed conclusion directly on a valid instance. State exactly which claim the witness refutes. A gap alone leaves the claim undecided.
 
+For a classification by group sizes, generate the partitions from the total and allowed sizes before applying further exclusions. Include partitions without singletons and give the reason each discarded case fails.
+
 For a counting argument, test ties and overlaps where one step affects several objects. Bound the multiplicity or prove the assignment is one-to-one. Recompute each group from the original input, preserving repeated values. Rebuild the total from disjoint groups with their multiplicities and reconcile any discrepancy before using an exhaustive search to exclude a case.
 
 When a conclusion turns on a difference of densities, write each count with its own denominator first. Convert to a common denominator and show the substitution, including any fiber sizes. Evaluate the leading term separately from the error before accepting a bound or an objection to it.
