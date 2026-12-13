@@ -16,6 +16,46 @@ fn candidate() -> Candidate {
 }
 
 #[test]
+fn identifier_alphabet_and_length_are_bounded() {
+    for b in 0..=u8::MAX {
+        assert_eq!(policy::id_byte(b), b.is_ascii_alphanumeric() || b == b'-');
+    }
+    assert!(valid_id(&"A-9z".repeat(40)));
+    for bad in ["", "abc_", "../", "é", &"a".repeat(161)] {
+        assert!(!valid_id(bad));
+    }
+}
+
+#[test]
+fn proof_candidates_require_an_open_problem_and_a_valid_prefixed_id() {
+    let rows: ProofPage = serde_json::from_value(json!({"problems":[
+        {"problemId":"L4H-a","status":"proved"},
+        {"problemId":"L4H-b","status":"unproved"},
+        {"problemId":"bad","status":"unproved"},
+        {"problemId":"L4H-c/d","status":"unproved"}
+    ]}))
+    .unwrap();
+    let events = proof_candidates(&rows.problems);
+    assert_eq!(events.len(), 1);
+    assert_eq!(events[0].event_id, "proof:L4H-b");
+}
+
+#[test]
+fn acknowledged_events_are_idempotent_and_claims_block_new_acknowledgments() {
+    use policy::{acknowledgment, Ack};
+    assert!(matches!(
+        acknowledgment(true, true, false),
+        Ack::AlreadySeen
+    ));
+    assert!(matches!(
+        acknowledgment(false, true, true),
+        Ack::ClaimPending
+    ));
+    assert!(matches!(acknowledgment(false, false, false), Ack::Reject));
+    assert!(matches!(acknowledgment(false, false, true), Ack::Record));
+}
+
+#[test]
 fn private_dispatch_requires_a_session_and_pinned_identity() {
     let parse = |args: &[&str]| {
         Config::parse(

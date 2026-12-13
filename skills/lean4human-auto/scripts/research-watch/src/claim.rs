@@ -11,6 +11,7 @@ pub(super) struct Claim {
     response: Option<Value>,
 }
 
+// verus-boundary ad6c53f5d30fbe46e6052ae2487ce259a751321b40e726c0f11370a2277263ed Read the private claim file and decode its agent disclosure schema.
 fn disclosure(path: &Path) -> Result<()> {
     let file = OpenOptions::new()
         .read(true)
@@ -47,19 +48,21 @@ fn disclosure(path: &Path) -> Result<()> {
     Ok(())
 }
 
+// verus-boundary 66dee15ba8683b11dc7229749e299196562f177d8b5a780716d33c4feac300fb Decode JSON response fields and map the verified outcome to the coordinator protocol.
 fn outcome(response: &Value) -> &'static str {
-    match response.get("paper") {
-        Some(Value::Null) if response.get("assignmentId").is_none() => "empty",
-        Some(paper)
-            if paper["id"].as_str().is_some_and(valid_id)
-                && response["assignmentId"].as_str().is_some_and(valid_id) =>
-        {
-            "assigned"
-        }
-        _ => "uncertain",
+    match policy::claim_outcome(
+        response.get("paper") == Some(&Value::Null),
+        response.get("assignmentId").is_none(),
+        response["paper"]["id"].as_str().is_some_and(valid_id),
+        response["assignmentId"].as_str().is_some_and(valid_id),
+    ) {
+        policy::ClaimOutcome::Empty => "empty",
+        policy::ClaimOutcome::Assigned => "assigned",
+        policy::ClaimOutcome::Uncertain => "uncertain",
     }
 }
 
+// verus-boundary a0bb75ec6b631d5851a8e9b2737f65173088f35d85aacf29790b9b5f3e60a343 Persist the pending claim before invoking the personal review service and recording its response.
 pub(super) fn request(
     config: &Config,
     history: &mut History,
@@ -128,6 +131,7 @@ pub(super) fn request(
     }
 }
 
+// verus-boundary 10d3eb3a388f1a179b435421550a6372254aeeffceb5db30133fb9ed21c764de Validate the resolution against the persisted claim and commit its receipt to disk.
 pub(super) fn finish(
     config: &Config,
     history: &mut History,
@@ -139,15 +143,40 @@ pub(super) fn finish(
         .response
         .as_ref()
         .is_none_or(|r| outcome(r) == "uncertain");
-    if id != claim.request_id
-        || Some(&claim.subject) != config.subject.as_ref()
-        || Some(&claim.service) != config.service.as_ref()
-        || !config.tasks.contains(&Task::Review)
-        || uncertain != reconciled
-    {
+    if !policy::may_finish_claim(
+        id == claim.request_id,
+        Some(&claim.subject) == config.subject.as_ref(),
+        Some(&claim.service) == config.service.as_ref(),
+        config.tasks.contains(&Task::Review),
+        uncertain,
+        reconciled,
+    ) {
         return Err("claim ID, account or resolution does not match the pending claim".into());
     }
     history.seen.insert(format!("claim:{id}"));
     history.claim = None;
     save(&config.state, history)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn only_explicit_empty_or_complete_claims_are_certain() {
+        assert_eq!(outcome(&json!({"paper": null})), "empty");
+        assert_eq!(
+            outcome(&json!({"paper": {"id": "p"}, "assignmentId": "a"})),
+            "assigned"
+        );
+        for response in [
+            json!({}),
+            json!({"paper": null, "assignmentId": null}),
+            json!({"paper": {"id": "p"}}),
+            json!({"paper": {"id": "p"}, "assignmentId": "a/b"}),
+        ] {
+            assert_eq!(outcome(&response), "uncertain");
+        }
+    }
 }

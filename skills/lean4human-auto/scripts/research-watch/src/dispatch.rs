@@ -27,30 +27,29 @@ struct Delivery {
     candidate: Candidate,
 }
 
+// verus-boundary 6775b8db863192d8abc58f30c3710acfe472520e9dc2684c2a5455798bffb626 Decode a UUID field using the verified UUIDv4 byte predicate.
 fn uuid(s: &str) -> bool {
     s.len() == 36
-        && s.as_bytes()[14] == b'4'
-        && matches!(s.as_bytes()[19], b'8' | b'9' | b'a' | b'b')
-        && s.bytes().enumerate().all(|(i, b)| match i {
-            8 | 13 | 18 | 23 => b == b'-',
-            _ => b.is_ascii_digit() || (b'a'..=b'f').contains(&b),
-        })
-}
-
-fn request_id(s: &str) -> bool {
-    (1..=64).contains(&s.len())
         && s.bytes()
-            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
+            .enumerate()
+            .all(|(i, b)| policy::uuid_v4_byte(i, b))
 }
 
+// verus-boundary 052f75648696be334487b1dbc900fff5055ddde817fceb300936c272138138e4 Decode a bounded dispatch request field using the shared identifier alphabet.
+fn request_id(s: &str) -> bool {
+    (1..=64).contains(&s.len()) && s.bytes().all(|b| policy::id_byte(b) || b == b'_')
+}
+
+// verus-boundary ccd0aa69acdef4eb46953a1b6318a8b4b1e19395abd3c7b2c327499bc4cbe2bf Read the personal access response and extract the ticket for the configured subject and service.
 fn ticket(
     config: &Config,
     execute: &mut impl FnMut(&mut Command) -> io::Result<Output>,
 ) -> Result<String> {
     let data = personal_json(config, "api/v1/research/access", execute)?;
-    if data["subject"].as_str() != config.subject.as_deref()
-        || data["serviceId"].as_str() != config.service.as_deref()
-        || data["version"] != 1
+    if !policy::verified_route(
+        data["subject"].as_str() == config.subject.as_deref(),
+        data["serviceId"].as_str() == config.service.as_deref(),
+    ) || data["version"] != 1
         || data["expiresIn"] != 30
     {
         return Err("dispatch identity or protocol mismatch".into());
@@ -62,6 +61,7 @@ fn ticket(
     Ok(ticket.to_owned())
 }
 
+// verus-boundary 2f19959aaf3bbf93b473c6171a454be63f2fcacc80417fb2e718991945cd89fc Load or initialize the persistent dispatch journal for this account and host.
 fn bind(config: &Config, history: &mut History, host: &str) -> Result<()> {
     if history.dispatch.is_none() {
         if *history != History::default() {
@@ -77,19 +77,22 @@ fn bind(config: &Config, history: &mut History, host: &str) -> Result<()> {
         save(&config.state, history)?;
     }
     let j = history.dispatch.as_ref().unwrap();
-    if Some(&j.service) != config.service.as_ref()
-        || Some(&j.subject) != config.subject.as_ref()
-        || j.host != host
+    if !policy::verified_route(
+        Some(&j.subject) == config.subject.as_ref(),
+        Some(&j.service) == config.service.as_ref(),
+    ) || j.host != host
     {
         return Err("dispatch state belongs to another account, service or site".into());
     }
     Ok(())
 }
 
+// verus-boundary 3e5cfad34221e57fd2c8b5318f14eacc706b00cc8a936ae42c0020c155f535d0 Serialize the negotiated task subscription as a dispatch frame.
 fn subscribe(config: &Config, id: &str, request: &str, tasks: &BTreeSet<Task>) -> Value {
     json!({"type":"subscribe","requestId":request,"version":1,"session":id,"family":config.family.as_deref().unwrap_or("undisclosed"),"tasks":tasks})
 }
 
+// verus-boundary 250b75fe305a57d5f2227a4e9b4954fea81ae23994b28ce261846589ed3ddd79 Encode a dispatch protocol error with its optional correlation ID.
 fn error(id: Option<&str>, code: &str) -> Value {
     json!({"type":"error","requestId":id,"code":code})
 }
@@ -106,13 +109,16 @@ struct Client<'a> {
 }
 
 impl<'a> Client<'a> {
+    // verus-boundary 300e0a2b96f9cfac05ce4811c03d6b2fd4fe68342f79185ed6458494b30bc270 Borrow the account-bound journal opened by bind for protocol recovery.
     fn journal(&self) -> &Journal {
         self.history.dispatch.as_ref().unwrap()
     }
+    // verus-boundary 52f12b7251728011d7bfbfedd48a5a77994d649844392dd528127eccc13dbb08 Persist the unresolved request before transmission.
     fn remember(&mut self, request: Option<Value>) -> Result<()> {
         self.history.dispatch.as_mut().unwrap().unresolved = request;
         save(&self.config.state, &self.history)
     }
+    // verus-boundary 070b2767c5e9a866b4ab6c591c9ea35560b358dc5c0e772de427342cc54cb8a6 Reset the connection and serialize its initial subscription with a new session ID.
     fn hello(&mut self) -> Result<Value> {
         self.ready = false;
         self.queries.clear();
@@ -121,6 +127,7 @@ impl<'a> Client<'a> {
         Ok(subscribe(self.config, &self.session, &id, &self.tasks))
     }
 
+    // verus-boundary dc5dc15371295bcfaa891b47bab6dd597a3100667eb1425e1c3038ca158a01a4 Parse coordinator commands, persist outgoing transitions and relay explicit claims.
     fn control(
         &mut self,
         line: &str,
@@ -231,6 +238,7 @@ impl<'a> Client<'a> {
         Ok(Some(request))
     }
 
+    // verus-boundary d20cc9d58001f870a953a855f75bbfdeba42519923abff89bedb603073a93158 Decode server frames, reconcile persisted deliveries and emit coordinator receipts.
     fn frame(&mut self, msg: Value, out: &mut impl Write) -> Result<Option<Value>> {
         let kind = msg["type"].as_str().ok_or("missing message type")?;
         let id = msg["requestId"].as_str().filter(|s| request_id(s));
@@ -339,12 +347,14 @@ impl<'a> Client<'a> {
                 let prior = self.journal().current.as_ref();
                 // A deduplicated write can return an earlier version of the same
                 // delivery after reconnect. It may clear the operation, not rewind it.
-                let stale = matches
-                    && prior.zip(delivery.as_ref()).is_none_or(|(a, b)| {
-                        a.delivery_id != b.delivery_id
-                            || a.state == "accepted" && b.state == "received"
-                    });
-                if !stale {
+                if policy::may_replace_delivery(
+                    matches,
+                    prior
+                        .zip(delivery.as_ref())
+                        .is_some_and(|(a, b)| a.delivery_id == b.delivery_id),
+                    prior.is_some_and(|d| d.state == "accepted"),
+                    delivery.as_ref().is_some_and(|d| d.state == "received"),
+                ) {
                     self.history.pending = current.as_ref().map(|d| d.candidate.clone());
                     self.history.dispatch.as_mut().unwrap().current = current.clone();
                 }
@@ -381,6 +391,7 @@ impl<'a> Client<'a> {
         Ok(reply)
     }
 
+    // verus-boundary 787f09c2147e32e536347ecb1b2de371309d5b260cef8705ca9b9861c8921c9c Multiplex coordinator input and dispatch datagrams until stop or disconnect.
     fn converse(
         &mut self,
         channel: &UnixDatagram,
@@ -447,6 +458,7 @@ impl<'a> Client<'a> {
 
 // Keep the WebSocket and heartbeat independent of slow checks and explicit NyxID claims.
 // One local datagram carries exactly one bounded text frame. Empty signals shutdown.
+// verus-boundary 1a9ff8a5dcef6abaab79628b99526c2e622acefeaf1021337c96ea51a94f190b Forward WebSocket traffic and heartbeats on a dedicated thread.
 fn pump<S: Read + Write>(mut ws: WebSocket<S>, fd: i32, channel: &UnixDatagram) {
     let mut deadline = Instant::now() + IDLE_TIMEOUT;
     loop {
@@ -494,6 +506,7 @@ fn pump<S: Read + Write>(mut ws: WebSocket<S>, fd: i32, channel: &UnixDatagram) 
     let _ = ws.close(None);
 }
 
+// verus-boundary 8959a2b0e885fb49d588cad6e4d11da7d7a1de9056bfe1041bcc897926f54396 Connect the private dispatch socket and coordinate reconnection and shutdown.
 pub(super) fn run(config: &Config, mut history: History) -> Result<()> {
     let host = if config.staging { STAGING } else { HOST };
     bind(config, &mut history, host)?;
@@ -592,6 +605,21 @@ mod tests {
     use std::os::unix::process::ExitStatusExt;
 
     const ID: &str = "19aace74-e34c-417e-905b-f3c480778d58";
+
+    #[test]
+    fn validates_dispatch_identifiers() {
+        assert!(uuid(ID));
+        for (index, byte) in [(0, "A"), (8, "0"), (14, "5"), (19, "7"), (19, "c")] {
+            let mut malformed = ID.to_owned();
+            malformed.replace_range(index..index + 1, byte);
+            assert!(!uuid(&malformed));
+        }
+        assert!(request_id(&"A_9-".repeat(16)));
+        assert!(!request_id(&"A".repeat(65)));
+        assert!(!request_id(""));
+        assert!(!request_id("a:b"));
+    }
+
     fn fixture() -> Config {
         let mut config = Config {
             interactive: true,
