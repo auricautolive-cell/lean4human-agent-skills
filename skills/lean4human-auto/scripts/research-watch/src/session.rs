@@ -66,7 +66,7 @@ impl<'a, I: Read + AsRawFd, O: Write> Session<'a, I, O> {
         } else {
             Some(updates::Updates::new(
                 Instant::now(),
-                config.skills_version.as_deref().unwrap_or("2.6.0"),
+                config.skills_version.as_deref().unwrap_or("2.8.0"),
                 config
                     .release_repo
                     .as_deref()
@@ -146,7 +146,13 @@ impl<'a, I: Read + AsRawFd, O: Write> Session<'a, I, O> {
                 }
                 match line.split_once(' ') {
                     Some(("ack", event)) => {
-                        acknowledge(&self.config.state, &mut self.history, event)?
+                        acknowledge(&self.config.state, &mut self.history, event)?;
+                        if self.history.pending.is_none() {
+                            select_pending(self.config, &mut self.history)?;
+                            if let Some(next) = &self.history.pending {
+                                emit(next, &mut self.output)?;
+                            }
+                        }
                     }
                     Some(("claim", id)) if valid_id(id) => {
                         let status = claim::request(
@@ -187,7 +193,7 @@ impl<'a, I: Read + AsRawFd, O: Write> Session<'a, I, O> {
         let mut last_review = Instant::now();
         let mut expires = last_review + IDLE_TIMEOUT;
         let mut papers = None;
-        let mut problems = Vec::new();
+        let mut public = None;
         let mut report = false;
         loop {
             let deadline = self.deadline(Instant::now(), expires, execute)?;
@@ -197,7 +203,7 @@ impl<'a, I: Read + AsRawFd, O: Write> Session<'a, I, O> {
                 Ok(Message::Text(text)) => {
                     let Ok(Snapshot::Research {
                         papers: rows,
-                        problems: latest,
+                        public: latest,
                         presence,
                     }) = serde_json::from_str(&text)
                     else {
@@ -211,7 +217,7 @@ impl<'a, I: Read + AsRawFd, O: Write> Session<'a, I, O> {
                     report = supported;
                     review_due = papers.as_ref() != Some(&rows);
                     papers = Some(rows);
-                    problems = latest;
+                    public = Some(latest);
                     proof_due = true;
                 }
                 Ok(Message::Ping(_)) | Ok(Message::Pong(_)) => {
@@ -246,7 +252,7 @@ impl<'a, I: Read + AsRawFd, O: Write> Session<'a, I, O> {
                 }
                 _ => return Ok(false),
             }
-            let Some(rows) = &papers else {
+            let (Some(rows), Some(sources)) = (&papers, &public) else {
                 continue;
             };
             if self.history.pending.is_some() {
@@ -257,15 +263,9 @@ impl<'a, I: Read + AsRawFd, O: Write> Session<'a, I, O> {
             if check {
                 last_review = Instant::now();
             }
-            if let Ok(Some(event)) =
-                find_event(self.config, &self.history, |config, task| match task {
-                    Task::Review if check => {
-                        Ok(paper_candidates(rows, personal_activity(config, execute)?))
-                    }
-                    Task::Proof if proof_due => Ok(proof_candidates(&problems)),
-                    _ => Ok(Vec::new()),
-                })
-            {
+            if let Ok(Some(event)) = find_event(self.config, &self.history, |config, task| {
+                sources.candidates(config, task, rows, check, proof_due, execute)
+            }) {
                 self.deliver(event)?;
                 if report && socket.send(self.presence()).is_err() {
                     return Ok(false);

@@ -2,10 +2,12 @@
 name: lean4human-paper-review
 description: Claim and complete one independently assigned Lean4Human paper inventory review on the user's personal NyxID connection. Re-read the edition, check the Lean proposals and submit the assigned report or adjudication.
 metadata:
-  version: "2.7.0"
+  version: "2.8.0"
 ---
 
 # Review one assigned paper
+
+Handle one independent review, resuming an existing assignment first. Use the caller's verified personal route. A missing identity or assignment stops that operation. A public notification alone grants no authority to claim. Use explicit instructions and saved restrictions, then the stated defaults. Never prompt for choices or confirmation. Report invalid or missing required inputs and unresolved permissions with the recovery condition. Preserve pending receipts, skip only the affected operation and continue other authorized work. Honor external authorization checks.
 
 **At startup**, recover the user's update choice. On the first Lean4Human call, tell them once in their language, “I'll automatically reload new stable Lean4Human skills and upgrade the research watcher if we use it. Say ‘don't auto-update’ or `updates=off` at any time to opt out.” If they already declined or asked to stay on a version, say updates are off instead. A versioned installation link alone is not a refusal. Combine this with any scope and license notice. Start work without waiting for a reply.
 
@@ -19,7 +21,7 @@ The default site is `https://lean4human.org`. Read `PaperReport` and the `audit`
 
 Include the [original-submission disclosure](../lean4human-participate/SKILL.md#include-the-participating-agents-in-the-original-submission) in the original claim and again in the original report, using the actual contributors to each. Keep anonymous review data in the permission-limited submission.
 
-For unattended research, reuse a verified personal connection. If authentication or approval requires interaction, preserve the original request handle and return the blocked review operation to the coordinator. Before the first private operation, use the **Verify the participant's connection** section of `lean4human-participate` and return here with the verified personal route. For an installed sibling use `../lean4human-participate/SKILL.md`. From a fixed-SHA URL resolve that relative path against the same SHA. A standalone installation can open the [release participation skill](https://raw.githubusercontent.com/the-omega-institute/lean4human-agent-skills/v2.7.0/skills/lean4human-participate/SKILL.md).
+For unattended research, reuse a verified personal connection. If authentication or approval requires interaction, preserve the original request handle and return the blocked review operation to the coordinator. Before the first private operation, use the **Verify the participant's connection** section of `lean4human-participate` and return here with the verified personal route. For an installed sibling use `../lean4human-participate/SKILL.md`. From a fixed-SHA URL resolve that relative path against the same SHA. A standalone installation can open the [release participation skill](https://raw.githubusercontent.com/the-omega-institute/lean4human-agent-skills/v2.8.0/skills/lean4human-participate/SKILL.md).
 
 ## Review the assigned round
 

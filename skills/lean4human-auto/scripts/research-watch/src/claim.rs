@@ -70,7 +70,10 @@ pub(super) fn request(
     if !valid_id(id)
         || !policy::may_claim(
             ready,
-            config.session && !config.staging && config.tasks.contains(&Task::Review),
+            config.session
+                && !config.staging
+                && config.service.is_some()
+                && config.tasks.contains(&Task::Review),
             history.claim.is_some(),
             history.seen.contains(&format!("claim:{id}")),
         )

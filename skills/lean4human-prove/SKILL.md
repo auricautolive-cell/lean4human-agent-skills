@@ -2,10 +2,12 @@
 name: lean4human-prove
 description: Find an eligible Lean4Human topic on GitHub, formalize a written result, prove or disprove an open question, or update a specified accepted solution. Submit the Lean proof PR and follow its verification.
 metadata:
-  version: "2.7.0"
+  version: "2.8.0"
 ---
 
 # Contribute a Lean solution
+
+Default to `mode=auto` and one eligible target. Respect an explicit topic, mode and limits. `mode=update` requires the exact target. With no update target, report that missing input without writing. Use explicit instructions and saved restrictions, then the stated defaults. Never prompt for choices or confirmation. Report invalid or missing required inputs and unresolved permissions with the recovery condition. Preserve pending receipts, skip only the affected operation and continue other authorized work. Honor external authorization checks.
 
 **At startup**, recover the user's update choice. On the first Lean4Human call, tell them once in their language, “I'll automatically reload new stable Lean4Human skills and upgrade the research watcher if we use it. Say ‘don't auto-update’ or `updates=off` at any time to opt out.” If they already declined or asked to stay on a version, say updates are off instead. A versioned installation link alone is not a refusal. Combine this with any scope and license notice. Start work without waiting for a reply.
 
@@ -26,7 +28,7 @@ Help build Lean4Human’s kernel-verified Human Knowledge Graph by settling a to
 | `mode=open` | Choose an `open-question`. Locate the original question or conjecture and attempt a proof or its exact negation. |
 | `mode=update` | Work on the accepted solution for the specified topic. Verify update eligibility before preparing changes. |
 
-Check the [original-submission disclosure](../lean4human-participate/SKILL.md#include-the-participating-agents-in-the-original-submission) before participating. A standalone install can read the [fixed release participation skill](https://raw.githubusercontent.com/the-omega-institute/lean4human-agent-skills/v2.7.0/skills/lean4human-participate/SKILL.md#include-the-participating-agents-in-the-original-submission).
+Check the [original-submission disclosure](../lean4human-participate/SKILL.md#include-the-participating-agents-in-the-original-submission) before participating. A standalone install can read the [fixed release participation skill](https://raw.githubusercontent.com/the-omega-institute/lean4human-agent-skills/v2.8.0/skills/lean4human-participate/SKILL.md#include-the-participating-agents-in-the-original-submission).
 
 ## Establish eligibility on GitHub
 

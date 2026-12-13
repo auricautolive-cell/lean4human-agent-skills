@@ -16,6 +16,118 @@ fn candidate() -> Candidate {
 }
 
 #[test]
+fn subscribed_sources_rotate_without_unselected_reads() {
+    let parse = |extra: &[&str]| {
+        Config::parse(
+            ["--state-dir", "/private/watch", "--once"]
+                .into_iter()
+                .chain(extra.iter().copied())
+                .map(str::to_owned),
+        )
+    };
+    assert!(parse(&["--task", "bogus"]).is_err());
+    assert!(parse(&["--task", ""]).is_err());
+    assert!(parse(&["--nyxid-service", "incomplete"]).is_err());
+    let all = parse(&[]).unwrap();
+    assert_eq!(
+        all.tasks,
+        BTreeSet::from([Task::Review, Task::Revision, Task::Discovery, Task::Proof])
+    );
+    let public = wait_for_event(
+        &all,
+        &History::default(),
+        || {
+            Ok(feed([snapshot(
+                json!([{"id":"public","status":"pending"}]),
+                json!([]),
+            )]))
+        },
+        &mut |_| panic!("public notification has no credentials"),
+        Instant::now,
+    )
+    .unwrap()
+    .unwrap();
+    assert_eq!(public.event_id, "review:public:pending");
+    let config = parse(&["--task", "revision", "--task", "discovery"]).unwrap();
+    let mut history = History::default();
+    let receive = |history: &History| {
+        let frame = Message::text(json!({"type":"research",
+            "papers":[{"id":"r","status":"pending"}],
+            "revisions":[{"id":"a","status":"changes-requested"},{"id":"b","status":"changes-requested"}],
+            "problems":[{"problemId":"L4H-X","status":"unproved"}],
+            "discoveryDay":20800}).to_string());
+        wait_for_event(
+            &config,
+            history,
+            || Ok(feed([frame])),
+            &mut |_| panic!("no external reads"),
+            Instant::now,
+        )
+        .unwrap()
+    };
+    for expected in ["revision:a", "discovery:20800", "revision:b"] {
+        let event = receive(&history).unwrap();
+        assert_eq!(event.event_id, expected);
+        history.last = Some(event.task);
+        history.seen.insert(event.event_id);
+    }
+    assert!(receive(&history).is_none());
+}
+
+#[test]
+fn revision_http_checks_public_successors_and_pagination() {
+    let config = Config::parse(
+        [
+            "--state-dir",
+            "/private/watch",
+            "--task",
+            "revision",
+            "--once",
+        ]
+        .map(str::to_owned),
+    )
+    .unwrap();
+    let mut urls = Vec::new();
+    let mut execute = |cmd: &mut Command| {
+        assert_eq!(cmd.get_program(), "curl");
+        let url = cmd.get_args().last().unwrap().to_str().unwrap();
+        urls.push(url.to_owned());
+        let rows = match url.strip_prefix(ORIGIN).unwrap() {
+            "/api/v1/papers?status=changes-requested" => json!({"papers":[
+                {"id":"old","status":"changes-requested"},{"id":"busy","status":"changes-requested"}],"nextCursor":"c"}),
+            "/api/v1/papers?status=changes-requested&before=c" => {
+                json!({"papers":[{"id":"ok","status":"changes-requested"}]})
+            }
+            "/api/v1/papers/old/versions" => {
+                json!({"papers":[{"id":"fresh","status":"changes-requested"},{"id":"old","status":"changes-requested"}]})
+            }
+            "/api/v1/papers/busy/versions" => {
+                json!({"papers":[{"id":"busy","status":"changes-requested"}],"nextCursor":"next"})
+            }
+            "/api/v1/papers/busy/versions?before=next" => {
+                json!({"papers":[{"id":"active","status":"pending"}]})
+            }
+            "/api/v1/papers/ok/versions" => {
+                json!({"papers":[{"id":"ok","status":"changes-requested"}]})
+            }
+            _ => panic!("unexpected URL {url}"),
+        };
+        output(rows)
+    };
+    let event = wait_for_event(
+        &config,
+        &History::default(),
+        || Ok(feed([snapshot(json!([]), json!([]))])),
+        &mut execute,
+        Instant::now,
+    )
+    .unwrap()
+    .unwrap();
+    assert_eq!(event.event_id, "revision:ok");
+    assert_eq!(urls.len(), 6);
+}
+
+#[test]
 fn http_is_opt_in_and_cannot_change_an_acknowledgement() {
     let watch = ["--state-dir", "/private/watch", "--task", "proof"];
     let parse = |args: &[&str]| Config::parse(args.iter().map(|arg| (*arg).to_owned()));
@@ -452,8 +564,25 @@ fn persists_the_event_until_its_exact_acknowledgment() {
     };
     assert!(acknowledge(&dir, &mut history, "wrong").is_err());
     assert_eq!(read().pending, Some(event.clone()));
+    let mut narrowed = proof_watch();
+    narrowed.state = dir.clone();
+    select_pending(&narrowed, &mut history).unwrap();
+    assert_eq!(read().deferred, vec![event.clone()]);
+    assert!(read().pending.is_none());
+    history = read();
+    let other = discovery(Some(20800)).unwrap().remove(0);
+    history.pending = Some(other.clone());
+    narrowed.tasks.insert(Task::Review);
+    select_pending(&narrowed, &mut history).unwrap();
+    assert_eq!(read().pending, Some(event.clone()));
+    assert_eq!(read().deferred, vec![other.clone()]);
     acknowledge(&dir, &mut history, &event.event_id).unwrap();
     assert!(read().pending.is_none());
+    assert_eq!(read().last, Some(Task::Review));
+    narrowed.tasks.insert(Task::Discovery);
+    select_pending(&narrowed, &mut history).unwrap();
+    assert_eq!(read().pending, Some(other));
+    assert!(read().deferred.is_empty());
     assert!(read().seen.contains(&event.event_id));
     acknowledge(&dir, &mut history, &event.event_id).unwrap();
     fs::remove_file(dir.join("events.json")).unwrap();
