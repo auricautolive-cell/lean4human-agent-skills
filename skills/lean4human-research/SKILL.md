@@ -30,6 +30,8 @@ Write the opening claim last, from the completed proof. For a criterion, list th
 
 When a symmetry suggests cancellation, write down how it acts on the summands, including weights. A permutation that exchanges positive and negative terms can change their magnitudes.
 
+Before using positivity in a complex moment argument, check whether the terms are squares or squared moduli. Keep the weights fixed and try a nonreal value that cancels the sum after centering. Test any witness against the other constraints separately.
+
 If a proof step fails, test the proposed conclusion directly on a valid instance. State exactly which claim the witness refutes. A gap alone leaves the claim undecided.
 
 For a counting argument, test ties and overlaps where one step affects several objects. Bound the multiplicity or prove the assignment is one-to-one. Recompute each group from the original input, preserving repeated values. Rebuild the total from disjoint groups with their multiplicities and reconcile any discrepancy before using an exhaustive search to exclude a case.
