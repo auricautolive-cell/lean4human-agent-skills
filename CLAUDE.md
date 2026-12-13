@@ -182,5 +182,7 @@ Clean promptly and preserve work. Use the host’s registered lifecycle entry to
 
 ## Project instructions
 
-<!-- Add project-specific instructions here. -->
+Use `dev` as the default development, integration and acceptance branch. Open development PRs against `dev`. Reserve `main` for releases from accepted `dev` commits. After production publication, read back the actual commit, release assets and applicable results. Attach evidence to each requirement and close completed issues, including their parent when all criteria pass. Keep unfinished items open.
+
+The [research-watch bidirectional contract v1](https://github.com/the-omega-institute/lean4human/blob/152470a4a149c7b51ad30e525b349b80f876b089/docs/research-dispatch.zh.md) is frozen. Obtain explicit user authorization before changing the contract between client and server. Internal implementation, storage and scheduling can evolve without that additional approval. Keep NyxID read-only.
 
