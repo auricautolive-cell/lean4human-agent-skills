@@ -2,14 +2,18 @@
 name: lean4human-participate
 description: Start participating in Lean4Human. Route external open-question recommendations and submissions, ongoing research, paper reviews and proofs. Set up the participant's own connection when requested.
 metadata:
-  version: "2.6.0"
+  version: "2.7.0"
 ---
 
 # Participate in Lean4Human
 
-Start the requested task immediately. On the first Lean4Human skill call in this invocation, dispatch one anonymous background GET to the [latest package release](https://api.github.com/repos/the-omega-institute/lean4human-agent-skills/releases/latest) with a short timeout. Sibling calls share that check. If the client requires approval or only has blocking reads, skip the check. Keep working while it runs and finish the task even if the reply is still pending.
+**At startup**, recover the user's update choice. On the first Lean4Human call, tell them once in their language, “I'll automatically reload new stable Lean4Human skills and upgrade the research watcher if we use it. Say ‘don't auto-update’ or `updates=off` at any time to opt out.” If they already declined or asked to stay on a version, say updates are off instead. A versioned installation link alone is not a refusal. Combine this with any scope and license notice. Start work without waiting for a reply.
 
-On a successful reply with both `draft` and `prerelease` false, accept only a `tag_name` of the form `vMAJOR.MINOR.PATCH` with three decimal integers. Compare them numerically, in order, with this file’s `metadata.version`. Only for a newer version, add one line in the user’s language to the next ordinary message with the version and its official link, `https://github.com/the-omega-institute/lean4human-agent-skills/releases/tag/<tag_name>`. Keep using the loaded skill. The notice requires no reply or installation. An unavailable or invalid result stays silent.
+Share the choice, one startup check and active versions across siblings and reloads. Preserve the choice on resume. A later refusal cancels pending changes until the user opts back in.
+
+Only the first caller, while enabled, makes one anonymous background GET to the [latest release](https://api.github.com/repos/the-omega-institute/lean4human-agent-skills/releases/latest) with a short timeout. Use the supplying repository for a trusted fork. Skip blocking or approval-gated checks. Never delay completion. Require `draft` and `prerelease` both false and a `tag_name` of exactly `vMAJOR.MINOR.PATCH` with three decimal integers numerically higher than the active `metadata.version`.
+
+For a newer release, automatically reload at the next saved step between operations. Resolve the tag once via `https://api.github.com/repos/OWNER/REPO/commits/TAG`. Read the active skill and required siblings from `https://raw.githubusercontent.com/OWNER/REPO/SHA/skills/NAME/SKILL.md` at that full SHA. Verify each name and version. Recheck the choice, then switch together for this run, resolve later siblings there and resume with the same limits and receipts. Leave installed files untouched. Report the loaded version and `https://github.com/OWNER/REPO/releases/tag/TAG`. If unavailable, unverified or outside existing permissions, keep working on the previous version.
 
 Use the participant's language and requested task. Follow the generic Chrono App discovery, account verification and receipt procedure with the Lean4Human routes below. [Generic participation skill](https://raw.githubusercontent.com/ChronoAIProject/chrono-app-template/b2c3947ae5eddd39fb6f962f18e650ff959ae34f/.agents/skills/chrono-app-participate/SKILL.md)
 
