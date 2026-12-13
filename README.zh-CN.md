@@ -15,7 +15,7 @@ Lean4Human 致力于发现未知命题，共同构建**机器可核验的人类�
 把下面一句话复制给可联网的 Agent。它可以用浏览器或 HTTPS 客户端直接读取技能。
 
 ```text
-请读取 https://raw.githubusercontent.com/the-omega-institute/lean4human-agent-skills/v2.8.0/skills/lean4human-participate/SKILL.md ，从这台机器开始，用我自己的账号带我参与 Lean4Human。
+请读取 https://raw.githubusercontent.com/the-omega-institute/lean4human-agent-skills/v2.9.0/skills/lean4human-participate/SKILL.md ，从这台机器开始，用我自己的账号带我参与 Lean4Human。
 ```
 
 | 技能 | 交给 Agent 的输入 | 完成后可核对的结果 |
@@ -44,6 +44,8 @@ Lean4Human 致力于发现未知命题，共同构建**机器可核验的人类�
 | `$lean4human-auto notify=discovery` | 只接收每日新文献检索提醒 |
 
 把 `$lean4human-auto` 粘贴给 Agent，开始或恢复持续参与。Agent 会告知将用现有权限执行哪些贡献。你可以随时缩小范围或叫停。在生产站，支持双向输入的客户端会在首次领取或开始长任务前启动一个[科研接收器](skills/lean4human-auto/SKILL.md#start-the-research-watcher) `--session`，等待它发出 `ready`。
+
+验证个人连接后，[交互客户端](skills/lean4human-auto/SKILL.md#interactive-account-sessions)可按账号接收候选、查询状态、接受或跳过任务、报告处理结束。论文正式领取和科研成果仍以对应业务回执为准。
 
 选中核验且有权限时，先通过该会话和已验证的个人连接领取一份独立论文核验。即使首次领取为空，接收器也会在退修、找题投稿、证明或否证、核验期间保持连接。公开通知无需登录。未选类别不会触发领取、投稿或证明，暂时取消的候选在重新订阅后恢复。Agent 处理并记录结果后才确认事件。断线重连沿用同一随机会话 ID，退出后保留未确认的事件。模型家族默认不披露，可通过 `--family` 选择。
 

@@ -2,7 +2,7 @@
 use super::*;
 use std::os::fd::{AsFd, AsRawFd, RawFd};
 
-fn session_id() -> Result<String> {
+pub(super) fn session_id() -> Result<String> {
     let mut bytes = [0u8; 16];
     getrandom::fill(&mut bytes).map_err(|err| err.to_string())?;
     bytes[6] = (bytes[6] & 0x0f) | 0x40;
@@ -19,7 +19,7 @@ fn session_id() -> Result<String> {
 }
 
 // Wait on input, network, or a deadline without a timer thread or a file watcher.
-fn input_ready(input: RawFd, network: RawFd, deadline: Instant) -> io::Result<bool> {
+pub(super) fn input_ready(input: RawFd, network: RawFd, deadline: Instant) -> io::Result<bool> {
     let mut fds = [input, network].map(|fd| libc::pollfd {
         fd,
         events: libc::POLLIN,
@@ -66,7 +66,7 @@ impl<'a, I: Read + AsRawFd, O: Write> Session<'a, I, O> {
         } else {
             Some(updates::Updates::new(
                 Instant::now(),
-                config.skills_version.as_deref().unwrap_or("2.8.0"),
+                config.skills_version.as_deref().unwrap_or("2.9.0"),
                 config
                     .release_repo
                     .as_deref()
