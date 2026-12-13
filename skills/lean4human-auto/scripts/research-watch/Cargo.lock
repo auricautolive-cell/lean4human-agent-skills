@@ -147,7 +147,7 @@ checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 
 [[package]]
 name = "lean4human-research-watch"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "getrandom 0.4.4",
  "libc",
@@ -155,6 +155,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tungstenite",
+ "wait-timeout",
 ]
 
 [[package]]
@@ -403,6 +404,15 @@ name = "untrusted"
 version = "0.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8ecb6da28b8a351d773b68d5825ac39017e680750f980f3a1a85cd8dd28a47c1"
+
+[[package]]
+name = "wait-timeout"
+version = "0.2.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "09ac3b126d3914f9849036f826e054cbabdc8519970b8998ddaf3b5bd3c65f11"
+dependencies = [
+ "libc",
+]
 
 [[package]]
 name = "wasi"

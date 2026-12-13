@@ -104,12 +104,12 @@ impl<'a, I: Read + AsRawFd, O: Write> Session<'a, I, O> {
     }
 
     // Keep release checks independent of pending events and transport reconnects.
-    // verus-boundary 25dbf8dfc88bfbafcb2fb046545c9759075851930763631ac02c835b36e05f88 Service the release feed and forward the next timer to the poll loop.
+    // verus-boundary 1b7e51c76c06120527d4dfb0a4334419ebce73be9b0268d76ab6f978b2abceaa Service the release feed and forward the next timer to the poll loop.
     pub(super) fn deadline(
         &mut self,
         now: Instant,
         until: Instant,
-        execute: &mut impl FnMut(&mut Command) -> io::Result<Output>,
+        execute: &mut impl FnMut(&mut Command, Instant) -> io::Result<Output>,
     ) -> Result<Instant> {
         if let Some(updates) = &mut self.updates {
             updates.check(now, &mut self.output, execute)?;
@@ -192,7 +192,7 @@ impl<'a, I: Read + AsRawFd, O: Write> Session<'a, I, O> {
 
     // A local persistence or control error is terminal. A transport failure
     // leaves the current event intact and lets the same session reconnect.
-    // verus-boundary 3fc4a4b0f9dda79238cdfb559fd7a845ec06e28a16227c91b7ab9ee4b5df14ca Exchange WebSocket frames and route socket and pipe events to the session handlers.
+    // verus-boundary 351b489ab9a884b6272bc14f0db4eb467052888b453db36dfe702f476eb9fdd4 Exchange WebSocket frames and route socket and pipe events to the session handlers.
     pub(super) fn connected<S: Read + Write>(
         &mut self,
         mut socket: WebSocket<S>,
@@ -205,7 +205,7 @@ impl<'a, I: Read + AsRawFd, O: Write> Session<'a, I, O> {
         let mut public = None;
         let mut report = false;
         loop {
-            let deadline = self.deadline(Instant::now(), expires, execute)?;
+            let deadline = self.deadline(Instant::now(), expires, &mut updates::github_output)?;
             let mut review_due = false;
             let mut proof_due = false;
             match socket.read() {
@@ -285,7 +285,7 @@ impl<'a, I: Read + AsRawFd, O: Write> Session<'a, I, O> {
     }
 }
 
-// verus-boundary 8828230d4b57ceed614d7b6fad46b92c9b1472f7ebdbed3eca04df0a23006677 Own the TLS socket and service standard streams during reconnect and HTTP fallback.
+// verus-boundary 397ce3cc1448b34168d94bef156562e6fd7c89f1e5d48cca7adf8eff2a3853fc Own the TLS socket and service standard streams during reconnect and HTTP fallback.
 pub(super) fn run(config: &Config, history: History) -> Result<()> {
     // Read from the unbuffered descriptor. A buffered stdin can retain a complete
     // control line after the operating system reports the descriptor as empty.
@@ -338,7 +338,7 @@ pub(super) fn run(config: &Config, history: History) -> Result<()> {
         );
         let retry = Instant::now() + delay;
         while Instant::now() < retry {
-            let deadline = session.deadline(Instant::now(), retry, &mut Command::output)?;
+            let deadline = session.deadline(Instant::now(), retry, &mut updates::github_output)?;
             if input_ready(session.input.as_raw_fd(), -1, deadline)?
                 && session.control(&mut Command::output)?
             {
