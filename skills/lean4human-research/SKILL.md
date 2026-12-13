@@ -32,6 +32,8 @@ For a criterion, list the cases where the proof stops, including the smallest in
 
 When a symmetry suggests cancellation, write down how it acts on the summands, including weights. A permutation that exchanges positive and negative terms can change their magnitudes.
 
+When simplifying an identity, recover a known quantity from the final expression. For a generating function, expand far enough to check the first coefficient that depends on the input against a direct count. A correct leading term can hide a wrong numerator. Resolve any discrepancy algebraically and recheck conclusions that used the formula.
+
 Before using positivity in a complex moment argument, check whether the terms are squares or squared moduli. Keep the weights fixed and try a nonreal value that cancels the sum after centering. Test any witness against the other constraints separately.
 
 If a proof step fails, test the proposed conclusion directly on a valid instance. For each proposed counterexample, rebuild it from the exact parameters in the final draft. Check every hypothesis and the claimed failure in the original coordinates. If you change a parameter, repeat both checks and replace any failure witness that no longer works. State exactly which claim the example refutes. A gap alone leaves the claim undecided.
