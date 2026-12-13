@@ -1,7 +1,12 @@
 //! Hourly release notices share the session's output, never its task state.
 use super::*;
+use std::os::fd::AsRawFd;
+use std::os::unix::process::CommandExt;
+use wait_timeout::ChildExt;
 
 const HOUR: Duration = Duration::from_secs(3600);
+const REQUEST_BUDGET: Duration = Duration::from_secs(5);
+const OUTPUT_LIMIT: usize = 128 * 1024;
 type Version = [u64; 3];
 
 // verus-boundary c8177a0dd07d3739154e5c9bf09dcc0947ff0531147bc69118360fe6e2df2849 Decode a GitHub release tag or package version into three decimal fields.
@@ -54,36 +59,19 @@ impl Updates {
         self.next
     }
 
-    // verus-boundary 60f296e9dd5f0ce88ff6abb418b85d75b17d83689fe637a9381ba7078b466883 Query GitHub releases and flush update notices to the controlling stream.
+    // verus-boundary 4605cb5f03e0e9583531adc4da5f6ff63795ef2915c573f26a8df0b55537ea8e Query GitHub releases and flush update notices to the controlling stream.
     pub(super) fn check(
         &mut self,
         now: Instant,
         out: &mut impl Write,
-        execute: &mut impl FnMut(&mut Command) -> io::Result<Output>,
+        execute: &mut impl FnMut(&mut Command, Instant) -> io::Result<Output>,
     ) -> Result<()> {
         if now < self.next {
             return Ok(());
         }
         self.next = now + HOUR;
-        // Both tag families use the same feed. GitHub's latest endpoint excludes watcher releases.
-        let url = format!(
-            "https://api.github.com/repos/{}/releases?per_page=100",
-            self.repo
-        );
-        let Ok(Value::Array(releases)) = read_json(
-            Command::new("curl").args([
-                "--disable",
-                "--fail",
-                "--silent",
-                "--max-time",
-                "5",
-                "--proto",
-                "=https",
-                &url,
-            ]),
-            "GitHub releases",
-            execute,
-        ) else {
+        let deadline = Instant::now() + REQUEST_BUDGET;
+        let Some(releases) = github_releases(&self.repo, deadline, execute) else {
             return Ok(());
         };
         for (prefix, component, action, seen) in [
@@ -114,4 +102,94 @@ impl Updates {
         }
         Ok(())
     }
+}
+
+// verus-boundary a00b89760704f57bc94931e058d81fd2b00d9461bea84c8ab1f17f97b8c90545 Use the local GitHub CLI credential for one bounded release query.
+fn github_releases(
+    repo: &str,
+    deadline: Instant,
+    execute: &mut impl FnMut(&mut Command, Instant) -> io::Result<Output>,
+) -> Option<Vec<Value>> {
+    // A gh login on another host does not supply a token for github.com.
+    let mut gh = Command::new("gh");
+    gh.args(["auth", "token", "--hostname", "github.com"])
+        .env("GH_PROMPT_DISABLED", "1")
+        .env("GH_NO_UPDATE_NOTIFIER", "1")
+        .env_remove("GH_DEBUG");
+    let credentials = execute(&mut gh, deadline).ok()?;
+    let token = std::str::from_utf8(&credentials.stdout).ok()?.trim();
+    if !credentials.status.success() || token.is_empty() || token.chars().any(char::is_whitespace) {
+        return None;
+    }
+    let list = format!("repos/{repo}/releases?per_page=100");
+    let mut gh = Command::new("gh");
+    gh.args([
+        "api",
+        "--hostname",
+        "github.com",
+        &list,
+        "--jq",
+        "[.[] | {tag_name, draft, prerelease}]",
+    ])
+    .env("GH_TOKEN", token)
+    .env("GH_PROMPT_DISABLED", "1")
+    .env("GH_NO_UPDATE_NOTIFIER", "1")
+    .env_remove("GH_DEBUG");
+    let response = execute(&mut gh, deadline).ok()?;
+    if !response.status.success() {
+        return None;
+    }
+    serde_json::from_slice(&response.stdout).ok()
+}
+
+// verus-boundary 26aa8c588346c79c741b884443dcbab3b8e5949887090574bd9a1402070a8deb Supervise the GitHub CLI child and capture its bounded output.
+pub(super) fn github_output(command: &mut Command, deadline: Instant) -> io::Result<Output> {
+    let timed_out = || io::Error::new(io::ErrorKind::TimedOut, "GitHub release check timed out");
+    if Instant::now() >= deadline {
+        return Err(timed_out());
+    }
+    let mut child = command
+        .stdin(Stdio::null())
+        .stderr(Stdio::null())
+        .stdout(Stdio::piped())
+        .process_group(0)
+        .spawn()?;
+    // Both reads and the child wait consume the same budget. Drain before
+    // waiting so the bounded pipe does not stall a large release list.
+    let mut reader = child.stdout.take().expect("piped gh stdout");
+    let result = (|| {
+        let mut stdout = Vec::new();
+        let mut buffer = [0; 8192];
+        loop {
+            if Instant::now() >= deadline
+                || !session::input_ready(reader.as_raw_fd(), -1, deadline)?
+            {
+                return Err(timed_out());
+            }
+            let count = reader.read(&mut buffer)?;
+            if count == 0 {
+                break;
+            }
+            if stdout.len() + count > OUTPUT_LIMIT {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    "gh output is too large",
+                ));
+            }
+            stdout.extend_from_slice(&buffer[..count]);
+        }
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        let status = child.wait_timeout(remaining)?.ok_or_else(timed_out)?;
+        Ok(Output {
+            status,
+            stdout,
+            stderr: Vec::new(),
+        })
+    })();
+    if result.is_err() {
+        // SAFETY: spawn created a process group named by this unreaped child.
+        unsafe { libc::killpg(child.id() as libc::pid_t, libc::SIGKILL) };
+        child.wait()?;
+    }
+    result
 }

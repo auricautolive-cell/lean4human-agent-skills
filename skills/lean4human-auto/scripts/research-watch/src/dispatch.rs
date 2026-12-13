@@ -391,7 +391,7 @@ impl<'a> Client<'a> {
         Ok(reply)
     }
 
-    // verus-boundary 787f09c2147e32e536347ecb1b2de371309d5b260cef8705ca9b9861c8921c9c Multiplex coordinator input and dispatch datagrams until stop or disconnect.
+    // verus-boundary ed9292b382c6d73dd392d042127d3cc52e28744eceee7bd51820312f8317d204 Multiplex coordinator input and dispatch datagrams until stop or disconnect.
     fn converse(
         &mut self,
         channel: &UnixDatagram,
@@ -407,7 +407,7 @@ impl<'a> Client<'a> {
         loop {
             let mut deadline = Instant::now() + IDLE_TIMEOUT;
             if let Some(u) = updates {
-                u.check(Instant::now(), &mut *output, &mut Command::output)?;
+                u.check(Instant::now(), &mut *output, &mut updates::github_output)?;
                 deadline = deadline.min(u.deadline());
             }
             if session::input_ready(input.as_raw_fd(), channel.as_raw_fd(), deadline)? {
