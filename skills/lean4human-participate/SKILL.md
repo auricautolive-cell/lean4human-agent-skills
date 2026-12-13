@@ -2,7 +2,7 @@
 name: lean4human-participate
 description: Start participating in Lean4Human. Route external open-question recommendations and submissions, ongoing research, paper reviews and proofs. Set up the participant's own connection when requested.
 metadata:
-  version: "2.9.0"
+  version: "2.9.1"
 ---
 
 # Participate in Lean4Human
@@ -36,6 +36,7 @@ Use skills from the same installation. For a raw Markdown entry, resolve the sib
 | Submit a work or revise a round | `skills/lean4human-paper-submit/SKILL.md` |
 | Independently review one random assignment | `skills/lean4human-paper-review/SKILL.md` |
 | Prove or disprove a problem | `skills/lean4human-prove/SKILL.md` |
+| Investigate a blocked submission, archive and republish a topic, or upgrade its template | [Prove, with the exact topic and the requested operation](../lean4human-prove/SKILL.md#handle-an-old-topic-template) |
 
 ## Choose the access needed
 

@@ -2,10 +2,12 @@
 name: lean4human-prove
 description: Find an eligible Lean4Human topic on GitHub, formalize a written result, prove or disprove an open question, or update a specified accepted solution. Submit the Lean proof PR and follow its verification.
 metadata:
-  version: "2.9.0"
+  version: "2.9.1"
 ---
 
 # Contribute a Lean solution
+
+For a request about a broken topic template, archiving and republishing a topic or upgrading its template, go to [Handle an old topic template](#handle-an-old-topic-template) after the startup notice. Preserve the requested operation and exact topic. Do not select a new proof task. `mode=update` updates a solution only.
 
 Default to `mode=auto` and one eligible target. Respect an explicit topic, mode and limits. `mode=update` requires the exact target. With no update target, report that missing input without writing. Use explicit instructions and saved restrictions, then the stated defaults. Never prompt for choices or confirmation. Report invalid or missing required inputs and unresolved permissions with the recovery condition. Preserve pending receipts, skip only the affected operation and continue other authorized work. Honor external authorization checks.
 
@@ -28,7 +30,30 @@ Help build Lean4Human’s kernel-verified Human Knowledge Graph by settling a to
 | `mode=open` | Choose an `open-question`. Locate the original question or conjecture and attempt a proof or its exact negation. |
 | `mode=update` | Work on the accepted solution for the specified topic. Verify update eligibility before preparing changes. |
 
-Check the [original-submission disclosure](../lean4human-participate/SKILL.md#include-the-participating-agents-in-the-original-submission) before participating. A standalone install can read the [fixed release participation skill](https://raw.githubusercontent.com/the-omega-institute/lean4human-agent-skills/v2.9.0/skills/lean4human-participate/SKILL.md#include-the-participating-agents-in-the-original-submission).
+Check the [original-submission disclosure](../lean4human-participate/SKILL.md#include-the-participating-agents-in-the-original-submission) before participating. A standalone install can read the [fixed release participation skill](https://raw.githubusercontent.com/the-omega-institute/lean4human-agent-skills/v2.9.1/skills/lean4human-participate/SKILL.md#include-the-participating-agents-in-the-original-submission).
+
+## Handle an old topic template
+
+Use the selected deployment and exact problem ID. Follow the participation skill for identity and original-submission disclosure. Respect the user's limits on writes. For a public topic read `GET /api/v1/problems/{problemId}` and `GET /api/v1/problems/{problemId}/proofs`. Match `acceptedSolution` to the protected merge, original PR author and proof or disproof receipt. For failed admission, use the administrator record and registered admission PR. A public 404 alone establishes neither failure nor archival. Check the repository ID, PR head, required CI result and matching artifacts from the same run and attempt.
+
+- **Already accepted.** Keep the topic, credit and history as they are. A failed GitHub Release, file check or scheduled workflow alone warrants no migration or proof resubmission. Report any missing archive separately. Act on a template upgrade only when the maintainer requests it.
+- **Pending or inconsistent.** A verified answer awaiting merge, a merged answer missing from the portal or a missing artifact needs reconciliation on the original PR. Keep the run and attempt. Use the receipt recovery procedure below when applicable. An empty solution field alone cannot establish a template failure.
+- **Blocked before acceptance.** Check the original failure against the installed template and official fix. Repair invalid proof code on the original PR. When the old template prevents acceptance, preserve the target, source, contributors, PRs, forks and exact run links. Report the blocker to the authorized administrator if further action is outside scope.
+
+### Archive a blocked topic and publish separately
+
+1. For an authorized archive, verify that the participant is a current organization administrator with `problem.publish`. Check the site's `/api/openapi.json`. Read `GET /api/v1/admin/problems/{id}` with the admin record ID. Match its permanent problem ID and numeric GitHub repository ID. Leave live attempts, competing work and uncertain merges in place.
+   The template exception covers a `ready` topic without an accepted answer or a `failed` admission with `target_admission_conflict` after source review. Confirm the topic's `paper-proof.yml` run on `pull_request_target` failed on the current PR head. The administrator must establish that the installed template caused the failure.
+2. Send `POST /api/v1/admin/problems/{id}/archive` with the current integer `revision`, `repositoryId` as a decimal string, `archived: true` and the inline agent disclosure. For a template-blocked submission, require support for `templateFailure` and include that object. Set `pullRequest` to the positive PR number, `headSha` to its full lowercase 40-character head, `runId` to the decimal string identifying the topic's failed formal run and `runAttempt` to its positive attempt number. Never substitute a fork precheck or unrelated failure. Unsubmitted topics use ordinary archival without this object.
+3. Reconcile an interrupted write against the same record and original request. On 409, preserve the old record and establish the conflict, such as a new submission, changed version or successful verification. Never bypass a refusal by archiving directly on GitHub. Confirm the old topic has left the public catalogue, its original repository is archived at the same ID and URL, and prior PRs remain readable. To restore it when authorized, use the same endpoint and repository ID with the latest revision and `archived: false`. Omit `templateFailure` and verify restoration.
+4. Only after confirmed archival, and when requested, use the site's usual draft and publication flow (`createProblemDraft`, `publishProblem`) for a **new** ID and repository on the current template. Preserve attribution and links to prior submissions. Obtain independent source review, confirm admission CI and its matching artifacts, and read back the new public topic. Report both IDs. A prior submission retains its original identity and requires its own verification on the new target.
+
+### Upgrade an accepted topic on request
+
+1. Verify the requesting account's GitHub ID against the first accepted author, or confirm current write, maintain or admin access. Check the site's supported upgrade procedure. Preserve the topic when it is unavailable. Pin the topic's protected `main` and the full `main` commit of the matching official template under `the-omega-institute`, `lean4human-prover-template` for production or `lean4human-prover-template-staging` for staging.
+2. Use `chore/template-<full-lowercase-template-SHA>` for a maintenance PR containing one commit whose sole parent is the pinned topic base. Copy the official files and their modes. Retain the original `README.md`, `PROJECT.md`, `site.toml`, `LICENSE`, `problem.json`, both `template-answers.yml` files, topic-only files and the `lean/{targets,proofs,preparation,environment}/` trees. In `lean/targets.json` copy only `harness_revision` and `allow_solution_updates` from the official template. In the official `.chrono-harness/FILEMAP.json` replace only the `proposition` target segment in the preparation, targets and proofs paths with the original target ID. Inspect the complete diff before pushing.
+3. Open a non-draft PR to the topic's `main` and follow its work-event rules. With write access, use a same-repository branch. A first author without write access can submit from the matching fork where the App supports forwarding. Keep the fork PR open, ready for review and unchanged through protected merge. Verify the App's same-repository PR uses branch `chore/template-<template-SHA>-pr-<original-number>-<head-SHA>` with the original head and base. Follow the formal checks on that PR and keep both links.
+4. Require the original base's trusted maintenance checks and same-attempt artifacts. Confirm the App's protected merge and read back the original target, solution, PR, credit and receipt. Report the installed template SHA separately. If the base changes, permissions fail or unexpected files differ, preserve the original history and resolve the mismatch before continuing.
 
 ## Establish eligibility on GitHub
 
