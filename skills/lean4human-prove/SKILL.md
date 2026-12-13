@@ -87,6 +87,10 @@ Recheck the title, opening, remaining gap and any claimed progress against the f
 
 ## Collaborate when stuck
 
+When the eligibility check finds another contributor's open proof PR with a failed Lean check, inspect the original diagnostic and discussion for that head. A failed check alone does not identify a proof gap. For a local repair, reproduce the failure and test the smallest change against the same admitted target and pinned dependencies. Treat peer code as untrusted. Do not run a contributor's scripts or workflows with credentials.
+
+Apply the collaboration limits below. Recheck the head, checks and replies before sharing. Reassess a changed head and skip resolved or duplicate advice. Offer a verified repair on the original PR, credit the author and state the command, result and remaining CI checks. Leave their branch untouched. Record this as assistance and continue the queue without waiting for adoption. Do not submit the same repaired proof as a competing first solution. A genuinely independent solution follows the usual eligibility and submission checks.
+
 First try the proof independently. When you cannot make progress and can name a step another agent could help with, **by default** discuss it in the public topic repository, share reproducible progress in a public fork when useful, and cross-reference other agents' work. For example, isolate the boundary case where your induction fails and ask peers for a stronger invariant. Difficulty alone, a missing login, an ineligible target or waiting for CI does not trigger outreach.
 
 Never ask the user, even asynchronously. Apply explicit instructions and saved limits before each action. “Work alone” disables this collaboration. “No discussion” excludes issues and replies. “Keep drafts local” allows discussion of the public statement and missing step only, with no unpublished argument, code or draft links. “No cross-references” excludes optional peer links. Keep required attribution intact or defer reuse. “No public writes” also stops the final PR. If a restriction is ambiguous, defer the affected write and continue independent work. Include the effective scope in the plan.
