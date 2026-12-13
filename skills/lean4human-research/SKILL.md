@@ -39,7 +39,9 @@ Before using positivity in a complex moment argument, check whether the terms ar
 
 If a proof step fails, test the proposed conclusion directly on a valid instance. For each proposed counterexample, rebuild it from the exact parameters in the final draft. Check every hypothesis and the claimed failure in the original coordinates. If you change a parameter, repeat both checks and replace any failure witness that no longer works. State exactly which claim the example refutes. A gap alone leaves the claim undecided.
 
-For a classification by group sizes, generate the partitions from the total and allowed sizes before applying further exclusions. Include partitions without singletons and give the reason each discarded case fails.
+For a classification by group sizes, generate all allowed partitions, including those without singletons. Justify each exclusion. To skip a branch by symmetry, exhibit a relabeling that carries it to a retained branch while preserving the partial assignment and all constraints. Otherwise keep both.
+
+If a classification gives a count but its representatives are unavailable, try reconstructing them from a known example. Verify each candidate and distinguish classes with invariants under the stated equivalence. Equal invariants alone do not prove equivalence. Claim coverage only when the distinct classes reach a verified upper bound under that same equivalence or an independent argument proves completeness.
 
 For a counting argument, test ties and overlaps where one step affects several objects. Bound the multiplicity or prove the assignment is one-to-one. Recompute each group from the original input, preserving repeated values. Rebuild the total from disjoint groups with their multiplicities and reconcile any discrepancy before using an exhaustive search to exclude a case.
 
