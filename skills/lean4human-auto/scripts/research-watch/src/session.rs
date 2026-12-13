@@ -49,6 +49,8 @@ pub(super) struct Session<'a, I, O> {
     input: I,
     partial: Vec<u8>,
     output: O,
+    ready: bool,
+    updates: Option<updates::Updates>,
 }
 
 impl<'a, I: Read + AsRawFd, O: Write> Session<'a, I, O> {
@@ -59,6 +61,18 @@ impl<'a, I: Read + AsRawFd, O: Write> Session<'a, I, O> {
         mut output: O,
     ) -> Result<Self> {
         let id = session_id()?;
+        let updates = if config.staging {
+            None
+        } else {
+            Some(updates::Updates::new(
+                Instant::now(),
+                config.skills_version.as_deref().unwrap_or("2.6.0"),
+                config
+                    .release_repo
+                    .as_deref()
+                    .unwrap_or("the-omega-institute/lean4human-agent-skills"),
+            )?)
+        };
         if let Some(event) = &history.pending {
             emit(event, &mut output)?;
         }
@@ -68,8 +82,35 @@ impl<'a, I: Read + AsRawFd, O: Write> Session<'a, I, O> {
             id,
             input,
             output,
+            ready: false,
+            updates,
             partial: Vec::new(),
         })
+    }
+
+    fn ready(&mut self, transport: &str) -> Result<()> {
+        if !self.ready {
+            emit(
+                &serde_json::json!({"type":"ready","transport":transport}),
+                &mut self.output,
+            )?;
+            self.ready = true;
+        }
+        Ok(())
+    }
+
+    // Keep release checks independent of pending events and transport reconnects.
+    pub(super) fn deadline(
+        &mut self,
+        now: Instant,
+        until: Instant,
+        execute: &mut impl FnMut(&mut Command) -> io::Result<Output>,
+    ) -> Result<Instant> {
+        if let Some(updates) = &mut self.updates {
+            updates.check(now, &mut self.output, execute)?;
+            return Ok(until.min(updates.deadline()));
+        }
+        Ok(until)
     }
 
     fn deliver(&mut self, event: Candidate) -> Result<()> {
@@ -91,7 +132,10 @@ impl<'a, I: Read + AsRawFd, O: Write> Session<'a, I, O> {
     }
 
     // Return true on a deliberate stop or when the controlling pipe closes.
-    fn control(&mut self) -> Result<bool> {
+    fn control(
+        &mut self,
+        execute: &mut impl FnMut(&mut Command) -> io::Result<Output>,
+    ) -> Result<bool> {
         let mut bytes = [0; 512];
         let len = self.input.read(&mut bytes)?;
         for &byte in &bytes[..len] {
@@ -100,10 +144,28 @@ impl<'a, I: Read + AsRawFd, O: Write> Session<'a, I, O> {
                 if line == "stop" {
                     return Ok(true);
                 }
-                let event = line
-                    .strip_prefix("ack ")
-                    .ok_or("expected ack EVENT_ID or stop")?;
-                acknowledge(&self.config.state, &mut self.history, event)?;
+                match line.split_once(' ') {
+                    Some(("ack", event)) => {
+                        acknowledge(&self.config.state, &mut self.history, event)?
+                    }
+                    Some(("claim", id)) if valid_id(id) => {
+                        let status = claim::request(
+                            self.config,
+                            &mut self.history,
+                            self.ready,
+                            id,
+                            execute,
+                        )?;
+                        emit(
+                            &serde_json::json!({"type":"claim","request_id":id,"status":status}),
+                            &mut self.output,
+                        )?;
+                    }
+                    Some((verb @ ("recorded" | "reconciled"), id)) => {
+                        claim::finish(self.config, &mut self.history, id, verb == "reconciled")?
+                    }
+                    _ => return Err("invalid control command".into()),
+                }
                 self.partial.clear();
             } else if self.partial.len() >= 512 {
                 return Err("control line too long".into());
@@ -128,6 +190,7 @@ impl<'a, I: Read + AsRawFd, O: Write> Session<'a, I, O> {
         let mut problems = Vec::new();
         let mut report = false;
         loop {
+            let deadline = self.deadline(Instant::now(), expires, execute)?;
             let mut review_due = false;
             let mut proof_due = false;
             match socket.read() {
@@ -163,11 +226,11 @@ impl<'a, I: Read + AsRawFd, O: Write> Session<'a, I, O> {
                     if Instant::now() >= expires {
                         return Ok(false);
                     }
-                    if !input_ready(self.input.as_raw_fd(), fd, expires)? {
+                    if !input_ready(self.input.as_raw_fd(), fd, deadline)? {
                         continue;
                     }
                     let active = self.history.pending.is_some();
-                    if self.control()? {
+                    if self.control(execute)? {
                         let _ = socket.close(None);
                         return Ok(true);
                     }
@@ -187,6 +250,7 @@ impl<'a, I: Read + AsRawFd, O: Write> Session<'a, I, O> {
                 continue;
             };
             if self.history.pending.is_some() {
+                self.ready("websocket")?;
                 continue;
             }
             let check = policy::recheck_review(review_due, last_review.elapsed() >= INTERVAL);
@@ -207,6 +271,7 @@ impl<'a, I: Read + AsRawFd, O: Write> Session<'a, I, O> {
                     return Ok(false);
                 }
             }
+            self.ready("websocket")?;
         }
     }
 }
@@ -250,13 +315,19 @@ pub(super) fn run(config: &Config, history: History) -> Result<()> {
                 session.deliver(event)?;
             }
         }
+        if !config.staging {
+            session.ready("http")?;
+        }
         eprintln!(
             "Research connection lost. Reconnecting in {} seconds.",
             delay.as_secs()
         );
         let retry = Instant::now() + delay;
-        while input_ready(session.input.as_raw_fd(), -1, retry)? {
-            if session.control()? {
+        while Instant::now() < retry {
+            let deadline = session.deadline(Instant::now(), retry, &mut Command::output)?;
+            if input_ready(session.input.as_raw_fd(), -1, deadline)?
+                && session.control(&mut Command::output)?
+            {
                 return Ok(());
             }
         }
