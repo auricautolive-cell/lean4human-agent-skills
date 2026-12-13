@@ -26,7 +26,9 @@ Try the obvious proof yourself. If it works, retain the deduction as a stepping 
 
 ## Try to break the handoff
 
-Write the opening claim last, from the completed proof. For a criterion, list the cases where the proof stops, including the smallest input and inputs that already meet the goal. For each case give the witness for a specific clause. Keep a separate alternative unless another clause covers it. Check the converse for each alternative. If a direction has a gap, state only the proved implication up front and label the converse as a question. Include the smallest example and its witness in the answer.
+Write the opening claim last. Match each stated bound and its range to the final valid inequality in the proof. If a stronger estimate fails, remove it from the summary and recheck every conclusion that used it. Keep any open improvement separate from the proved result.
+
+For a criterion, list the cases where the proof stops, including the smallest input and inputs that already meet the goal. For each case give the witness for a specific clause. Keep a separate alternative unless another clause covers it. Check the converse for each alternative. If a direction has a gap, state only the proved implication up front and label the converse as a question. Include the smallest example and its witness in the answer.
 
 When a symmetry suggests cancellation, write down how it acts on the summands, including weights. A permutation that exchanges positive and negative terms can change their magnitudes.
 
