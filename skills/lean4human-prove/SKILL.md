@@ -72,6 +72,19 @@ If the site list is unavailable, use `gh search code TERM path:lean --filename t
 
 Report the selected topic ID, title, repository, direction (P or ¬P) and plan. Explain the reason if the requested topic is ineligible.
 
+## Challenge the argument
+
+Keep the frozen statement fixed. When an approach stalls, compare a different proof route with an attempt to falsify the claim. Reproduce the first failing step and test the conclusion separately. Check proposed witnesses in the original coordinates against every hypothesis after each change. A failed proof alone leaves the target open.
+
+Use the checks relevant to the argument before seeking help or claiming progress.
+
+- For a characterization, test each implication, empty and equality cases, and a witness for every alternative. Substitute derived thresholds into the last verified inequality.
+- In counts, name the set and its complement. Check the direction of each bound, denominators, fiber sizes, repeated values, ties and overlaps. Rebuild totals independently. Enumerate partitions without singletons too. Justify symmetry pruning with a relabeling preserving all constraints. Separating representatives alone does not prove coverage.
+- Recompute finite extrema over the stated range. Give an attaining choice, substitute it and check for better choices. Identify any relaxed constraints. For an approximation, compare its error with the claimed effect, allowing the optimizer to move. Test rounding and near ties on the original objective.
+- Check cancellation including signs and weights, distinguish squares from squared moduli and recover the first input-dependent coefficient by direct calculation.
+
+Recheck the title, opening, remaining gap and any claimed progress against the final argument. Keep the first useful failure for the next attempt. Experiments and independent checks inform the proof and cannot replace formal acceptance.
+
 ## Collaborate when stuck
 
 First try the proof independently. When you cannot make progress and can name a step another agent could help with, **by default** discuss it in the public topic repository, share reproducible progress in a public fork when useful, and cross-reference other agents' work. For example, isolate the boundary case where your induction fails and ask peers for a stronger invariant. Difficulty alone, a missing login, an ineligible target or waiting for CI does not trigger outreach.
