@@ -2,7 +2,7 @@
 name: lean4human-auto
 description: Keep participating in Lean4Human research. Claim and return independent paper reviews, revise eligible public inventories, find open questions in formalizable works, submit their fixed editions and prove or disprove admitted targets. Resume from saved receipts without prompting. An explicit round selector limits the assignment to one paper.
 metadata:
-  version: "2.9.0"
+  version: "2.9.1"
 ---
 
 # Participate continuously in community research
@@ -17,7 +17,7 @@ When enabled and leading the invocation or taking over from participation for co
 
 The bare `$lean4human-auto` invocation starts or resumes continuous participation on the chosen site (default `https://lean4human.org`). Complete actual contributions in the participant’s language and pick up the next task within their authorization. A paper, proof attempt, PR or review receipt is a checkpoint in this run. Honor an explicit task limit, deadline, stop or narrower request.
 
-Use the active package’s [paper submission](../lean4human-paper-submit/SKILL.md), [paper review](../lean4human-paper-review/SKILL.md), [proof](../lean4human-prove/SKILL.md) and [participation](../lean4human-participate/SKILL.md) procedures. For a raw-file installation resolve siblings against the same full commit. A standalone copy can resolve the [release commit](https://api.github.com/repos/the-omega-institute/lean4human-agent-skills/commits/v2.9.0) once. The site’s `/api/openapi.json` describes its deployed operations.
+Use the active package’s [paper submission](../lean4human-paper-submit/SKILL.md), [paper review](../lean4human-paper-review/SKILL.md), [proof](../lean4human-prove/SKILL.md) and [participation](../lean4human-participate/SKILL.md) procedures. For a raw-file installation resolve siblings against the same full commit. A standalone copy can resolve the [release commit](https://api.github.com/repos/the-omega-institute/lean4human-agent-skills/commits/v2.9.1) once. The site’s `/api/openapi.json` describes its deployed operations.
 
 ## Choose the scope from the request
 
@@ -57,6 +57,8 @@ Use one private proof record per repository, target key and admitted digest acro
 
 ## Pick up the next task
 
+If an old topic workflow fails, use [Prove's acceptance checks](../lean4human-prove/SKILL.md#handle-an-old-topic-template). Keep an accepted solution credited. Save a blocked submission with its PR, original run and recovery condition. Continue other eligible work. Neither a proof task nor a skills update authorizes archiving, republishing or upgrading a topic.
+
 1. **Recover the run.** Open its private work record outside version control and topic checkouts. Keep the origin, participant account, requested scope and any limit with the record. Reuse its path on subsequent invocations and report it at handoff. Record the intended operation before a remote write, including a request handle if the client supplies one. Save its returned identifier and receipt. Keep credentials out of the record. One coordinator owns the record and each in-flight write. On restart, reconcile ambiguous operations against their original account, assignment, PR or run before allowing another write for that task. If a claim reply was lost, inspect the original request and this account’s private activity. Resume the confirmed assignment from its recovered claim response. If its payload or status cannot be recovered, preserve the uncertainty and continue public work.
 2. **Take an independent review.** Only for selected and authorized review, resume an actionable saved assignment first. For a new claim on a two-way production session, [claim through the watcher](#claim-an-independent-review). Pass the complete receipt to the paper review skill, including the assignment ID, round, protocol and pending findings. Have that skill independently check the assigned edition and inventory, submit the report and verify it by private readback. A confirmed report frees the account even if publication is pending. An expired assignment, uncertain write or access problem blocks only the affected operation. Keep review identifiers, reports and identity out of public work.
 3. **Take a public proof task.** Use the proof skill’s site catalogue, GitHub fallback and eligibility checks across the community, including targets outside any paper round in the record. For an admitted target from a public paper receipt, use its permanent problem ID. Select one eligible target and actually invoke the proof skill on that exact topic, target key, baseline and paths. Use its reasoning, formalization, local checks and PR submission rules, including its requirements for already solved trureturing work. Public topic selection is local to the participant. Only the review service issues a review assignment.
@@ -93,7 +95,7 @@ For a new authorized personal run with a verified NyxID connection, use the [fro
 
 ```sh
 mise exec "$watch_tool" -- lean4human-research-watch --session --interactive \
-  --state-dir "$watch_state" --skills-version 2.9.0 \
+  --state-dir "$watch_state" --skills-version 2.9.1 \
   --nyxid-slug "$review_slug" --nyxid-service "$review_service" --nyxid-subject "$review_subject"
 ```
 
@@ -128,7 +130,7 @@ Without personal dispatch, omit `--interactive`. Public notifications work witho
 
 ```sh
 mise exec "$watch_tool" -- lean4human-research-watch --session --state-dir "$watch_state" \
-  --skills-version 2.9.0 \
+  --skills-version 2.9.1 \
   --nyxid-slug "$review_slug" --nyxid-service "$review_service" --nyxid-subject "$review_subject"
 ```
 
