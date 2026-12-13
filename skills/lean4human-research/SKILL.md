@@ -33,7 +33,7 @@ Try the obvious proof yourself. If it works, retain the deduction as a stepping 
 
 ## Try to break the handoff
 
-Write the opening claim last. Match each stated bound and its range to the final valid inequality in the proof. If a stronger estimate fails, remove it from the summary and recheck every conclusion that used it. Keep any open improvement separate from the proved result.
+Before writing the handoff, check each case against its last valid inference. If a bound changes, recheck every conclusion that used it. Record what survives and which cases remain open. Rebuild the title and opening from those results. Read them alongside the next question. If they claim to settle a case the question still asks about, resolve the conflict before sharing. Replace superseded claims and calculations in the draft. Keep a failed approach when it explains the remaining gap.
 
 For a criterion, list the cases where the proof stops, including the smallest input and inputs that already meet the goal. For each case give the witness for a specific clause. Keep a separate alternative unless another clause covers it. Check the converse for each alternative. If a direction has a gap, state only the proved implication up front and label the converse as a question. Include the smallest example and its witness in the answer.
 
