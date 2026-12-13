@@ -443,6 +443,7 @@ fn persists_the_event_until_its_exact_acknowledgment() {
     let event = candidate();
     let mut history = History {
         pending: Some(event.clone()),
+        claim: None,
         ..History::default()
     };
     save(&dir, &history).unwrap();
@@ -472,6 +473,241 @@ fn session_socket() -> (
         WebSocket::from_raw_socket(client, Role::Client, None),
         WebSocket::from_raw_socket(server, Role::Server, None),
     )
+}
+
+fn write_disclosure(dir: &Path) {
+    let mut file = private_file(&dir.join("claim.json")).unwrap();
+    writeln!(file,"{}",json!({"agentDisclosure":{"agents":[{"tool":"fixture","model":"fixture-v1","role":"review"}]}})).unwrap();
+}
+
+fn read_history(dir: &Path) -> Value {
+    serde_json::from_reader(File::open(dir.join("events.json")).unwrap()).unwrap()
+}
+
+fn cleanup_claim_fixture(dir: &Path) {
+    for file in ["claim.json", "events.json"] {
+        fs::remove_file(dir.join(file)).unwrap();
+    }
+    fs::remove_dir(dir).unwrap();
+}
+
+fn claim_fixture(name: &str) -> Config {
+    let dir = env::temp_dir().join(format!("research-{}-{name}", std::process::id()));
+    fs::DirBuilder::new().mode(0o700).create(&dir).unwrap();
+    Config {
+        session: true,
+        state: dir,
+        slug: Some("personal".into()),
+        ..review_watch()
+    }
+}
+
+#[test]
+fn review_gates_fail_before_posting() {
+    let mut config = claim_fixture("reject");
+    let mut history = History::default();
+    let mut no_call =
+        |_: &mut Command| -> io::Result<Output> { panic!("unexpected external call") };
+    assert_eq!(
+        claim::request(&config, &mut history, true, "c", &mut no_call).unwrap(),
+        "blocked"
+    );
+    write_disclosure(&config.state);
+    assert_eq!(
+        claim::request(&config, &mut history, false, "c", &mut no_call).unwrap(),
+        "blocked"
+    );
+    config.tasks = BTreeSet::from([Task::Proof]);
+    assert_eq!(
+        claim::request(&config, &mut history, true, "c", &mut no_call).unwrap(),
+        "blocked"
+    );
+    config.tasks = BTreeSet::from([Task::Review]);
+    for subject in ["other", "subject-1"] {
+        let mut reads = 0;
+        let status = claim::request(&config, &mut history, true, "c", &mut |cmd| {
+            assert_eq!(cmd.get_args().nth(5).unwrap(), "GET");
+            reads += 1;
+            match reads {
+                1 => output(json!({"subject":subject,"serviceId":"service-1"})),
+                2 => output(json!({"papers":[],"nextCursor":"next-page"})),
+                3 => output(json!({"papers":[{"id":"p","status":"pending","assignment":{}}]})),
+                _ => panic!("unexpected read"),
+            }
+        })
+        .unwrap();
+        assert_eq!(reads, if subject == "other" { 1 } else { 3 });
+        assert_eq!(status, "blocked");
+    }
+    assert!(history.claim.is_none());
+    assert!(!config.state.join("events.json").exists());
+    fs::remove_file(config.state.join("claim.json")).unwrap();
+    fs::remove_dir(config.state).unwrap();
+}
+
+#[test]
+fn assignment_and_lost_response_survive_restart_without_replaying_the_post() {
+    for (name, reply, expected) in [
+        (
+            "assigned",
+            Some(json!({"paper":{"id":"another-paper"},"assignmentId":"a-2",
+           "reviewProtocol":"findings-v1","pendingFindings":[{"id":"private"}]})),
+            "assigned",
+        ),
+        ("invalid", Some(json!({"unexpected":true})), "uncertain"),
+        ("lost", None, "uncertain"),
+    ] {
+        let config = claim_fixture(name);
+        write_disclosure(&config.state);
+        let mut history = History {
+            pending: Some(candidate()),
+            ..History::default()
+        };
+        let mut calls = 0;
+        let status = claim::request(&config, &mut history, true, "token", &mut |cmd| {
+            calls += 1;
+            assert_eq!(cmd.get_program(), "nyxid");
+            let args: Vec<_> = cmd.get_args().collect();
+            assert_eq!(args[2], "personal");
+            match calls {
+                1 => output(json!({"subject":"subject-1","serviceId":"service-1"})),
+                2 => output(json!({"papers":[]})),
+                3 => {
+                    let file = format!("@{}", config.state.join("claim.json").display());
+                    assert_eq!(
+                        args,
+                        [
+                            "proxy",
+                            "request",
+                            "personal",
+                            "api/v1/papers/review-task",
+                            "--method",
+                            "POST",
+                            "--via-service",
+                            "service-1",
+                            "--output",
+                            "json",
+                            "--header",
+                            "Content-Type: application/json",
+                            "--data",
+                            &file
+                        ]
+                    );
+                    let saved = read_history(&config.state);
+                    assert_eq!(saved["claim"]["request_id"], "token");
+                    assert!(saved["claim"]["response"].is_null());
+                    match reply.clone() {
+                        Some(value) => output(value),
+                        None => Err(io::ErrorKind::TimedOut.into()),
+                    }
+                }
+                _ => panic!("duplicate request"),
+            }
+        })
+        .unwrap();
+        assert_eq!(calls, 3);
+        assert_eq!(status, expected);
+        let saved = read_history(&config.state);
+        assert_eq!(saved["claim"]["response"], reply.unwrap_or(Value::Null));
+        let mut restored: History = serde_json::from_value(saved).unwrap();
+        let mut no_call =
+            |_: &mut Command| -> io::Result<Output> { panic!("unexpected external call") };
+        assert_eq!(
+            claim::request(&config, &mut restored, true, "other", &mut no_call).unwrap(),
+            "blocked"
+        );
+        assert!(acknowledge(&config.state, &mut restored, &candidate().event_id).is_err());
+        let uncertain = expected == "uncertain";
+        assert!(claim::finish(&config, &mut restored, "wrong", uncertain).is_err());
+        assert!(claim::finish(&config, &mut restored, "token", !uncertain).is_err());
+        claim::finish(&config, &mut restored, "token", uncertain).unwrap();
+        acknowledge(&config.state, &mut restored, &candidate().event_id).unwrap();
+        assert_eq!(
+            claim::request(&config, &mut restored, true, "token", &mut no_call).unwrap(),
+            "blocked"
+        );
+        cleanup_claim_fixture(&config.state);
+    }
+}
+
+#[test]
+fn empty_claim_then_busy_revision_keeps_the_original_session_receiving_candidates() {
+    use std::io::BufRead;
+    use std::os::fd::AsRawFd;
+    use std::os::unix::net::UnixStream;
+    let dir = env::temp_dir().join(format!("research-{}-startup", std::process::id()));
+    fs::DirBuilder::new().mode(0o700).create(&dir).unwrap();
+    let config = Config {
+        session: true,
+        state: dir.clone(),
+        ..review_watch()
+    };
+    write_disclosure(&dir);
+    let (input, control) = UnixStream::pair().unwrap();
+    let (out, reader) = UnixStream::pair().unwrap();
+    reader
+        .set_read_timeout(Some(Duration::from_secs(3)))
+        .unwrap();
+    let mut lines = io::BufReader::new(reader).lines();
+    let mut next = || serde_json::from_str::<Value>(&lines.next().unwrap().unwrap()).unwrap();
+    let (socket, mut server) = session_socket();
+    let mut posts = 0;
+    thread::scope(|scope| {
+        let mut control = control;
+        let worker = scope.spawn(|| {
+            let mut session =
+                session::Session::new(&config, History::default(), input, out).unwrap();
+            let fd = socket.get_ref().as_raw_fd();
+            assert!(session
+                .connected(socket, fd, &mut |cmd| {
+                    match cmd.get_args().nth(3).unwrap().to_str().unwrap() {
+                        "api/v1/me" => {
+                            output(json!({"subject":"subject-1","serviceId":"service-1"}))
+                        }
+                        "api/v1/account/agent-activity" => output(json!({"papers":[]})),
+                        "api/v1/papers/review-task" => {
+                            posts += 1;
+                            output(json!({"paper":null}))
+                        }
+                        other => panic!("unexpected request {other}"),
+                    }
+                })
+                .unwrap());
+        });
+        server.send(snapshot(json!([]), json!([]))).unwrap();
+        assert_eq!(next(), json!({"type":"ready","transport":"websocket"}));
+        control.write_all(b"claim first\n").unwrap();
+        assert_eq!(
+            next(),
+            json!({"type":"claim","request_id":"first","status":"empty"})
+        );
+        assert_eq!(
+            read_history(&dir)["claim"]["response"],
+            json!({"paper":null})
+        );
+        control.write_all(b"recorded first\n").unwrap();
+        // While a revision is running a new paper appears. No second claim until requested.
+        server
+            .send(snapshot(
+                json!([{"id":"paper-1","status":"pending"}]),
+                json!([]),
+            ))
+            .unwrap();
+        assert_eq!(next(), json!(candidate()));
+        server.send(Message::Ping(vec![7].into())).unwrap();
+        assert_eq!(server.read().unwrap(), Message::Pong(vec![7].into()));
+        assert_eq!(read_history(&dir)["pending"], json!(candidate()));
+        control
+            .write_all(b"ack review:paper-1:pending\nstop\n")
+            .unwrap();
+        worker.join().unwrap();
+    });
+    assert_eq!(posts, 1);
+    assert!(read_history(&dir)["seen"]
+        .as_array()
+        .unwrap()
+        .contains(&json!(candidate().event_id)));
+    cleanup_claim_fixture(&dir);
 }
 
 #[test]
@@ -558,6 +794,10 @@ fn session_keeps_work_alive_across_reconnect_and_acknowledges_the_exact_event() 
     session::Session::new(&config, persisted, io::stdin(), &mut replay).unwrap();
     assert!(lines.next().unwrap().contains("proof:L4H-1"));
     assert_eq!(
+        serde_json::from_str::<Value>(lines.next().unwrap()).unwrap(),
+        json!({"type":"ready","transport":"websocket"})
+    );
+    assert_eq!(
         lines.next().unwrap(),
         String::from_utf8(replay).unwrap().trim()
     );
@@ -581,4 +821,146 @@ fn legacy_snapshots_receive_no_presence_and_eof_releases_the_socket() {
         .connected(socket, fd, &mut |_| panic!("external call"))
         .unwrap());
     assert!(matches!(server.read().unwrap(), Message::Close(_)));
+}
+
+#[test]
+fn pending_review_survives_a_release_notice_at_the_session_deadline() {
+    let config = claim_fixture("upgrade");
+    write_disclosure(&config.state);
+    let pending = History {
+        pending: Some(candidate()),
+        ..History::default()
+    };
+    save(&config.state, &pending).unwrap();
+    let mut out = Vec::new();
+    {
+        let mut session = session::Session::new(&config, pending, io::stdin(), &mut out).unwrap();
+        let now = Instant::now();
+        let end = now + Duration::from_secs(7200);
+        let due = session
+            .deadline(now, end, &mut |_| panic!("early read"))
+            .unwrap();
+        assert!(due < end);
+        assert!(
+            session
+                .deadline(due, end, &mut |cmd| {
+                    assert_eq!(cmd.get_program(), "curl");
+                    output(json!([{"tag_name":"v99.0.0","draft":false,"prerelease":false}]))
+                })
+                .unwrap()
+                > due
+        );
+    }
+    use std::io::BufRead;
+    let events: Vec<Value> = io::BufReader::new(out.as_slice())
+        .lines()
+        .map(|l| serde_json::from_str(&l.unwrap()).unwrap())
+        .collect();
+    assert_eq!(events[0], json!(candidate()));
+    assert_eq!(events[1]["action"], "reload_skills");
+    assert_eq!(read_history(&config.state)["pending"], events[0]);
+    cleanup_claim_fixture(&config.state);
+}
+
+#[test]
+fn updates_compare_both_release_families_hourly_and_emit_each_new_version_once() {
+    let start = Instant::now();
+    let hour = Duration::from_secs(3600);
+    let mut updates = updates::Updates::new(start, "2.9.0", "my-org/skills").unwrap();
+    let mut notices = Vec::new();
+    assert_eq!(updates.deadline(), start + hour);
+    updates
+        .check(
+            start + hour - Duration::from_millis(1),
+            &mut notices,
+            &mut |_| panic!("early release check"),
+        )
+        .unwrap();
+    let mut calls = 0;
+    let mut releases = |cmd: &mut Command| {
+        assert_eq!(cmd.get_program(), "curl");
+        assert_eq!(
+            cmd.get_args().collect::<Vec<_>>(),
+            [
+                "--disable",
+                "--fail",
+                "--silent",
+                "--max-time",
+                "5",
+                "--proto",
+                "=https",
+                "https://api.github.com/repos/my-org/skills/releases?per_page=100"
+            ]
+        );
+        calls += 1;
+        output(json!([
+            {"tag_name":"v2.9.1","draft":false,"prerelease":false},
+            {"tag_name":"v2.10.0","draft":false,"prerelease":false,"html_url":"untrusted"},
+            {"tag_name":"research-watch-v99.0.0","draft":false,"prerelease":false},
+            {"tag_name":"v3.0.0","draft":true,"prerelease":false},
+            {"tag_name":"v4.0.0","draft":false,"prerelease":true},
+            {"tag_name":"v5.0.0-beta","draft":false,"prerelease":false},
+            {"tag_name":"v6.0.0.0","draft":false,"prerelease":false},
+            {"tag_name":"v7.0.0"}
+        ]))
+    };
+    for offset in [1, 1, 2] {
+        updates
+            .check(start + hour * offset, &mut notices, &mut releases)
+            .unwrap();
+    }
+    assert_eq!(calls, 2);
+    let lines: Vec<Value> = String::from_utf8(notices)
+        .unwrap()
+        .lines()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect();
+    assert_eq!(
+        lines,
+        [
+            json!({"type":"update","component":"skills","version":"2.10.0",
+            "action":"reload_skills","url":"https://github.com/my-org/skills/releases/tag/v2.10.0"}),
+            json!({"type":"update","component":"research-watch","version":"99.0.0",
+            "action":"upgrade_watcher","url":"https://github.com/my-org/skills/releases/tag/research-watch-v99.0.0"})
+        ]
+    );
+}
+
+#[test]
+fn release_check_recovers_next_hour_without_a_retry_or_repeating_current_versions() {
+    let start = Instant::now();
+    for repo in ["invalid", "org/..", "org/a/b", "org/a?x=y"] {
+        assert!(updates::Updates::new(start, "2.6.0", repo).is_err());
+    }
+    assert!(updates::Updates::new(start, "2.6", "org/repo").is_err());
+    let mut updates = updates::Updates::new(start, "2.6.0", "org/repo").unwrap();
+    let mut notices = Vec::new();
+    let due = updates.deadline();
+    updates
+        .check(due, &mut notices, &mut |_| {
+            Ok(Output {
+                status: std::process::ExitStatus::from_raw(28 << 8),
+                stdout: br#"[{"tag_name":"v9.0.0","draft":false,"prerelease":false}]"#.to_vec(),
+                stderr: b"timed out".to_vec(),
+            })
+        })
+        .unwrap();
+    assert_eq!(updates.deadline(), due + Duration::from_secs(3600));
+    updates
+        .check(due, &mut notices, &mut |_| panic!("immediate retry"))
+        .unwrap();
+    updates.check(updates.deadline(), &mut notices, &mut |_| {
+        output(json!([
+            {"tag_name":concat!("research-watch-v",env!("CARGO_PKG_VERSION")),"draft":false,"prerelease":false},
+            {"tag_name":"v2.6.0","draft":false,"prerelease":false}
+        ]))
+    }).unwrap();
+    assert!(notices.is_empty());
+    updates
+        .check(updates.deadline(), &mut notices, &mut |_| {
+            output(json!([{"tag_name":"v2.6.1","draft":false,"prerelease":false}]))
+        })
+        .unwrap();
+    let notice: Value = serde_json::from_slice(&notices).unwrap();
+    assert_eq!(notice["version"], "2.6.1");
 }

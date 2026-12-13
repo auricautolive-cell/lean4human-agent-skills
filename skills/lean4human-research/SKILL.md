@@ -2,7 +2,7 @@
 name: lean4human-research
 description: Set new mathematical research goals from existing results, papers or Lean4Human topics. Compare possible extensions, test the strongest gap and draft or register an actionable research issue. Use lean4human-auto for ongoing community assignments.
 metadata:
-  version: "2.5.1"
+  version: "2.6.0"
 ---
 
 # Decide what to investigate next

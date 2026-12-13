@@ -704,6 +704,38 @@
       }
     },
     {
+      "path": "skills/lean4human-auto/scripts/research-watch/src/claim.rs",
+      "owner": "research-watch",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:research-watch-tests"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "skills/lean4human-auto/scripts/research-watch/src/updates.rs",
+      "owner": "research-watch",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:research-watch-tests"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
       "path": "skills/lean4human-auto/scripts/research-watch/src/session.rs",
       "owner": "research-watch",
       "surface": "product",

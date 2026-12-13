@@ -1,5 +1,7 @@
+mod claim;
 mod policy;
 mod session;
+mod updates;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -58,6 +60,8 @@ struct Config {
     session: bool,
     family: Option<String>,
     staging: bool,
+    skills_version: Option<String>,
+    release_repo: Option<String>,
 }
 
 impl Config {
@@ -92,6 +96,8 @@ impl Config {
                 "--http" => config.http = true,
                 "--session" => config.session = true,
                 "--staging" => config.staging = true,
+                "--skills-version" => config.skills_version = Some(value()?),
+                "--release-repo" => config.release_repo = Some(value()?),
                 "--family" => {
                     let family = value()?;
                     if !matches!(
@@ -116,6 +122,11 @@ impl Config {
         }
         if !config.session && (config.family.is_some() || config.staging) {
             return Err("--family and --staging require --session".into());
+        }
+        if (config.skills_version.is_some() || config.release_repo.is_some())
+            && (!config.session || config.staging)
+        {
+            return Err("release options require a production --session".into());
         }
         if config.staging {
             if config.tasks != BTreeSet::from([Task::Proof])
@@ -198,6 +209,8 @@ struct Candidate {
 struct History {
     pending: Option<Candidate>,
     seen: BTreeSet<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    claim: Option<claim::Claim>,
 }
 
 fn paper_candidates(public: &[Paper], activity: Vec<Paper>) -> Vec<Candidate> {
@@ -257,25 +270,29 @@ fn personal_json(
     path: &str,
     execute: &mut impl FnMut(&mut Command) -> io::Result<Output>,
 ) -> Result<Value> {
-    let service = config.service.as_deref().ok_or("missing NyxID service")?;
     read_json(
-        Command::new("nyxid")
-            .env("NYXID_NO_UPDATE_CHECK", "1")
-            .args([
-                "proxy",
-                "request",
-                config.slug.as_deref().unwrap_or("lean4human"),
-                path,
-                "--method",
-                "GET",
-                "--via-service",
-                service,
-                "--output",
-                "json",
-            ]),
+        &mut personal_request(config, path, "GET")?,
         "personal Lean4Human read",
         execute,
     )
+}
+
+fn personal_request(config: &Config, path: &str, method: &str) -> Result<Command> {
+    let service = config.service.as_deref().ok_or("missing NyxID service")?;
+    let mut request = Command::new("nyxid");
+    request.env("NYXID_NO_UPDATE_CHECK", "1").args([
+        "proxy",
+        "request",
+        config.slug.as_deref().unwrap_or("lean4human"),
+        path,
+        "--method",
+        method,
+        "--via-service",
+        service,
+        "--output",
+        "json",
+    ]);
+    Ok(request)
 }
 
 fn read_json(
@@ -522,7 +539,7 @@ fn find_event(
     }
 }
 
-fn emit(event: &Candidate, mut out: impl Write) -> Result<()> {
+fn emit(event: &impl Serialize, mut out: impl Write) -> Result<()> {
     serde_json::to_writer(&mut out, event)?;
     out.write_all(b"\n")?;
     out.flush()?;
@@ -532,6 +549,14 @@ fn emit(event: &Candidate, mut out: impl Write) -> Result<()> {
 fn acknowledge(dir: &Path, history: &mut History, event_id: &str) -> Result<()> {
     if history.seen.contains(event_id) {
         return Ok(());
+    }
+    if history
+        .claim
+        .as_ref()
+        .and_then(|claim| claim.event_id.as_deref())
+        == Some(event_id)
+    {
+        return Err("record the claim outcome before acknowledging this event".into());
     }
     if history
         .pending
@@ -608,6 +633,9 @@ fn main() -> Result<()> {
   --state-dir ABSOLUTE_PATH [--once] [--http] [--nyxid-slug SLUG --nyxid-service ID --nyxid-subject ID]\n\
   lean4human-research-watch --state-dir ABSOLUTE_PATH --ack EVENT_ID\n\
   Add --session instead of --once/--http for continuous work. Write 'ack EVENT_ID' after work or 'stop' to stdin.\n\
+  After ready, send 'claim REQUEST_ID' for an authorized review using private STATE_DIR/claim.json.\n\
+  Save events.json claim.response before 'recorded REQUEST_ID'. Resolve uncertain writes before 'reconciled REQUEST_ID'.\n\
+  Hourly release notices: --skills-version MAJOR.MINOR.PATCH [--release-repo OWNER/REPO].\n\
   Optional --family gpt|claude|gemini|deepseek|other|undisclosed (default undisclosed).\n\
   --staging is restricted to public --session --task proof and uses separate state."
         );
