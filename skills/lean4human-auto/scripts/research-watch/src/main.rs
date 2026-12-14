@@ -1,9 +1,11 @@
 mod claim;
+mod diagnostics;
 mod dispatch;
 mod policy;
 mod session;
 mod updates;
 
+use diagnostics::Phase;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::BTreeSet;
@@ -55,6 +57,8 @@ impl Task {
 
 #[derive(Clone, Debug, Default)]
 struct Config {
+    diagnose: bool,
+    monitor: Option<std::sync::Arc<std::sync::Mutex<diagnostics::Monitor>>>,
     tasks: BTreeSet<Task>,
     state: PathBuf,
     slug: Option<String>,
@@ -72,9 +76,23 @@ struct Config {
 }
 
 impl Config {
-    // verus-boundary 6deecede1c190e2bf8464498a0c8096cbe815445e9b4e53a9f357f6ebb5ab069 Decode CLI arguments and report incompatible session and account options.
+    // verus-boundary 16a60f8cc9713e9059470273a5bd19a6c1163b5db4f99a556b827858511d4529 Decode CLI arguments and report incompatible session and account options.
     fn parse(args: impl IntoIterator<Item = String>) -> Result<Self> {
         let mut config = Self::default();
+        let args: Vec<_> = args.into_iter().collect();
+        if args.iter().any(|arg| arg == "--diagnose") {
+            let path = match args.as_slice() {
+                [first, second, path] if first == "--diagnose" && second == "--state-dir" => path,
+                [first, path, last] if first == "--state-dir" && last == "--diagnose" => path,
+                _ => return Err("--diagnose requires --state-dir alone".into()),
+            };
+            config.state = path.into();
+            if !config.state.is_absolute() {
+                return Err("--state-dir requires an absolute path".into());
+            }
+            config.diagnose = true;
+            return Ok(config);
+        }
         let mut args = args.into_iter();
         while let Some(flag) = args.next() {
             let mut value = || {
@@ -226,6 +244,10 @@ struct Candidate {
 
 #[derive(Debug, Default, Eq, PartialEq, Deserialize, Serialize)]
 struct History {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    last_claim: Option<claim::Summary>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    last_candidate: Option<Candidate>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     dispatch: Option<dispatch::Journal>,
     pending: Option<Candidate>,
@@ -739,7 +761,7 @@ fn emit(event: &impl Serialize, mut out: impl Write) -> Result<()> {
     Ok(())
 }
 
-// verus-boundary 59c79b9736a65a09b7dd6b70c3ae8d16fcd83aed66e2f63263308327bb972ef3 Apply the acknowledgment decision and persist the resulting history.
+// verus-boundary 9eee9d948efa701491c07bbf8220fc4ade99b5dd2500740997609c071cc82d6c Apply the acknowledgment decision and persist the resulting history.
 fn acknowledge(dir: &Path, history: &mut History, event_id: &str) -> Result<()> {
     let claimed = history
         .claim
@@ -762,7 +784,8 @@ fn acknowledge(dir: &Path, history: &mut History, event_id: &str) -> Result<()> 
         policy::Ack::Record => {}
     }
     history.seen.insert(event_id.to_owned());
-    history.last = history.pending.take().map(|event| event.task);
+    history.last_candidate = history.pending.take();
+    history.last = history.last_candidate.as_ref().map(|event| event.task);
     save(dir, history)
 }
 
@@ -789,8 +812,11 @@ fn select_pending(config: &Config, history: &mut History) -> Result<()> {
     save(&config.state, history)
 }
 
-// verus-boundary d50d7d1daca41ed0569a6d725c896691ebe594c4f8d8ea4bd100d28d41232891 Lock the state directory and coordinate repeat reads with durable event delivery.
+// verus-boundary 41d0a062dd1ab066daea82ff2bccba417b70efdd98202a7554eb965155e6d8e5 Lock the state directory and coordinate repeat reads with durable event delivery.
 fn run(config: &Config) -> Result<()> {
+    if config.diagnose {
+        return emit(&diagnostics::report(&config.state), io::stdout().lock());
+    }
     fs::DirBuilder::new()
         .recursive(true)
         .mode(0o700)
@@ -798,6 +824,24 @@ fn run(config: &Config) -> Result<()> {
     let lock = private_file(&config.state.join("coordinator.lock"))?;
     lock.try_lock()
         .map_err(|error| format!("state directory already in use: {error}"))?;
+    if config.ack.is_some() {
+        return run_locked(config);
+    }
+    let mut current = config.clone();
+    current.start_diagnostics();
+    let result = run_locked(&current);
+    current.observe(if result.is_err() {
+        Phase::Failed
+    } else if current.session {
+        Phase::Stopped
+    } else {
+        Phase::Finished
+    });
+    result
+}
+
+// verus-boundary 1bd76ec492c881b47a1fdf24638ddd695decee5df63725243a035e50cb36c96f Restore the coordinator journal and run the selected foreground mode under the existing lock.
+fn run_locked(config: &Config) -> Result<()> {
     let file = config.state.join("events.json");
     let mut history = match File::open(file) {
         Ok(file) => serde_json::from_reader(file)?,
@@ -820,6 +864,7 @@ fn run(config: &Config) -> Result<()> {
     if let Some(event) = &history.pending {
         return emit(event, io::stdout().lock());
     }
+    config.observe(Phase::Checking);
     loop {
         let started = Instant::now();
         match wait_for_event(
@@ -836,13 +881,14 @@ fn run(config: &Config) -> Result<()> {
             }
             Ok(None) if config.once => return Ok(()),
             Err(error) if config.once => return Err(error),
-            Ok(None) | Err(_) => {}
+            Ok(None) => {}
+            Err(_) => config.observe(Phase::ReadFailed),
         }
         thread::sleep(INTERVAL.saturating_sub(started.elapsed()));
     }
 }
 
-// verus-boundary 8c654b5c8fb4c9d24e2c1eeed95c95ed332c7a6fe383f41fd2a64066deb85688 Read command arguments and print help, version or watcher results.
+// verus-boundary aadb2e6396c820a30438ee966cb9343555a8c89b4acd378254632437f9f14890 Read command arguments and print help, version or watcher results.
 fn main() -> Result<()> {
     let args: Vec<_> = env::args().skip(1).collect();
     if args == ["--version"] {
@@ -854,6 +900,7 @@ fn main() -> Result<()> {
             "lean4human-research-watch [--task review|revision|discovery|proof] [--task ...] \
   --state-dir ABSOLUTE_PATH [--once] [--http] [--nyxid-slug SLUG --nyxid-service ID --nyxid-subject ID]\n\
   lean4human-research-watch --state-dir ABSOLUTE_PATH --ack EVENT_ID\n\
+  lean4human-research-watch --diagnose --state-dir ABSOLUTE_PATH (private local JSON, read only)\n\
   Omit --task to receive all four sources. Public notifications require no credentials.\n\
   Add --session instead of --once/--http for continuous work. Write 'ack EVENT_ID' after work or 'stop' to stdin.\n\
   After ready, send 'claim REQUEST_ID' for an authorized review using private STATE_DIR/claim.json.\n\
