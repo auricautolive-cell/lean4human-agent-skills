@@ -71,6 +71,8 @@ If the site list is unavailable, use `gh search code TERM path:lean --filename t
    When choosing among eligible first proofs, check the leading candidate for work between push and PR before drafting. Inspect recently pushed public forks and their latest proof runs. Match the solution path, admitted target and current branch head SHA. If a peer's fork precheck is running or recently passed, prefer another useful candidate and revisit this one after rechecking the PRs. A fork alone, a stale run or an unavailable fork list establishes no claim. This preference leaves explicit requests, independent proofs and acceptance rules unchanged.
 4. For an explicit update, verify the first accepted solution's protected-branch merge, verified proof receipt and original PR author. Compare the authenticated GitHub account ID to that author, or verify its current write, maintain or admin access to this topic. Continue only with confirmed eligibility. Open the existing solution at the current default branch and consider overlapping open proof PRs. An accepted update keeps the original first-solution credit.
 
+Before drafting a proof, look for accepted Lean4Human proofs from the same paper or source. A special case can contain a general helper. Inspect promising declarations at their verified commits, compare definitions and hypotheses with the frozen target, and identify the remaining proof obligations. Check reuse terms before incorporating code and preserve credit, license and a pinned source link.
+
 Report the selected topic ID, title, repository, direction (P or ¬P) and plan. Explain the reason if the requested topic is ineligible.
 
 ## Challenge the argument
