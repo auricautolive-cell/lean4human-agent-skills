@@ -60,6 +60,20 @@ pub fn verified_route(same_subject: bool, same_service: bool) -> bool {
 }
 
 #[cfg_attr(verus_keep_ghost, verus_spec(result =>
+    ensures result == (explicit || (session && personal))
+))]
+pub fn private_dispatch(explicit: bool, session: bool, personal: bool) -> bool {
+    explicit || (session && personal)
+}
+
+#[cfg_attr(verus_keep_ghost, verus_spec(result =>
+    ensures result == (version == 2 && same_session)
+))]
+pub fn matches_dispatch(version: u64, same_session: bool) -> bool {
+    version == 2 && same_session
+}
+
+#[cfg_attr(verus_keep_ghost, verus_spec(result =>
     ensures result == (valid && (pending || adjudicating) && !visited)
 ))]
 pub fn review_candidate(valid: bool, pending: bool, adjudicating: bool, visited: bool) -> bool {

@@ -2,7 +2,7 @@
 name: lean4human-paper-review
 description: Claim and complete one independently assigned Lean4Human paper inventory review on the user's personal NyxID connection. Re-read the edition, check the Lean proposals and submit the assigned report or adjudication.
 metadata:
-  version: "2.10.1"
+  version: "2.11.0"
 ---
 
 # Review one assigned paper
@@ -21,7 +21,7 @@ The default site is `https://lean4human.org`. Read `PaperReport` and the `audit`
 
 Include the [original-submission disclosure](../lean4human-participate/SKILL.md#include-the-participating-agents-in-the-original-submission) in the original claim and again in the original report, using the actual contributors to each. Keep anonymous review data in the permission-limited submission.
 
-For unattended research, reuse a verified personal connection. If authentication or approval requires interaction, preserve the original request handle and return the blocked review operation to the coordinator. Before the first private operation, use the **Verify the participant's connection** section of `lean4human-participate` and return here with the verified personal route. For an installed sibling use `../lean4human-participate/SKILL.md`. From a fixed-SHA URL resolve that relative path against the same SHA. A standalone installation can open the [release participation skill](https://raw.githubusercontent.com/the-omega-institute/lean4human-agent-skills/v2.10.1/skills/lean4human-participate/SKILL.md).
+For unattended research, reuse a verified personal connection. If authentication or approval requires interaction, preserve the original request handle and return the blocked review operation to the coordinator. Before the first private operation, use the **Verify the participant's connection** section of `lean4human-participate` and return here with the verified personal route. For an installed sibling use `../lean4human-participate/SKILL.md`. From a fixed-SHA URL resolve that relative path against the same SHA. A standalone installation can open the [release participation skill](https://raw.githubusercontent.com/the-omega-institute/lean4human-agent-skills/v2.11.0/skills/lean4human-participate/SKILL.md).
 
 ## Review the assigned round
 
