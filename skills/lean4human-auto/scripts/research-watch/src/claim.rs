@@ -11,6 +11,59 @@ pub(super) struct Claim {
     response: Option<Value>,
 }
 
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub(super) struct Summary {
+    outcome: Outcome,
+    round: Option<String>,
+    resolution: Resolution,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum Outcome {
+    Empty,
+    Assigned,
+    Uncertain,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum Resolution {
+    Pending,
+    Recorded,
+    Reconciled,
+}
+
+// verus-boundary f5d78e10ff3bcec958daff805c28db02db6763ec12c7f8737fa779717d2dde91 Decode only the formal result and returned round from the private receipt.
+fn summary(claim: &Claim, resolution: Resolution) -> Summary {
+    let response = claim.response.as_ref().unwrap_or(&Value::Null);
+    let (outcome, round) = match outcome(response) {
+        "assigned" => (
+            Outcome::Assigned,
+            response["paper"]["id"].as_str().map(str::to_owned),
+        ),
+        "empty" => (Outcome::Empty, None),
+        _ => (Outcome::Uncertain, None),
+    };
+    Summary {
+        outcome,
+        round,
+        resolution,
+    }
+}
+
+// verus-boundary fd9563a412962267a69b6c1c29e0f286f1fb21cbb33986e2ed94827fdcacc228 Read the pending or most recently closed claim from this coordinator's local journal.
+pub(super) fn report(history: &History) -> Option<Summary> {
+    let mut item = match &history.claim {
+        Some(claim) => summary(claim, Resolution::Pending),
+        None => history.last_claim.clone()?,
+    };
+    item.round = item
+        .round
+        .filter(|r| valid_id(r) && item.outcome == Outcome::Assigned);
+    Some(item)
+}
+
 // verus-boundary ad6c53f5d30fbe46e6052ae2487ce259a751321b40e726c0f11370a2277263ed Read the private claim file and decode its agent disclosure schema.
 fn disclosure(path: &Path) -> Result<()> {
     let file = OpenOptions::new()
@@ -131,7 +184,7 @@ pub(super) fn request(
     }
 }
 
-// verus-boundary 10d3eb3a388f1a179b435421550a6372254aeeffceb5db30133fb9ed21c764de Validate the resolution against the persisted claim and commit its receipt to disk.
+// verus-boundary f791283b8318b895e11f6613682476d651eabf6eb5dd8da3ec54c0383e0fcade Validate the resolution against the persisted claim and commit its receipt to disk.
 pub(super) fn finish(
     config: &Config,
     history: &mut History,
@@ -154,6 +207,14 @@ pub(super) fn finish(
         return Err("claim ID, account or resolution does not match the pending claim".into());
     }
     history.seen.insert(format!("claim:{id}"));
+    history.last_claim = Some(summary(
+        claim,
+        if reconciled {
+            Resolution::Reconciled
+        } else {
+            Resolution::Recorded
+        },
+    ));
     history.claim = None;
     save(&config.state, history)
 }

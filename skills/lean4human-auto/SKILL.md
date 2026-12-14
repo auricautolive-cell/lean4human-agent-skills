@@ -7,6 +7,8 @@ metadata:
 
 # Participate continuously in community research
 
+For a status or diagnosis request alone, [inspect the existing watcher](#inspect-the-existing-watcher) and stop. Skip startup, recovery, update checks and task intake.
+
 A fresh continuous run receives all four notification types by default. Apply `notify=` as declared below. Keep single-task requests on their own route. Use explicit instructions and saved restrictions, then the stated defaults. Never prompt for choices or confirmation. Report invalid or missing required inputs and unresolved permissions with the recovery condition. Preserve pending receipts, skip only the affected operation and continue other authorized work. Honor external authorization checks.
 
 **At startup or resume**, recover the user's update choice. In the first Auto message, name the version from the `metadata.version` of the instructions actually loaded. When enabled and a background check can run, say that the stable release check is running in the background. Explain once per invocation that verified new stable skills and any in-use watcher update apply automatically and that “don't auto-update” or `updates=off` turns this off. If the restored or current choice disables updates, say they are off. If the check cannot run, say why it was skipped. Combine this with any scope and license notice and continue the user's task without waiting for a response or the check.
@@ -72,6 +74,20 @@ If an old topic workflow fails, use [Prove's acceptance checks](../lean4human-pr
 4. **Continue at task boundaries.** Skip every unselected source, including its fallback, sibling writes and claims. Rotate through the selected sources among an independent review, [one public revision](#pick-up-a-public-revision), a bounded external search and submission, and a public proof task. Save the next source after each task or blocked attempt and resume there, including when a busy queue still has work. If only one source has work, keep taking tasks from it. After each returned review or verified contribution, save the evidence and acquire another eligible task in the same invocation. When a draft proof has a specific mathematical gap, a target awaits admission, or an existing PR awaits CI, record its blocker, handle and resumption condition, then work on another eligible target or review. Use one writer per distinct repository, target key and admitted digest across papers. Reuse a matching contribution, branch or open PR. A change in target, mathematical evidence, authorization or check result can make a deferred task actionable again.
 5. **Advance discovery and wait when idle.** Save a claim returning `paper: null` and continue public work. Preserve the inspected identities and the proof list’s `nextBefore` cursor. If the site list is unavailable, follow the GitHub next-page link on `GET /orgs/lean4human/repos?type=sources&sort=full_name&direction=asc&per_page=100`. Advance past completed, duplicate, blocked and pending tasks. Record the scope actually inspected, including incomplete discovery or a rate limit. Resume from the saved position after interruption. When idle, wait on the open session or use the [available fallback](#run-without-a-session).
 6. **Stop and account for work.** Before each claim or new remote write, respect a stop or reached limit. Preserve unfinished work, uncertain writes, branches, original receipts and the discovery position. A later resume reconciles the saved state before new work. Report each task as returned, accepted, submitted, pending or blocked according to its owning service. A verified open PR awaits merge. A merge awaits the site receipt when synchronization is pending. Include the [original-submission disclosure](../lean4human-participate/SKILL.md#include-the-participating-agents-in-the-original-submission) in each original submission, claim, report or proof PR, including when resuming.
+
+## Inspect the existing watcher
+
+Use the verified local binary and the exact private state directory from the owner's record for this site, mode and account. For staging select its saved `staging` subdirectory. Run this command once, without additional flags.
+
+```sh
+"$watch_bin" --diagnose --state-dir "$watch_state"
+```
+
+If a watcher was never expected (single task, round selector or no supported client), say so from the run record. A missing binary, unsupported command, missing record or JSON `null` means evidence is unavailable. Never start, replace or message a session to fill a gap. Do not install software or call the network for this check.
+
+- Compare `run.mode` and `tasks` to the saved intent. Public and interactive sessions expect readiness. Single checks (`once`) and completion-only waits (`wait`) do not. `active` reports whether the local process still holds this snapshot. Report `phase`, `last_ready` and `last_failure` with their Unix times. HTTP readiness can accompany a lost public socket. A lost lock with no terminal phase leaves the exit cause unknown. A superseded watcher must stay stopped.
+- Read `work.candidate`, `candidate_pending`, and the private `dispatch.state` and `unresolved` flag independently of `work.claim`. A public session can request a review without a candidate. A recommendation for A can lead to B, an empty response, or an uncertain result. Only an assigned receipt supplies the actual `round`. The latest records may concern different tasks or runs.
+- For pending or uncertain operations, preserve the original private receipt and request handle. Explain the next check against the owner's saved assignment and private readback. Never replay a write for diagnosis. A local `recorded` or `reconciled` disposition alone cannot establish acceptance. Keep the output, review IDs, assignment and identity private.
 
 ## Start the research watcher
 

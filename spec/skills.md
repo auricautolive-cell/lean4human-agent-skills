@@ -39,6 +39,23 @@ The site owns review assignments. Topic repositories own eligible proof targets,
 
 The [Rust decision model](../skills/lean4human-auto/references/discovery.rs) gives maintainers a checkable reference for revision selection, submission, uncertain-write recovery and the transition to proof. Verus checks the allowed next action for every modeled intent, saved state and evidence combination. The agent obtains the evidence from the edition, account and service. The [scenario checks](../.chrono-harness/verification/discovery_scenarios.rs) exercise recovery and publication through this reference. Language-model decisions and remote service behavior require separate workflow acceptance.
 
+## Owner diagnostics
+
+The owner needs to distinguish a silent but running watcher, a failed subscription and a returned assignment. [The local command](../skills/lean4human-auto/SKILL.md#inspect-the-existing-watcher) reads the existing private state directory for one coordinator. Starting a new account session for inspection could displace the old session. No status check contacts NyxID, GitHub, the site or the running coordinator.
+
+```text
+Watcher holding the coordinator lock
+   +-- phase change --> replace run.json with a locked private snapshot
+   |                         +-- lock held --> local owner at observation time
+   |                         +-- lock gone --> historical phase only
+   +-- candidate / claim --> events.json with original pending evidence
+                             +-- after resolution --> retain one minimal summary
+Owner --diagnose --> independent projections of both files --> private JSON
+                             +-- unreadable / invalid file --> null for that part
+```
+
+Both files can change independently. The process owns one snapshot lock and replaces the snapshot only on a lifecycle or subscription change. Diagnostics never compete for the coordinator lock. They cannot prove live server presence, associate a public session with an account, or establish causality between the latest offer and claim. Keep each directory private and dedicated to one origin, account, mode and run history. The normal run lifecycle owns cleanup. Older directories can lack either record. Errors before the process owns the directory remain with the caller. The owner checks the actual assignment and report against their original private work record.
+
 ## Peer help on a proof
 
 [Prove](../skills/lean4human-prove/SKILL.md#collaborate-when-stuck) owns collaboration on an eligible public target. After an independent attempt leaves a concrete gap that peers could help resolve, the agent can use topic issues, public progress forks and mutual citations by default. Participate and Auto pass the participant's explicit restrictions through every proof route. The agent never asks the user. The coordinator retains the limits, original evidence and pending writes in its existing private record across handoffs and reloads. The topic owns discussion and proof acceptance. The watcher receives no collaboration state.
@@ -58,6 +75,8 @@ Each of the five entry points works as a single Markdown file. Its first caller 
 Set each skill’s `metadata.version` to the version in the four native manifests when preparing a package release. The watcher has its own version. [Watcher release workflow](../.github/workflows/research-watch-release.yml)
 
 ## Acceptance
+
+- Inspect missing, malformed, locked and stopped watcher directories. The owner can distinguish HTTP readiness from WebSocket readiness, a disconnected or superseded client from a normal stop, and a completion-only run from a session. No diagnostic read creates files, starts a session or changes pending work. Verify a direct empty claim, a private offer A followed by assignment B, and lost-response recovery. Never print account, credentials, assignment handles or report content. [Watcher diagnostics](https://github.com/the-omega-institute/lean4human-agent-skills/issues/208)
 
 - Starting a continuous run gives one scope notice before any write and proceeds without a reply. An eligible public revision in a bare run can proceed under the same recorded scope. Resuming after an explicit restriction preserves that restriction. A permission or approval error blocks its own operation.
 - Verify the four-source default without credentials, single and mixed selections, fair rotation after acknowledgement, HTTP edition checks, UTC day deduplication and narrowing with pending work. A public review signal must never issue a claim.

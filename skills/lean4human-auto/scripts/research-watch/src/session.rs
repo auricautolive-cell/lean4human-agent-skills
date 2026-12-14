@@ -91,7 +91,7 @@ impl<'a, I: Read + AsRawFd, O: Write> Session<'a, I, O> {
         })
     }
 
-    // verus-boundary fc4f29e513dd0a106e80312eb46b56e707c2f53ac79487703ec5096ee9e20881 Write the one-time transport readiness frame.
+    // verus-boundary 5970956e0a3a3b1d1ba934097986894409afd3b2473da44252fb150b20a226d2 Write the one-time transport readiness frame.
     fn ready(&mut self, transport: &str) -> Result<()> {
         if !self.ready {
             emit(
@@ -100,6 +100,11 @@ impl<'a, I: Read + AsRawFd, O: Write> Session<'a, I, O> {
             )?;
             self.ready = true;
         }
+        self.config.observe(if transport == "http" {
+            Phase::HttpReady
+        } else {
+            Phase::WebsocketReady
+        });
         Ok(())
     }
 
@@ -285,7 +290,7 @@ impl<'a, I: Read + AsRawFd, O: Write> Session<'a, I, O> {
     }
 }
 
-// verus-boundary 397ce3cc1448b34168d94bef156562e6fd7c89f1e5d48cca7adf8eff2a3853fc Own the TLS socket and service standard streams during reconnect and HTTP fallback.
+// verus-boundary 6cd377e0680b8176c983989fc07aae087b86b59ef8c95b876393d52dbda96e84 Own the TLS socket and service standard streams during reconnect and HTTP fallback.
 pub(super) fn run(config: &Config, history: History) -> Result<()> {
     // Read from the unbuffered descriptor. A buffered stdin can retain a complete
     // control line after the operating system reports the descriptor as empty.
@@ -300,6 +305,7 @@ pub(super) fn run(config: &Config, history: History) -> Result<()> {
     let mut delay = Duration::from_secs(2);
     loop {
         let started = Instant::now();
+        config.observe(Phase::Connecting);
         match connect(host) {
             Ok(socket) => {
                 let MaybeTlsStream::Rustls(stream) = socket.get_ref() else {
@@ -317,6 +323,7 @@ pub(super) fn run(config: &Config, history: History) -> Result<()> {
             }
             Err(error) => eprintln!("Research connection unavailable: {error}"),
         }
+        config.observe(Phase::Disconnected);
         if policy::may_fetch_fallback(
             config.staging,
             session.history.pending.is_some(),
