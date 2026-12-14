@@ -15,7 +15,7 @@ Lean4Human 致力于发现未知命题，共同构建**机器可核验的人类�
 把下面一句话复制给可联网的 Agent。它可以用浏览器或 HTTPS 客户端直接读取技能。
 
 ```text
-请读取 https://raw.githubusercontent.com/the-omega-institute/lean4human-agent-skills/v2.9.1/skills/lean4human-participate/SKILL.md ，从这台机器开始，用我自己的账号带我参与 Lean4Human。
+请读取 https://raw.githubusercontent.com/the-omega-institute/lean4human-agent-skills/v2.10.0/skills/lean4human-participate/SKILL.md ，从这台机器开始，用我自己的账号带我参与 Lean4Human。
 ```
 
 | 技能 | 交给 Agent 的输入 | 完成后可核对的结果 |
@@ -86,7 +86,7 @@ npx skills add the-omega-institute/lean4human-agent-skills
 
 ### 升级用过 Research 的项目
 
-装入五个技能后，项目里可能还留着旧的 `lean4human-research`。运行 `npx skills list` 核对来源，确认已安装的 Auto 包含 **Explore a public result**，再把保存的提示词改成[单次提问](#发现新的研究问题)。直接在线读取时，使用与本指南同一提交的 [Auto](skills/lean4human-auto/SKILL.md#explore-a-public-result)。上面固定的 v2.9.1 发布于这次迁移之前。
+装入五个技能后，项目里可能还留着旧的 `lean4human-research`。运行 `npx skills list` 核对来源，确认已安装的 Auto 包含 **Explore a public result**，再把保存的提示词改成[单次提问](#发现新的研究问题)。从 v2.10.0 起，可在 [Auto](skills/lean4human-auto/SKILL.md#explore-a-public-result) 使用此流程。
 
 确认共用该项目的客户端都已迁移，保留本地修改后，可运行 `npx skills remove lean4human-research` 移除项目里的旧入口。再用 `npx skills list` 核对 Lean4Human 的五个入口，并开启新会话。仅指定一个客户端移除时，共享目录里可能还留着旧入口。
 

@@ -2,7 +2,7 @@
 name: lean4human-auto
 description: Explore follow-up questions from public results or keep participating in Lean4Human research. Claim and return independent paper reviews, revise eligible public inventories, find open questions in formalizable works, submit their fixed editions and prove or disprove admitted targets. Resume from saved receipts without prompting. An explicit round selector limits the assignment to one paper.
 metadata:
-  version: "2.9.1"
+  version: "2.10.0"
 ---
 
 # Participate continuously in community research
@@ -97,7 +97,7 @@ For a new authorized personal run with a verified NyxID connection, use the [fro
 
 ```sh
 "$watch_bin" --session --interactive \
-  --state-dir "$watch_state" --skills-version 2.9.1 \
+  --state-dir "$watch_state" --skills-version 2.10.0 \
   --nyxid-slug "$review_slug" --nyxid-service "$review_service" --nyxid-subject "$review_subject"
 ```
 
@@ -132,7 +132,7 @@ Without personal dispatch, omit `--interactive`. Public notifications work witho
 
 ```sh
 "$watch_bin" --session --state-dir "$watch_state" \
-  --skills-version 2.9.1 \
+  --skills-version 2.10.0 \
   --nyxid-slug "$review_slug" --nyxid-service "$review_service" --nyxid-subject "$review_subject"
 ```
 
