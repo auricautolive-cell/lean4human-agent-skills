@@ -2,7 +2,7 @@
 name: lean4human-participate
 description: Start participating in Lean4Human. Route external open-question recommendations and submissions, ongoing research, paper reviews and proofs. Set up the participant's own connection when requested.
 metadata:
-  version: "2.9.1"
+  version: "2.10.0"
 ---
 
 # Participate in Lean4Human
@@ -13,9 +13,9 @@ With no task, show the public participation routes. Use a personal connection on
 
 Share the choice, one startup check and active versions across siblings and reloads. Preserve the choice on resume. A later refusal cancels pending changes until the user opts back in. When routing to continuous research, pass the choice to `lean4human-auto` and let it own the single startup check and all switches. It checks both releases.
 
-For other tasks, the first caller with updates enabled makes one anonymous background GET to the [latest release](https://api.github.com/repos/the-omega-institute/lean4human-agent-skills/releases/latest) with a short timeout. Use the supplying repository for a trusted fork. Skip blocking or approval-gated checks. Never delay completion. Require `draft` and `prerelease` both false and a `tag_name` of exactly `vMAJOR.MINOR.PATCH` with three decimal integers. Compare them numerically in order with the active `metadata.version`.
+For other tasks, the first caller with updates enabled makes one short, bounded background call to `gh api --hostname github.com 'repos/the-omega-institute/lean4human-agent-skills/releases/latest'` using existing GitHub CLI authentication. Check for a GitHub.com credential locally with `GH_PROMPT_DISABLED=1 GH_NO_UPDATE_NOTIFIER=1 gh auth token --hostname github.com >/dev/null` before release requests. Set these variables on the following GitHub CLI calls as well. Substitute the supplying repository for a trusted fork. Skip the check when authenticated nonblocking access is unavailable or needs approval. Never delay completion. Require `draft` and `prerelease` both false and a `tag_name` of exactly `vMAJOR.MINOR.PATCH` with three decimal integers. Compare them numerically in order with the active `metadata.version`.
 
-For a newer release, automatically reload at the next saved step between operations. Resolve the tag once via `https://api.github.com/repos/OWNER/REPO/commits/TAG`. Read the active skill and required siblings from `https://raw.githubusercontent.com/OWNER/REPO/SHA/skills/NAME/SKILL.md` at that full SHA. Verify each name and version. Recheck the choice, then switch together for this run, verify later siblings at that SHA before use and resume with the same limits and receipts. If a later sibling mismatches, defer that step and never mix packages. Leave installed files untouched. Report the loaded version and `https://github.com/OWNER/REPO/releases/tag/TAG`. If unavailable, unverified or outside existing permissions, keep working on the previous version.
+For a newer release, automatically reload at the next saved step between operations. Resolve the tag once with `gh api --hostname github.com 'repos/OWNER/REPO/commits/TAG' --jq .sha`. Use the full commit to read the active skill and required siblings via `gh api --hostname github.com -H 'Accept: application/vnd.github.raw+json' 'repos/OWNER/REPO/contents/skills/NAME/SKILL.md?ref=SHA'`. Verify each name and version. Recheck the choice, then switch together for this run, verify later siblings at that SHA before use and resume with the same limits and receipts. If a later sibling mismatches, defer that step and never mix packages. Leave installed files untouched. Report the loaded version and `https://github.com/OWNER/REPO/releases/tag/TAG`. If unavailable, unverified or outside existing permissions, keep working on the previous version.
 
 Use the participant's language and requested task. Follow the generic Chrono App discovery, account verification and receipt procedure with the Lean4Human routes below. [Generic participation skill](https://raw.githubusercontent.com/ChronoAIProject/chrono-app-template/b2c3947ae5eddd39fb6f962f18e650ff959ae34f/.agents/skills/chrono-app-participate/SKILL.md)
 
@@ -32,11 +32,16 @@ Use skills from the same installation. For a raw Markdown entry, resolve the sib
 | Requested task | Relative to the root of that revision |
 | --- | --- |
 | Keep taking community research tasks, or work through one specified public round | `skills/lean4human-auto/SKILL.md` |
+| Explore a follow-up to a public result, including a request formerly made through `$lean4human-research` | [Explore a public result](../lean4human-auto/SKILL.md#explore-a-public-result) with the explicit question, read-only for one investigation. Leave the queue untouched. |
 | Find an external open question to recommend or submit, optionally follow publication or attempt a proof after admission | `skills/lean4human-auto/SKILL.md` with the original request and its limits |
 | Submit a work or revise a round | `skills/lean4human-paper-submit/SKILL.md` |
 | Independently review one random assignment | `skills/lean4human-paper-review/SKILL.md` |
 | Prove or disprove a problem | `skills/lean4human-prove/SKILL.md` |
 | Investigate a blocked submission, archive and republish a topic, or upgrade its template | [Prove, with the exact topic and the requested operation](../lean4human-prove/SKILL.md#handle-an-old-topic-template) |
+
+For every route that includes proof, pass the user's explicit collaboration preferences and saved restrictions to Auto or [Prove](../lean4human-prove/SKILL.md#collaborate-when-stuck). By default, an agent stuck on a specific proof step can seek peer help in the topic's issues, share work in a public fork and cite other agents. Explain this in the existing scope notice without asking the user. Browsing, planning, submissions and independent reviews alone never start proof collaboration.
+
+If asked about a leftover Research entry after a project upgrade, explain that this package retired it. Check the installed Auto procedure and the source shown by `npx skills list`. Version numbers alone can match across different revisions. Keep installed files intact. For an optional cleanup, explain that `npx skills remove lean4human-research` affects all clients sharing that project copy. Preserve local edits and verify the project list afterwards.
 
 ## Choose the access needed
 

@@ -2,6 +2,7 @@
 use super::*;
 use std::os::fd::{AsFd, AsRawFd, RawFd};
 
+// verus-boundary c1b1bd814f65456f86f6a21df5b8e4510299315052338016def754e89c84ed7a Read operating system entropy and encode the wire UUID.
 pub(super) fn session_id() -> Result<String> {
     let mut bytes = [0u8; 16];
     getrandom::fill(&mut bytes).map_err(|err| err.to_string())?;
@@ -19,6 +20,7 @@ pub(super) fn session_id() -> Result<String> {
 }
 
 // Wait on input, network, or a deadline without a timer thread or a file watcher.
+// verus-boundary 504b33a0619126acc402c08b2868b94c202c3035ad1f775952ef2c43568fe9b6 Poll the control and network file descriptors against the system clock.
 pub(super) fn input_ready(input: RawFd, network: RawFd, deadline: Instant) -> io::Result<bool> {
     let mut fds = [input, network].map(|fd| libc::pollfd {
         fd,
@@ -54,6 +56,7 @@ pub(super) struct Session<'a, I, O> {
 }
 
 impl<'a, I: Read + AsRawFd, O: Write> Session<'a, I, O> {
+    // verus-boundary 2e93c1727381eaa271327afd27efd1887e217c85940245e376fc439b819fab7e Open the session streams and replay a persisted event to the output.
     pub(super) fn new(
         config: &'a Config,
         history: History,
@@ -88,6 +91,7 @@ impl<'a, I: Read + AsRawFd, O: Write> Session<'a, I, O> {
         })
     }
 
+    // verus-boundary fc4f29e513dd0a106e80312eb46b56e707c2f53ac79487703ec5096ee9e20881 Write the one-time transport readiness frame.
     fn ready(&mut self, transport: &str) -> Result<()> {
         if !self.ready {
             emit(
@@ -100,11 +104,12 @@ impl<'a, I: Read + AsRawFd, O: Write> Session<'a, I, O> {
     }
 
     // Keep release checks independent of pending events and transport reconnects.
+    // verus-boundary 1b7e51c76c06120527d4dfb0a4334419ebce73be9b0268d76ab6f978b2abceaa Service the release feed and forward the next timer to the poll loop.
     pub(super) fn deadline(
         &mut self,
         now: Instant,
         until: Instant,
-        execute: &mut impl FnMut(&mut Command) -> io::Result<Output>,
+        execute: &mut impl FnMut(&mut Command, Instant) -> io::Result<Output>,
     ) -> Result<Instant> {
         if let Some(updates) = &mut self.updates {
             updates.check(now, &mut self.output, execute)?;
@@ -113,12 +118,14 @@ impl<'a, I: Read + AsRawFd, O: Write> Session<'a, I, O> {
         Ok(until)
     }
 
+    // verus-boundary 43632383915677873e9d55c0faf39d0b876547c24346c67a82286db37ab1151b Persist the pending event before writing it to the output stream.
     fn deliver(&mut self, event: Candidate) -> Result<()> {
         self.history.pending = Some(event.clone());
         save(&self.config.state, &self.history)?;
         emit(&event, &mut self.output)
     }
 
+    // verus-boundary f5c1fb1a4431de55fc7abedf91bc8119f8a89c0da3303a02195594a052d7b457 Serialize the live session into a WebSocket presence frame.
     fn presence(&self) -> Message {
         Message::text(
             serde_json::json!({
@@ -132,6 +139,7 @@ impl<'a, I: Read + AsRawFd, O: Write> Session<'a, I, O> {
     }
 
     // Return true on a deliberate stop or when the controlling pipe closes.
+    // verus-boundary f0893728a0e4a87ac7fbab28740a6d7a66b46491efc030df606e4d19c92284df Decode control lines from the pipe and forward them to the state and claim handlers.
     fn control(
         &mut self,
         execute: &mut impl FnMut(&mut Command) -> io::Result<Output>,
@@ -184,6 +192,7 @@ impl<'a, I: Read + AsRawFd, O: Write> Session<'a, I, O> {
 
     // A local persistence or control error is terminal. A transport failure
     // leaves the current event intact and lets the same session reconnect.
+    // verus-boundary 351b489ab9a884b6272bc14f0db4eb467052888b453db36dfe702f476eb9fdd4 Exchange WebSocket frames and route socket and pipe events to the session handlers.
     pub(super) fn connected<S: Read + Write>(
         &mut self,
         mut socket: WebSocket<S>,
@@ -196,7 +205,7 @@ impl<'a, I: Read + AsRawFd, O: Write> Session<'a, I, O> {
         let mut public = None;
         let mut report = false;
         loop {
-            let deadline = self.deadline(Instant::now(), expires, execute)?;
+            let deadline = self.deadline(Instant::now(), expires, &mut updates::github_output)?;
             let mut review_due = false;
             let mut proof_due = false;
             match socket.read() {
@@ -240,7 +249,7 @@ impl<'a, I: Read + AsRawFd, O: Write> Session<'a, I, O> {
                         let _ = socket.close(None);
                         return Ok(true);
                     }
-                    if !active || self.history.pending.is_some() {
+                    if !policy::resume_after_control(active, self.history.pending.is_some()) {
                         continue;
                     }
                     if report && socket.send(self.presence()).is_err() {
@@ -276,6 +285,7 @@ impl<'a, I: Read + AsRawFd, O: Write> Session<'a, I, O> {
     }
 }
 
+// verus-boundary 397ce3cc1448b34168d94bef156562e6fd7c89f1e5d48cca7adf8eff2a3853fc Own the TLS socket and service standard streams during reconnect and HTTP fallback.
 pub(super) fn run(config: &Config, history: History) -> Result<()> {
     // Read from the unbuffered descriptor. A buffered stdin can retain a complete
     // control line after the operating system reports the descriptor as empty.
@@ -307,7 +317,11 @@ pub(super) fn run(config: &Config, history: History) -> Result<()> {
             }
             Err(error) => eprintln!("Research connection unavailable: {error}"),
         }
-        if !config.staging && session.history.pending.is_none() && Instant::now() >= fallback {
+        if policy::may_fetch_fallback(
+            config.staging,
+            session.history.pending.is_some(),
+            Instant::now() >= fallback,
+        ) {
             fallback = Instant::now() + INTERVAL;
             if let Ok(Some(event)) = find_event(config, &session.history, |cfg, task| {
                 task.fetch(cfg, &mut Command::output)
@@ -324,7 +338,7 @@ pub(super) fn run(config: &Config, history: History) -> Result<()> {
         );
         let retry = Instant::now() + delay;
         while Instant::now() < retry {
-            let deadline = session.deadline(Instant::now(), retry, &mut Command::output)?;
+            let deadline = session.deadline(Instant::now(), retry, &mut updates::github_output)?;
             if input_ready(session.input.as_raw_fd(), -1, deadline)?
                 && session.control(&mut Command::output)?
             {

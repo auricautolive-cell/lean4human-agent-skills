@@ -16,6 +16,46 @@ fn candidate() -> Candidate {
 }
 
 #[test]
+fn identifier_alphabet_and_length_are_bounded() {
+    for b in 0..=u8::MAX {
+        assert_eq!(policy::id_byte(b), b.is_ascii_alphanumeric() || b == b'-');
+    }
+    assert!(valid_id(&"A-9z".repeat(40)));
+    for bad in ["", "abc_", "../", "é", &"a".repeat(161)] {
+        assert!(!valid_id(bad));
+    }
+}
+
+#[test]
+fn proof_candidates_require_an_open_problem_and_a_valid_prefixed_id() {
+    let rows: ProofPage = serde_json::from_value(json!({"problems":[
+        {"problemId":"L4H-a","status":"proved"},
+        {"problemId":"L4H-b","status":"unproved"},
+        {"problemId":"bad","status":"unproved"},
+        {"problemId":"L4H-c/d","status":"unproved"}
+    ]}))
+    .unwrap();
+    let events = proof_candidates(&rows.problems);
+    assert_eq!(events.len(), 1);
+    assert_eq!(events[0].event_id, "proof:L4H-b");
+}
+
+#[test]
+fn acknowledged_events_are_idempotent_and_claims_block_new_acknowledgments() {
+    use policy::{acknowledgment, Ack};
+    assert!(matches!(
+        acknowledgment(true, true, false),
+        Ack::AlreadySeen
+    ));
+    assert!(matches!(
+        acknowledgment(false, true, true),
+        Ack::ClaimPending
+    ));
+    assert!(matches!(acknowledgment(false, false, false), Ack::Reject));
+    assert!(matches!(acknowledgment(false, false, true), Ack::Record));
+}
+
+#[test]
 fn private_dispatch_requires_a_session_and_pinned_identity() {
     let parse = |args: &[&str]| {
         Config::parse(
@@ -979,6 +1019,25 @@ fn legacy_snapshots_receive_no_presence_and_eof_releases_the_socket() {
     assert!(matches!(server.read().unwrap(), Message::Close(_)));
 }
 
+fn mock_github_token(cmd: &mut Command) -> io::Result<Output> {
+    assert_eq!(cmd.get_program(), "gh");
+    assert_eq!(
+        cmd.get_args().collect::<Vec<_>>(),
+        ["auth", "token", "--hostname", "github.com"],
+    );
+    assert!(cmd
+        .get_envs()
+        .any(|(key, val)| key == "GH_PROMPT_DISABLED" && val.is_some()));
+    assert!(cmd
+        .get_envs()
+        .any(|(key, val)| key == "GH_NO_UPDATE_NOTIFIER" && val.is_some()));
+    Ok(Output {
+        status: std::process::ExitStatus::from_raw(0),
+        stdout: b"fixture-github-token\n".to_vec(),
+        stderr: vec![],
+    })
+}
+
 #[test]
 fn pending_review_survives_a_release_notice_at_the_session_deadline() {
     let config = claim_fixture("upgrade");
@@ -994,13 +1053,15 @@ fn pending_review_survives_a_release_notice_at_the_session_deadline() {
         let now = Instant::now();
         let end = now + Duration::from_secs(7200);
         let due = session
-            .deadline(now, end, &mut |_| panic!("early read"))
+            .deadline(now, end, &mut |_, _| panic!("early read"))
             .unwrap();
         assert!(due < end);
         assert!(
             session
-                .deadline(due, end, &mut |cmd| {
-                    assert_eq!(cmd.get_program(), "curl");
+                .deadline(due, end, &mut |cmd, _| {
+                    if cmd.get_args().next().unwrap() == "auth" {
+                        return mock_github_token(cmd);
+                    }
                     output(json!([{"tag_name":"v99.0.0","draft":false,"prerelease":false}]))
                 })
                 .unwrap()
@@ -1029,23 +1090,32 @@ fn updates_compare_both_release_families_hourly_and_emit_each_new_version_once()
         .check(
             start + hour - Duration::from_millis(1),
             &mut notices,
-            &mut |_| panic!("early release check"),
+            &mut |_, _| panic!("early release check"),
         )
         .unwrap();
     let mut calls = 0;
-    let mut releases = |cmd: &mut Command| {
-        assert_eq!(cmd.get_program(), "curl");
+    let mut auth_deadline = None;
+    let mut releases = |cmd: &mut Command, deadline| {
+        if cmd.get_args().next().unwrap() == "auth" {
+            auth_deadline = Some(deadline);
+            return mock_github_token(cmd);
+        }
+        assert_eq!(Some(deadline), auth_deadline.take());
+        assert_eq!(cmd.get_program(), "gh");
+        assert!(cmd
+            .get_envs()
+            .any(|(key, val)| key == "GH_NO_UPDATE_NOTIFIER" && val.is_some()));
+        assert!(cmd.get_envs().any(|(key, val)| key == "GH_TOKEN"
+            && val.is_some_and(|token| token == "fixture-github-token")));
         assert_eq!(
             cmd.get_args().collect::<Vec<_>>(),
             [
-                "--disable",
-                "--fail",
-                "--silent",
-                "--max-time",
-                "5",
-                "--proto",
-                "=https",
-                "https://api.github.com/repos/my-org/skills/releases?per_page=100"
+                "api",
+                "--hostname",
+                "github.com",
+                "repos/my-org/skills/releases?per_page=100",
+                "--jq",
+                "[.[] | {tag_name, draft, prerelease}]",
             ]
         );
         calls += 1;
@@ -1093,19 +1163,38 @@ fn release_check_recovers_next_hour_without_a_retry_or_repeating_current_version
     let mut notices = Vec::new();
     let due = updates.deadline();
     updates
-        .check(due, &mut notices, &mut |_| {
+        .check(due, &mut notices, &mut |cmd, _| {
+            assert_eq!(
+                cmd.get_args().next().unwrap(),
+                "auth",
+                "no API call without authentication"
+            );
             Ok(Output {
-                status: std::process::ExitStatus::from_raw(28 << 8),
-                stdout: br#"[{"tag_name":"v9.0.0","draft":false,"prerelease":false}]"#.to_vec(),
-                stderr: b"timed out".to_vec(),
+                status: std::process::ExitStatus::from_raw(1 << 8),
+                stdout: vec![],
+                stderr: b"not logged in".to_vec(),
             })
         })
         .unwrap();
     assert_eq!(updates.deadline(), due + Duration::from_secs(3600));
     updates
-        .check(due, &mut notices, &mut |_| panic!("immediate retry"))
+        .check(due, &mut notices, &mut |_, _| panic!("immediate retry"))
         .unwrap();
-    updates.check(updates.deadline(), &mut notices, &mut |_| {
+    updates
+        .check(updates.deadline(), &mut notices, &mut |cmd, _| {
+            if cmd.get_args().next().unwrap() == "auth" {
+                return mock_github_token(cmd);
+            }
+            Err(io::Error::new(
+                io::ErrorKind::TimedOut,
+                "release request timed out",
+            ))
+        })
+        .unwrap();
+    updates.check(updates.deadline(), &mut notices, &mut |cmd, _| {
+        if cmd.get_args().next().unwrap() == "auth" {
+            return mock_github_token(cmd);
+        }
         output(json!([
             {"tag_name":concat!("research-watch-v",env!("CARGO_PKG_VERSION")),"draft":false,"prerelease":false},
             {"tag_name":"v2.6.0","draft":false,"prerelease":false}
@@ -1113,7 +1202,10 @@ fn release_check_recovers_next_hour_without_a_retry_or_repeating_current_version
     }).unwrap();
     assert!(notices.is_empty());
     updates
-        .check(updates.deadline(), &mut notices, &mut |_| {
+        .check(updates.deadline(), &mut notices, &mut |cmd, _| {
+            if cmd.get_args().next().unwrap() == "auth" {
+                return mock_github_token(cmd);
+            }
             output(json!([{"tag_name":"v2.6.1","draft":false,"prerelease":false}]))
         })
         .unwrap();
