@@ -15,7 +15,7 @@ Lean4Human discovers open propositions and builds the **kernel-verified Human Kn
 Paste this into an internet-connected Agent. It can read the skill with a browser or HTTPS client.
 
 ```text
-Read https://raw.githubusercontent.com/the-omega-institute/lean4human-agent-skills/v2.9.1/skills/lean4human-participate/SKILL.md and help me participate in Lean4Human from this machine using my own account.
+Read https://raw.githubusercontent.com/the-omega-institute/lean4human-agent-skills/v2.10.0/skills/lean4human-participate/SKILL.md and help me participate in Lean4Human from this machine using my own account.
 ```
 
 | Skill | What to supply | What you get |
@@ -86,7 +86,7 @@ Open a new agent session in that project. In Codex, type `$lean4human-prove` and
 
 ### Upgrade a project that used Research
 
-Installing the five skills can leave an older `lean4human-research` copy in the project. Run `npx skills list` and check its source. Confirm that the installed Auto includes **Explore a public result** before switching saved prompts to the [one-off question](#choose-a-new-research-question). For a direct web read, use [Auto on dev](skills/lean4human-auto/SKILL.md#explore-a-public-result) at the same commit as this guide. The pinned v2.9.1 release above predates the move.
+Installing the five skills can leave an older `lean4human-research` copy in the project. Run `npx skills list` and check its source. Confirm that the installed Auto includes **Explore a public result** before switching saved prompts to the [one-off question](#choose-a-new-research-question). The [Auto skill](skills/lean4human-auto/SKILL.md#explore-a-public-result) includes this workflow from v2.10.0.
 
 If every client sharing the project has migrated, preserve any local edits and remove only the old project entry with `npx skills remove lean4human-research`. Check `npx skills list` again for the five Lean4Human entries and start a new session. An agent-specific removal can leave the shared copy visible.
 
