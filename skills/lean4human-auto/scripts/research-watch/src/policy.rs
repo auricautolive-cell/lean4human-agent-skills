@@ -2,20 +2,6 @@
 use vstd::prelude::*;
 
 #[cfg_attr(verus_keep_ghost, verus_spec(result =>
-    ensures result == (eligible && !already_dispatched)
-))]
-pub fn should_dispatch(eligible: bool, already_dispatched: bool) -> bool {
-    eligible && !already_dispatched
-}
-
-#[cfg_attr(verus_keep_ghost, verus_spec(result =>
-    ensures result == (papers_changed || activity_due)
-))]
-pub fn recheck_review(papers_changed: bool, activity_due: bool) -> bool {
-    papers_changed || activity_due
-}
-
-#[cfg_attr(verus_keep_ghost, verus_spec(result =>
     ensures result == (ready && review && !in_flight && !replayed)
 ))]
 pub fn may_claim(ready: bool, review: bool, in_flight: bool, replayed: bool) -> bool {
@@ -46,13 +32,6 @@ pub fn id_byte(b: u8) -> bool {
 }
 
 #[cfg_attr(verus_keep_ghost, verus_spec(result =>
-    ensures result == (!has_tasks && !once && !http && !personal)
-))]
-pub fn ack_only(has_tasks: bool, once: bool, http: bool, personal: bool) -> bool {
-    !(has_tasks || once || http || personal)
-}
-
-#[cfg_attr(verus_keep_ghost, verus_spec(result =>
     ensures result == (same_subject && same_service)
 ))]
 pub fn verified_route(same_subject: bool, same_service: bool) -> bool {
@@ -60,10 +39,10 @@ pub fn verified_route(same_subject: bool, same_service: bool) -> bool {
 }
 
 #[cfg_attr(verus_keep_ghost, verus_spec(result =>
-    ensures result == (explicit || (session && personal))
+    ensures result == (session && same_subject)
 ))]
-pub fn private_dispatch(explicit: bool, session: bool, personal: bool) -> bool {
-    explicit || (session && personal)
+pub fn authorized_session(session: bool, same_subject: bool) -> bool {
+    session && same_subject
 }
 
 #[cfg_attr(verus_keep_ghost, verus_spec(result =>
@@ -71,34 +50,6 @@ pub fn private_dispatch(explicit: bool, session: bool, personal: bool) -> bool {
 ))]
 pub fn matches_dispatch(version: u64, same_session: bool) -> bool {
     version == 2 && same_session
-}
-
-#[cfg_attr(verus_keep_ghost, verus_spec(result =>
-    ensures result == (valid && (pending || adjudicating) && !visited)
-))]
-pub fn review_candidate(valid: bool, pending: bool, adjudicating: bool, visited: bool) -> bool {
-    valid && (pending || adjudicating) && !visited
-}
-
-#[cfg_attr(verus_keep_ghost, verus_spec(result =>
-    ensures result == (unproved && prefixed && valid)
-))]
-pub fn proof_candidate(unproved: bool, prefixed: bool, valid: bool) -> bool {
-    unproved && prefixed && valid
-}
-
-#[cfg_attr(verus_keep_ghost, verus_spec(result =>
-    ensures result == (requested && valid)
-))]
-pub fn revision_candidate(requested: bool, valid: bool) -> bool {
-    requested && valid
-}
-
-#[cfg_attr(verus_keep_ghost, verus_spec(result =>
-    ensures result == (latest && all_revisable)
-))]
-pub fn revision_open(latest: bool, all_revisable: bool) -> bool {
-    latest && all_revisable
 }
 
 pub enum Ack {
@@ -198,20 +149,6 @@ pub fn may_finish_claim(
     reconciled: bool,
 ) -> bool {
     same_request && same_subject && same_service && review && uncertain == reconciled
-}
-
-#[cfg_attr(verus_keep_ghost, verus_spec(result =>
-    ensures result == (!staging && !pending && due)
-))]
-pub fn may_fetch_fallback(staging: bool, pending: bool, due: bool) -> bool {
-    !staging && !pending && due
-}
-
-#[cfg_attr(verus_keep_ghost, verus_spec(result =>
-    ensures result == (was_pending && !still_pending)
-))]
-pub fn resume_after_control(was_pending: bool, still_pending: bool) -> bool {
-    was_pending && !still_pending
 }
 
 #[cfg_attr(verus_keep_ghost, verus_spec(result =>

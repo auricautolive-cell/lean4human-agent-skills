@@ -543,7 +543,7 @@ fn pump<S: Read + Write>(mut ws: WebSocket<S>, fd: i32, channel: &UnixDatagram) 
     let _ = ws.close(None);
 }
 
-// verus-boundary df2eedeca8822e2a71fd3e63fdec83a70702a5621d7e114a862e219c7189e8e5 Connect the private dispatch socket and coordinate reconnection and shutdown.
+// verus-boundary f35b860ba00ccf07a53433ccc17e280dfe9418a77dc9a4ad5aabcb55f20e2388 Connect the private dispatch socket and coordinate reconnection and shutdown.
 pub(super) fn run(config: &Config, mut history: History) -> Result<()> {
     let host = if config.staging { STAGING } else { HOST };
     bind(config, &mut history, host)?;
@@ -578,11 +578,11 @@ pub(super) fn run(config: &Config, mut history: History) -> Result<()> {
             Err(_) => {
                 config.observe(Phase::IdentityUnavailable);
                 emit(&error(None, "identity_unavailable"), &mut out)?;
-                return Err("private dispatch authorization failed".into());
+                return Err("Cannot verify the personal dispatch credential. Check the site, service and account. If signed out, run `nyxid login`.".into());
             }
         };
         config.observe(Phase::Connecting);
-        let opened = open_socket(host, Some(&token));
+        let opened = open_socket(host, &token);
         drop(token);
         let started = Instant::now();
         match opened {
@@ -609,12 +609,11 @@ pub(super) fn run(config: &Config, mut history: History) -> Result<()> {
                     delay = Duration::from_secs(2)
                 }
             }
-            Err(_) if !client.ready => {
+            Err(_) => {
                 config.observe(Phase::UpgradeFailed);
                 emit(&error(None, "upgrade_failed"), &mut out)?;
-                return Err("private dispatch upgrade failed".into());
+                return Err("Private WebSocket unavailable. Check the signed connection and host before resuming.".into());
             }
-            Err(_) => {}
         }
         config.observe(Phase::Disconnected);
         emit(
@@ -663,7 +662,6 @@ mod tests {
 
     fn fixture() -> Config {
         let mut config = Config {
-            interactive: true,
             session: true,
             subject: Some("alice".into()),
             service: Some("service".into()),

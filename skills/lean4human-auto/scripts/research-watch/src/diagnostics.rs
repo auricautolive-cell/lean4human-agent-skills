@@ -85,20 +85,11 @@ impl Monitor {
 }
 
 impl Config {
-    // verus-boundary 5db195ecfefb91e6fc15d0bdfe23ba073d0d4cad52af954ac6b872c2b7710aa2 Capture initial invocation settings after the coordinator has acquired its lock.
+    // verus-boundary 31c17e34f138dc4be3d996c959f78e83dd4a5d7c30be5613223443d08e84be1e Capture initial invocation settings after the coordinator has acquired its lock.
     pub(super) fn start_diagnostics(&mut self) {
-        let mode = if self.interactive {
-            Mode::Interactive
-        } else if self.session {
-            Mode::Public
-        } else if self.once {
-            Mode::Once
-        } else {
-            Mode::Wait
-        };
         self.monitor = Some(Arc::new(Mutex::new(Monitor {
             run: Run {
-                mode,
+                mode: Mode::Interactive,
                 staging: self.staging,
                 tasks: self.tasks.clone(),
                 ready_expected: self.session,
