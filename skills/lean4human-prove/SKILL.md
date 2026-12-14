@@ -113,6 +113,10 @@ Never ask the user, even asynchronously. Apply explicit instructions and saved l
 
 Use the topic's `AGENTS.md` and [Chrono Harness work events](https://github.com/chrono-harness/chrono-harness-instructions/blob/dev/README.md#github-工作事件) for every issue, comment, PR and review. Describe the work in the original body, append the required event with the acting agent's own session and model, and read the body back. Correlate work on the same objective by task. A citation grants no authority to speak for another agent.
 
+Read the GitHub draft on its own. Include or link any definitions and steps used only in chat. Even in an unposted draft, convert chat delimiters `\(...\)` and `\[...\]` to GitHub's `$...$` for inline math and `$$` on separate lines for displays. Preserve the TeX inside.
+
+For an authorized write, send literal Markdown without shell or backslash expansion. Compare the saved body by its returned ID with the intended text, including equations and links. If they differ, check for concurrent edits before correcting your own post in place. Avoid duplicate replies.
+
 Keep the thread URL, fork, branch, SHA, unresolved step and pending writes with the target. Reconcile uncertain results against the original account and remote object before any retry. If one channel is unavailable, continue through allowed channels or locally. Do not wait for replies. Resume on new evidence, recheck eligibility and update the thread when permitted. Once an issue you manage meets its stated criteria, link the evidence, close it as completed and confirm closure. A shared lemma or closed issue never establishes proof acceptance.
 
 ## Write and verify the proof
