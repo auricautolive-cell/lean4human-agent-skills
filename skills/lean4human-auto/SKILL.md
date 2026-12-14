@@ -93,7 +93,9 @@ If a watcher was never expected (single task, round selector or no supported cli
 
 ## Start the research watcher
 
-For continuous work on `https://lean4human.org`, open a foreground `--session` and keep stdin open. The pinned binaries run on macOS arm64 and Linux x86-64. Every source requires the `nyxid` CLI and a verified personal connection. With a verified login but no personal connection, stop and follow [personal connection setup](../lean4human-participate/SKILL.md#verify-the-participants-connection). Single tasks and round selectors use their own documented scope.
+For continuous work on `https://lean4human.org`, open a foreground `--session` and keep stdin open. The pinned binaries run on macOS arm64 and Linux x86-64. Every source requires the `nyxid` CLI and a verified personal connection. Single tasks and round selectors use their own documented scope.
+
+After login, reuse the saved personal connection for this account and site. Without a saved route, run `nyxid service list --output json` and select a unique personal connection matching the exact HTTPS origin. Verify the connection by calling `api/v1/me` through that service. Require its subject to match the current account and its service ID to match the selected route. Use the verified slug, service ID and subject in the command below. A missing, ambiguous or rejected route stops continuous research. Report the specific problem and point to [personal connection setup](../lean4human-participate/SKILL.md#verify-the-participants-connection). Leave existing settings unchanged.
 
 Set `watch_state` to a private, stable subdirectory of the run record for its site and account. Use the release repository that supplied this skill. A watcher older than 0.8.0 cannot run continuous work. Preserve the journal for recovery. If upgrades are disabled, stop and explain the version requirement.
 
