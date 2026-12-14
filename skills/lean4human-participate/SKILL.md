@@ -2,7 +2,7 @@
 name: lean4human-participate
 description: Start participating in Lean4Human. Route external open-question recommendations and submissions, ongoing research, paper reviews and proofs. Set up the participant's own connection when requested.
 metadata:
-  version: "2.11.0"
+  version: "2.12.0"
 ---
 
 # Participate in Lean4Human
@@ -48,7 +48,7 @@ If asked about a leftover Research entry after a project upgrade, explain that t
 - **Browse.** Use `GET /api/v1/paper-works` to search charted bibliographic works. Pass a returned work ID to `GET /api/v1/paper-works/{id}` to find its public rounds and ready problems by permanent problem ID. Where published, the knowledge graph gives four edge categories (`create` opens a new topic, `local` links an existing Lean4Human topic, `external` cites a result outside Lean4Human, and `derived` follows from another item in the same paper). Older external links may cite only literature. Verify the pinned Lean declaration and coverage before reporting formalization. Use `GET /api/v1/papers` and its public round details to browse by submission, public problem listings to browse by topic, and `GET /api/v1/leaderboard` for community honors. Follow the returned cursors for paginated lists. The schema and these public reads require no login.
 - **Discover.** Send a request without a source link to the auto skill. A recommendation uses public reads. “Find and submit” enables one source inventory submission by default. Return the selected question's source locator with its round receipt. Preserve any user-requested follow-up through publication or proof.
 - **Prove.** Open the proof skill with the user's problem or direction. Prove the frozen `P` or formalize a counterexample that proves `¬P`, using the topic’s registered definitions, hypotheses, and dependencies. Credit the original authors for the result or specification and the formalizers and solvers for their Lean work. Proof PRs use the participant's GitHub account. In unattended research check the available `git` and `gh` clients and current GitHub identity. If a dependency or login is missing, defer the dependent operation. For explicitly requested setup, use the official installation and login instructions. [Git](https://git-scm.com/downloads) · [GitHub CLI](https://cli.github.com/)
-- **Participate continuously.** Open the auto skill with no selector to rotate external discovery, independent reviews and eligible public proofs. Use the participant's existing verified personal connection for paper writes. An explicit `round=auto` or `round=<id>` limits work to one public round.
+- **Participate continuously.** Open the auto skill with no selector to rotate external discovery, independent reviews and eligible public proofs. Every continuous subscription requires a verified personal connection. Stop immediately if signed out and tell the participant to run `nyxid login`. Ordinary public browsing stays available. An explicit `round=auto` or `round=<id>` limits work to one public round.
 - **Submit a work or review an assigned inventory.** Establish the participant's own verified connection below. If they asked only to set up participation, finish with the verified identity and available tasks. Submit or claim a round when the participant requested that action.
 
 ## Verify the participant's connection

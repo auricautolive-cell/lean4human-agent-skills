@@ -21,12 +21,12 @@ use std::thread;
 use std::time::{Duration, Instant};
 use tungstenite::{protocol::WebSocketConfig, stream::MaybeTlsStream, Message, WebSocket};
 
-const ORIGIN: &str = "https://lean4human.org";
 const HOST: &str = "lean4human.org";
 const STAGING: &str = "just-for-staging.lean4human.org";
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(20);
 const IDLE_TIMEOUT: Duration = Duration::from_secs(60);
-const INTERVAL: Duration = Duration::from_secs(600);
+const LOGIN_HELP: &str = "Could not verify NyxID. If signed out, run `nyxid login`. Otherwise check your CLI and network.";
+const SESSION_HELP: &str = "Subscriptions require --session and a verified personal connection. Run `nyxid login` if signed out.";
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
@@ -39,22 +39,6 @@ enum Task {
     Proof,
 }
 
-impl Task {
-    // verus-boundary f107f062114be62d0f3a986b85b264baa4c8011a7cf7566c4b2bd8122d3512f1 Dispatch a task read to its HTTP or clock adapter.
-    fn fetch(
-        self,
-        config: &Config,
-        execute: &mut impl FnMut(&mut Command) -> io::Result<Output>,
-    ) -> Result<Vec<Candidate>> {
-        match self {
-            Self::Review => review(config, execute),
-            Self::Revision => revisions(execute),
-            Self::Discovery => discovery(None),
-            Self::Proof => proofs(execute),
-        }
-    }
-}
-
 #[derive(Clone, Debug, Default)]
 struct Config {
     diagnose: bool,
@@ -64,11 +48,8 @@ struct Config {
     slug: Option<String>,
     service: Option<String>,
     subject: Option<String>,
-    once: bool,
-    http: bool,
     ack: Option<String>,
     session: bool,
-    interactive: bool,
     family: Option<String>,
     staging: bool,
     skills_version: Option<String>,
@@ -76,7 +57,7 @@ struct Config {
 }
 
 impl Config {
-    // verus-boundary e4555de440079b0247b6a1b4d58a784a66ea98783b7b6f3ad0f06b4e7c3fa412 Decode CLI arguments and report incompatible session and account options.
+    // verus-boundary bf6c9e3edc9012b8ba7068bbf46dc7ce5b12e83a265bde02752f60bd26f01a23 Decode CLI arguments and report incompatible session and account options.
     fn parse(args: impl IntoIterator<Item = String>) -> Result<Self> {
         let mut config = Self::default();
         let args: Vec<_> = args.into_iter().collect();
@@ -93,6 +74,7 @@ impl Config {
             config.diagnose = true;
             return Ok(config);
         }
+        let mut require_session = false;
         let mut args = args.into_iter();
         while let Some(flag) = args.next() {
             let mut value = || {
@@ -120,10 +102,9 @@ impl Config {
                 }
                 "--nyxid-service" => config.service = Some(value()?),
                 "--nyxid-subject" => config.subject = Some(value()?),
-                "--once" => config.once = true,
-                "--http" => config.http = true,
+                "--once" | "--http" => return Err(SESSION_HELP.into()),
                 "--session" => config.session = true,
-                "--interactive" => config.interactive = true,
+                "--interactive" => require_session = true,
                 "--staging" => config.staging = true,
                 "--skills-version" => config.skills_version = Some(value()?),
                 "--release-repo" => config.release_repo = Some(value()?),
@@ -144,62 +125,35 @@ impl Config {
         if !config.state.is_absolute() {
             return Err("--state-dir requires an absolute path".into());
         }
-        if config.session && (config.once || config.http || config.ack.is_some()) {
-            return Err(
-                "--session requires a persistent WebSocket and in-session acknowledgments".into(),
-            );
-        }
-        if !config.session && (config.family.is_some() || config.staging) {
-            return Err("--family and --staging require --session".into());
-        }
-        if (config.skills_version.is_some() || config.release_repo.is_some())
-            && (!config.session || config.staging)
-        {
-            return Err("release options require a production --session".into());
-        }
         let personal =
             config.service.is_some() || config.subject.is_some() || config.slug.is_some();
-        config.interactive = policy::private_dispatch(config.interactive, config.session, personal);
-        if config.interactive
-            && (!config.session
-                || !config.service.as_deref().is_some_and(valid_id)
-                || !config
-                    .subject
-                    .as_deref()
-                    .is_some_and(|s| !s.trim().is_empty()))
-        {
-            return Err(
-                "private dispatch requires --session, --nyxid-service and --nyxid-subject".into(),
-            );
+        let release = config.skills_version.is_some() || config.release_repo.is_some();
+        if config.ack.is_some() {
+            if require_session
+                || config.session
+                || !config.tasks.is_empty()
+                || personal
+                || release
+                || config.family.is_some()
+                || config.staging
+            {
+                return Err("--ack is used with --state-dir alone".into());
+            }
+            return Ok(config);
+        }
+        if !config.session {
+            return Err(SESSION_HELP.into());
         }
         if config.staging {
-            if !config.interactive && (config.tasks != BTreeSet::from([Task::Proof]) || personal) {
-                return Err("--staging accepts public proof sessions only".into());
+            if release {
+                return Err("release options require a production --session".into());
             }
             config.state.push("staging");
         }
-        if config.ack.is_some() {
-            if !policy::ack_only(!config.tasks.is_empty(), config.once, config.http, personal) {
-                return Err("--ack is used with --state-dir alone".into());
-            }
-        } else {
-            if config.tasks.is_empty() {
-                config
-                    .tasks
-                    .extend([Task::Review, Task::Revision, Task::Discovery, Task::Proof]);
-            }
-            if personal
-                && config.tasks.contains(&Task::Review)
-                && !config.service.as_deref().is_some_and(valid_id)
-            {
-                return Err("review requires a valid --nyxid-service ID".into());
-            }
-            if personal
-                && config.tasks.contains(&Task::Review)
-                && !config.subject.as_deref().is_some_and(|id| !id.is_empty())
-            {
-                return Err("review requires --nyxid-subject".into());
-            }
+        if config.tasks.is_empty() {
+            config
+                .tasks
+                .extend([Task::Review, Task::Revision, Task::Discovery, Task::Proof]);
         }
         Ok(config)
     }
@@ -214,26 +168,8 @@ struct PaperPage {
 
 #[derive(Debug, PartialEq, Deserialize)]
 struct Paper {
-    id: String,
-    status: String,
     #[serde(default)]
     assignment: Option<Value>,
-    #[serde(default)]
-    review: Option<Value>,
-    #[serde(default)]
-    submission: Option<Value>,
-}
-
-#[derive(Deserialize)]
-struct ProofPage {
-    problems: Vec<Problem>,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct Problem {
-    problem_id: String,
-    status: String,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Deserialize, Serialize)]
@@ -261,62 +197,37 @@ struct History {
     claim: Option<claim::Claim>,
 }
 
-// verus-boundary 43a8d92bfec35958b6a5461eb5c2f428d3fe0b7ebc136b79fd88ad5763218a70 Translate public and personal API records into review events under the review policy.
-fn paper_candidates(public: &[Paper], activity: Vec<Paper>) -> Vec<Candidate> {
-    // The site issues at most one independent assignment to this account.
-    // The client handling it owns the original claim receipt and report.
-    if activity.iter().any(|paper| paper.assignment.is_some()) {
-        return Vec::new();
-    }
-    let visited: BTreeSet<_> = activity
-        .into_iter()
-        .filter(|paper| paper.submission.is_some() || paper.review.is_some())
-        .map(|paper| paper.id)
-        .collect();
-    public
-        .iter()
-        .filter(|p| {
-            policy::review_candidate(
-                valid_id(&p.id),
-                p.status == "pending",
-                p.status == "adjudicating",
-                visited.contains(&p.id),
-            )
-        })
-        .map(|p| Candidate {
-            task: Task::Review,
-            event_id: format!("review:{}:{}", p.id, p.status),
-            id: p.id.clone(),
-        })
-        .collect()
-}
-
 // verus-boundary d3326159f41971ce975f144896e6dd00def83c06e0fec7c9c738855711a5c536 Decode protocol identifiers into byte and length checks for the policy.
 fn valid_id(id: &str) -> bool {
     policy::valid_id(id.len(), id.bytes().take(160).all(policy::id_byte))
 }
 
-// verus-boundary f00b1f85c61d6efd295df33a7ce026d8c61a559a95a35b02761e359f4bb450fe Build the public HTTPS request and invoke curl.
-fn public_json(
-    path: &str,
+// verus-boundary a48df4538438f8253d3cd15e3b2b46e196abf37ff974d7e6bee0fdb762163c00 Read the CLI identity without printing profile fields or subprocess output.
+fn require_login(
+    config: &Config,
     execute: &mut impl FnMut(&mut Command) -> io::Result<Output>,
-) -> Result<Value> {
-    let url = format!("{ORIGIN}{path}");
-    read_json(
-        Command::new("curl").args([
-            "--disable",
-            "--fail",
-            "--silent",
-            "--show-error",
-            "--max-time",
-            "20",
-            "--proto",
-            "=https",
-            &url,
-        ]),
-        "public Lean4Human read",
-        execute,
-    )
+) -> Result<()> {
+    let mut command = Command::new("nyxid");
+    command
+        .env("NYXID_NO_UPDATE_CHECK", "1")
+        .args(["whoami", "--output", "json"]);
+    let identity = read_json(&mut command, "NyxID identity", execute).map_err(|_| LOGIN_HELP)?;
+    let user = identity["id"]
+        .as_str()
+        .filter(|s| !s.trim().is_empty())
+        .ok_or(LOGIN_HELP)?;
+    if !config.service.as_deref().is_some_and(valid_id)
+        || !config
+            .subject
+            .as_deref()
+            .is_some_and(|s| !s.trim().is_empty())
+    {
+        return Err("Verify your personal Lean4Human connection with `nyxid service list` and supply --nyxid-service and --nyxid-subject.".into());
+    }
+    if !policy::authorized_session(config.session, Some(user) == config.subject.as_deref()) {
+        return Err("NyxID account mismatch. Use the personal connection and state directory for this account.".into());
+    }
+    Ok(())
 }
 
 // verus-boundary 33e3491ef41ebbad6bb973d734ad8c040d183b18ccfacf9cb265a9a7d52c3c58 Read an account endpoint through the configured NyxID proxy.
@@ -407,144 +318,8 @@ fn personal_activity(
     })
 }
 
-// verus-boundary 8e3cb3b7b27a5c1fc01193a1cf4835d1b6a9bfb996a96cefa197319b7660d86a Read account activity only for a configured service.
-fn review_activity(
-    config: &Config,
-    execute: &mut impl FnMut(&mut Command) -> io::Result<Output>,
-) -> Result<Vec<Paper>> {
-    if config.service.is_none() {
-        return Ok(Vec::new());
-    }
-    personal_activity(config, execute)
-}
-
-// verus-boundary b34908ee9f320760b52259acbb240d6586864edc5a9b1ee4165e371e6e024dac Read review queues and account activity before converting paper records.
-fn review(
-    config: &Config,
-    execute: &mut impl FnMut(&mut Command) -> io::Result<Output>,
-) -> Result<Vec<Candidate>> {
-    let activity = review_activity(config, execute)?;
-    let mut available = Vec::new();
-    for status in ["adjudicating", "pending"] {
-        available.extend(papers(|before| {
-            let mut path = format!("/api/v1/papers?status={status}");
-            if let Some(before) = before {
-                path.push_str(&format!("&before={before}"));
-            }
-            public_json(&path, execute)
-        })?);
-    }
-    Ok(paper_candidates(&available, activity))
-}
-
-// verus-boundary 60c96efad06f75b95afc3cc2398dad54b32a53a0d37fa42345bb9589bb7640ec Map eligible paper rows to revision events.
-fn revision_candidates(rows: &[Paper]) -> Vec<Candidate> {
-    rows.iter()
-        .filter(|p| policy::revision_candidate(p.status == "changes-requested", valid_id(&p.id)))
-        .map(|p| Candidate {
-            task: Task::Revision,
-            id: p.id.clone(),
-            event_id: format!("revision:{}", p.id),
-        })
-        .collect()
-}
-
-// verus-boundary e2b0f36f46eee5c04a9620eabcfeec220a3a1eef514a86c536a7b9a7317f7ae4 Read version chains and apply revision eligibility to the latest paper.
-fn revisions(
-    execute: &mut impl FnMut(&mut Command) -> io::Result<Output>,
-) -> Result<Vec<Candidate>> {
-    let rows = papers(|before| {
-        let mut url = String::from("/api/v1/papers?status=changes-requested");
-        if let Some(cursor) = before {
-            url.push_str(&format!("&before={cursor}"));
-        }
-        public_json(&url, execute)
-    })?;
-    let mut checked = BTreeSet::new();
-    let mut events = Vec::new();
-    for event in revision_candidates(&rows) {
-        if checked.contains(&event.id) {
-            continue;
-        }
-        let versions = papers(|before| {
-            let mut url = format!("/api/v1/papers/{}/versions", event.id);
-            if let Some(cursor) = before {
-                url.push_str(&format!("?before={cursor}"));
-            }
-            public_json(&url, execute)
-        })?;
-        if !versions.iter().any(|p| p.id == event.id) {
-            return Err("missing revision parent in public versions".into());
-        }
-        checked.extend(versions.iter().map(|v| v.id.clone()));
-        if policy::revision_open(
-            versions.first().is_some_and(|v| v.id == event.id),
-            versions
-                .iter()
-                .all(|v| matches!(v.status.as_str(), "changes-requested" | "superseded")),
-        ) {
-            events.push(event);
-        }
-    }
-    Ok(events)
-}
-
-// verus-boundary 4d5b14eb83c57c5395408e0c1f9ae93edab2de2d75fd9d15ce1ca0776a7c2bff Use the snapshot day or the system clock to encode a daily event.
-fn discovery(day: Option<u64>) -> Result<Vec<Candidate>> {
-    let day = match day {
-        Some(day) => day,
-        None => {
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)?
-                .as_secs()
-                / 86_400
-        }
-    };
-    Ok(vec![Candidate {
-        task: Task::Discovery,
-        id: day.to_string(),
-        event_id: format!("discovery:{day}"),
-    }])
-}
-
-// verus-boundary f9912fbfe8165315f411376bf1dc50f0363e14f48e082c4c3aacc4133fba45ab Read the public problem queue and decode its page.
-fn proofs(execute: &mut impl FnMut(&mut Command) -> io::Result<Output>) -> Result<Vec<Candidate>> {
-    let latest: ProofPage = serde_json::from_value(public_json(
-        "/api/v1/problems?status=unproved&limit=50",
-        execute,
-    )?)?;
-    Ok(proof_candidates(&latest.problems))
-}
-
-// verus-boundary 55a39f4ae26d7e26365cb2bcf8f8155bbaf06f56a73147919d13db4db7ae1f60 Translate problem API records into proof events using the eligibility policy.
-fn proof_candidates(problems: &[Problem]) -> Vec<Candidate> {
-    problems
-        .iter()
-        .filter(|p| {
-            policy::proof_candidate(
-                p.status == "unproved",
-                p.problem_id.starts_with("L4H-"),
-                valid_id(&p.problem_id),
-            )
-        })
-        .map(|p| Candidate {
-            task: Task::Proof,
-            event_id: format!("proof:{}", p.problem_id),
-            id: p.problem_id.clone(),
-        })
-        .collect()
-}
-
-// verus-boundary 495488fe7e01bd28e971da53aa4241154073d30870404c9864a70986eebe92ca Open the public WebSocket without credentials.
-fn connect(host: &'static str) -> Result<WebSocket<MaybeTlsStream<TcpStream>>> {
-    open_socket(host, None)
-}
-
-// verus-boundary 74ef2c078cd9512be0c87de66e09bda42c41bfc9377682f89e93295189a27354 Connect a timed TLS socket and perform the selected WebSocket handshake.
-fn open_socket(
-    host: &'static str,
-    ticket: Option<&str>,
-) -> Result<WebSocket<MaybeTlsStream<TcpStream>>> {
+// verus-boundary bba5cfd5202ddaa0d7f04fb695b12721edb781f1afce833cc14904d431bc4d8e Connect a timed TLS socket and perform the selected WebSocket handshake.
+fn open_socket(host: &'static str, ticket: &str) -> Result<WebSocket<MaybeTlsStream<TcpStream>>> {
     use tungstenite::client::IntoClientRequest;
     let deadline = Instant::now() + CONNECT_TIMEOUT;
     let stream = (host, 443)
@@ -556,138 +331,19 @@ fn open_socket(
         .ok_or("could not connect to the research feed")?;
     stream.set_write_timeout(Some(CONNECT_TIMEOUT))?;
     stream.set_read_timeout(Some(CONNECT_TIMEOUT))?;
-    let limit = if ticket.is_some() {
-        1024
-    } else {
-        8 * 1024 * 1024
-    };
     let options = WebSocketConfig::default()
-        .max_message_size(Some(limit))
-        .max_frame_size(Some(limit));
-    // The public path never receives credentials. Neither path follows redirects.
-    let endpoint = if ticket.is_some() { "dispatch" } else { "live" };
-    let mut request = format!("wss://{host}/api/v1/research/{endpoint}").into_client_request()?;
-    if let Some(ticket) = ticket {
-        let mut header = tungstenite::http::HeaderValue::from_str(&format!("Bearer {ticket}"))?;
-        header.set_sensitive(true);
-        request.headers_mut().insert("authorization", header);
-    }
+        .max_message_size(Some(1024))
+        .max_frame_size(Some(1024));
+    let mut request = format!("wss://{host}/api/v1/research/dispatch").into_client_request()?;
+    let mut header = tungstenite::http::HeaderValue::from_str(&format!("Bearer {ticket}"))?;
+    header.set_sensitive(true);
+    request.headers_mut().insert("authorization", header);
     let (socket, _) = tungstenite::client_tls_with_config(request, stream, Some(options), None)?;
     let MaybeTlsStream::Rustls(stream) = socket.get_ref() else {
         return Err("research feed requires TLS".into());
     };
     stream.get_ref().set_read_timeout(Some(IDLE_TIMEOUT))?;
     Ok(socket)
-}
-
-#[derive(Deserialize)]
-#[serde(tag = "type", rename_all = "snake_case")]
-enum Snapshot {
-    Research {
-        papers: Vec<Paper>,
-        #[serde(flatten)]
-        public: PublicTasks,
-        #[serde(rename = "presenceVersion", default)]
-        presence: Option<u32>,
-    },
-}
-
-#[derive(Deserialize)]
-struct PublicTasks {
-    problems: Vec<Problem>,
-    revisions: Option<Vec<Paper>>,
-    #[serde(rename = "discoveryDay")]
-    discovery_day: Option<u64>,
-}
-
-impl PublicTasks {
-    // verus-boundary 21e61b8376532b92a5e2f3392d76e7e1a972914a1e7c191052c69b8706ca8ee7 Route snapshot fields to event decoders or missing-data HTTP reads.
-    fn candidates(
-        &self,
-        config: &Config,
-        task: Task,
-        rows: &[Paper],
-        check_review: bool,
-        changed: bool,
-        execute: &mut impl FnMut(&mut Command) -> io::Result<Output>,
-    ) -> Result<Vec<Candidate>> {
-        match task {
-            Task::Review if check_review => {
-                Ok(paper_candidates(rows, review_activity(config, execute)?))
-            }
-            Task::Revision if self.revisions.is_none() && check_review => revisions(execute),
-            Task::Revision if changed => Ok(revision_candidates(
-                self.revisions.as_deref().unwrap_or_default(),
-            )),
-            Task::Discovery if changed || (check_review && self.discovery_day.is_none()) => {
-                discovery(self.discovery_day)
-            }
-            Task::Proof if changed => Ok(proof_candidates(&self.problems)),
-            _ => Ok(Vec::new()),
-        }
-    }
-}
-
-// verus-boundary d21a23681be9948528a99e0e948fbbd459d937080cc25e2f848093a6769a32ab Drive WebSocket reads, heartbeat handling and HTTP recovery.
-fn wait_for_event<S: Read + Write>(
-    config: &Config,
-    history: &History,
-    open: impl FnOnce() -> Result<WebSocket<S>>,
-    execute: &mut impl FnMut(&mut Command) -> io::Result<Output>,
-    mut now: impl FnMut() -> Instant,
-) -> Result<Option<Candidate>> {
-    if !config.http {
-        if let Ok(mut socket) = open() {
-            let mut snapshot: Option<(Vec<Paper>, PublicTasks)> = None;
-            let mut last_review = now();
-            loop {
-                let (changed, fresh) = match socket.read() {
-                    Ok(Message::Text(text)) => {
-                        let Ok(Snapshot::Research {
-                            papers: rows,
-                            public,
-                            ..
-                        }) = serde_json::from_str(&text)
-                        else {
-                            break;
-                        };
-                        let changed = snapshot.as_ref().map(|s| &s.0) != Some(&rows);
-                        snapshot = Some((rows, public));
-                        (changed, true)
-                    }
-                    Ok(Message::Ping(_)) => {
-                        // Tungstenite queues the corresponding pong on read.
-                        if socket.flush().is_err() {
-                            break;
-                        }
-                        (false, false)
-                    }
-                    Ok(Message::Pong(_)) => (false, false),
-                    _ => break,
-                };
-                let time = now();
-                let Some((rows, public)) = &snapshot else {
-                    if time.duration_since(last_review) >= IDLE_TIMEOUT {
-                        break;
-                    }
-                    continue;
-                };
-                let check_review =
-                    policy::recheck_review(changed, time.duration_since(last_review) >= INTERVAL);
-                if check_review {
-                    last_review = time;
-                }
-                let outcome = find_event(config, history, |config, task| {
-                    public.candidates(config, task, rows, check_review, fresh, execute)
-                });
-                if config.once || matches!(outcome, Ok(Some(_))) {
-                    return outcome;
-                }
-            }
-        }
-        eprintln!("Research WebSocket unavailable, using HTTP for this check.");
-    }
-    find_event(config, history, |config, task| task.fetch(config, execute))
 }
 
 // verus-boundary 8b15fa7f3460ee064e8dcc078ccd2f0fcec0eb8963780e08c926ee8480d29b5e Open state files with private creation permissions.
@@ -710,48 +366,6 @@ fn save(dir: &Path, history: &History) -> Result<()> {
     file.sync_all()?;
     fs::rename(path, dir.join("events.json"))?;
     Ok(())
-}
-
-// verus-boundary 09bc69fa6272974a84ab7cd25a55c095ba40eabba938aa1cbcc50bada31299ff Fetch task queues and use system entropy for proof ordering before dispatch.
-fn find_event(
-    config: &Config,
-    history: &History,
-    mut fetch: impl FnMut(&Config, Task) -> Result<Vec<Candidate>>,
-) -> Result<Option<Candidate>> {
-    let mut failure = None;
-    let mut tasks: Vec<_> = config.tasks.iter().copied().collect();
-    if let Some(last) = history.last {
-        let offset = tasks.partition_point(|t| *t <= last);
-        tasks.rotate_left(offset);
-    }
-    for task in tasks {
-        match fetch(config, task) {
-            Ok(mut items) => {
-                if task == Task::Proof && items.len() > 1 {
-                    let offset =
-                        getrandom::u64().map_err(|e| e.to_string())? as usize % items.len();
-                    items.rotate_left(offset);
-                }
-                if let Some(event) = items.into_iter().find(|event| {
-                    policy::should_dispatch(
-                        config.tasks.contains(&event.task),
-                        history.seen.contains(&event.event_id),
-                    )
-                }) {
-                    return Ok(Some(event));
-                }
-            }
-            Err(error) => {
-                let reason = format!("{task:?} read failed: {error}");
-                eprintln!("{reason}");
-                failure = Some(reason);
-            }
-        }
-    }
-    match failure {
-        Some(error) => Err(error.into()),
-        None => Ok(None),
-    }
 }
 
 // verus-boundary c002ae4aefcf0d5cd225407b70bb94ee1395204357fc1c71aae04d3fda4c3335 Write and flush a JSON event.
@@ -790,33 +404,16 @@ fn acknowledge(dir: &Path, history: &mut History, event_id: &str) -> Result<()> 
     save(dir, history)
 }
 
-// verus-boundary 3adb4a9f8faa30d0bf0b170ef51218f775745d1e5dbb2454c35accb383550e07 Restore or defer pending events when the state directory reopens with different subscriptions.
-fn select_pending(config: &Config, history: &mut History) -> Result<()> {
-    let paused = history
-        .pending
-        .as_ref()
-        .is_some_and(|event| !config.tasks.contains(&event.task));
-    if paused {
-        history.deferred.extend(history.pending.take());
-    } else if history.pending.is_some() {
-        return Ok(());
-    }
-    if let Some(index) = history
-        .deferred
-        .iter()
-        .position(|e| config.tasks.contains(&e.task))
-    {
-        history.pending = Some(history.deferred.remove(index));
-    } else if !paused {
-        return Ok(());
-    }
-    save(&config.state, history)
-}
-
-// verus-boundary 41d0a062dd1ab066daea82ff2bccba417b70efdd98202a7554eb965155e6d8e5 Lock the state directory and coordinate repeat reads with durable event delivery.
-fn run(config: &Config) -> Result<()> {
+// verus-boundary f187d0733372bdc798a0efc7985266b92467f36800d35a9af6684203c5e55762 Lock the state directory and coordinate repeat reads with durable event delivery.
+fn run(
+    config: &Config,
+    execute: &mut impl FnMut(&mut Command) -> io::Result<Output>,
+) -> Result<()> {
     if config.diagnose {
         return emit(&diagnostics::report(&config.state), io::stdout().lock());
+    }
+    if config.ack.is_none() {
+        require_login(config, execute)?;
     }
     fs::DirBuilder::new()
         .recursive(true)
@@ -833,15 +430,13 @@ fn run(config: &Config) -> Result<()> {
     let result = run_locked(&current);
     current.observe(if result.is_err() {
         Phase::Failed
-    } else if current.session {
-        Phase::Stopped
     } else {
-        Phase::Finished
+        Phase::Stopped
     });
     result
 }
 
-// verus-boundary 1bd76ec492c881b47a1fdf24638ddd695decee5df63725243a035e50cb36c96f Restore the coordinator journal and run the selected foreground mode under the existing lock.
+// verus-boundary 25ffc77461b2a831312f48057da04d3b580fc2afa07af2baefbc771aaf92a0c9 Restore the coordinator journal and run the selected foreground mode under the existing lock.
 fn run_locked(config: &Config) -> Result<()> {
     let file = config.state.join("events.json");
     let mut history = match File::open(file) {
@@ -849,47 +444,16 @@ fn run_locked(config: &Config) -> Result<()> {
         Err(error) if error.kind() == io::ErrorKind::NotFound => History::default(),
         Err(error) => return Err(error.into()),
     };
-    if config.interactive {
-        return dispatch::run(config, history);
-    }
-    if history.dispatch.is_some() {
-        return Err("this state directory belongs to an interactive account".into());
-    }
     if let Some(event_id) = &config.ack {
+        if history.dispatch.is_some() {
+            return Err("this state directory belongs to an interactive account".into());
+        }
         return acknowledge(&config.state, &mut history, event_id);
     }
-    select_pending(config, &mut history)?;
-    if config.session {
-        return session::run(config, history);
-    }
-    if let Some(event) = &history.pending {
-        return emit(event, io::stdout().lock());
-    }
-    config.observe(Phase::Checking);
-    loop {
-        let started = Instant::now();
-        match wait_for_event(
-            config,
-            &history,
-            || connect(HOST),
-            &mut Command::output,
-            Instant::now,
-        ) {
-            Ok(Some(event)) => {
-                history.pending = Some(event.clone());
-                save(&config.state, &history)?;
-                return emit(&event, io::stdout().lock());
-            }
-            Ok(None) if config.once => return Ok(()),
-            Err(error) if config.once => return Err(error),
-            Ok(None) => {}
-            Err(_) => config.observe(Phase::ReadFailed),
-        }
-        thread::sleep(INTERVAL.saturating_sub(started.elapsed()));
-    }
+    dispatch::run(config, history)
 }
 
-// verus-boundary aadb2e6396c820a30438ee966cb9343555a8c89b4acd378254632437f9f14890 Read command arguments and print help, version or watcher results.
+// verus-boundary 0d2106c4beec34fb50f9e46d5d5fc3d9ee012b8e0a42dcf099f1c4f74179d52f Read command arguments and print help, version or watcher results.
 fn main() -> Result<()> {
     let args: Vec<_> = env::args().skip(1).collect();
     if args == ["--version"] {
@@ -898,21 +462,17 @@ fn main() -> Result<()> {
     }
     if args == ["--help"] {
         println!(
-            "lean4human-research-watch [--task review|revision|discovery|proof] [--task ...] \
-  --state-dir ABSOLUTE_PATH [--once] [--http] [--nyxid-slug SLUG --nyxid-service ID --nyxid-subject ID]\n\
-  lean4human-research-watch --state-dir ABSOLUTE_PATH --ack EVENT_ID\n\
-  lean4human-research-watch --diagnose --state-dir ABSOLUTE_PATH (private local JSON, read only)\n\
-  Omit --task to receive all four sources. Public notifications require no credentials.\n\
-  Add --session instead of --once/--http for continuous work. Write 'ack EVENT_ID' after work or 'stop' to stdin.\n\
-  After ready, send 'claim REQUEST_ID' for an authorized review using private STATE_DIR/claim.json.\n\
-  Save events.json claim.response before 'recorded REQUEST_ID'. Resolve uncertain writes before 'reconciled REQUEST_ID'.\n\
-  Hourly release notices: --skills-version MAJOR.MINOR.PATCH [--release-repo OWNER/REPO].\n\
-  Optional --family gpt|claude|gemini|deepseek|other|undisclosed (default undisclosed).\n\
-  --staging is restricted to public --session --task proof and uses separate state."
+            "lean4human-research-watch --session --state-dir ABSOLUTE_PATH --nyxid-service ID --nyxid-subject ID [--nyxid-slug SLUG]
+  Sign in with `nyxid login` and verify your personal Lean4Human connection.
+  [--task review|revision|discovery|proof] repeat to select sources, omit to receive all four.
+  [--family gpt|claude|gemini|deepseek|other|undisclosed] [--skills-version MAJOR.MINOR.PATCH] [--release-repo OWNER/REPO]
+  --staging requires a staging connection and uses separate state. Review claims are disabled there.
+  After ready, accept or skip a received delivery. Only accepted reviews permit a claim. Send stop to exit.
+  Local only: --diagnose --state-dir ABSOLUTE_PATH or --state-dir ABSOLUTE_PATH --ack EVENT_ID"
         );
         return Ok(());
     }
-    run(&Config::parse(args)?)
+    run(&Config::parse(args)?, &mut Command::output)
 }
 
 #[cfg(test)]
