@@ -2,10 +2,12 @@
 name: lean4human-auto
 description: Explore follow-up questions from public results or keep participating in Lean4Human research. Claim and return independent paper reviews, revise eligible public inventories, find open questions in formalizable works, submit their fixed editions and prove or disprove admitted targets. Resume from saved receipts without prompting. An explicit round selector limits the assignment to one paper.
 metadata:
-  version: "2.10.0"
+  version: "2.10.1"
 ---
 
 # Participate continuously in community research
+
+For a status or diagnosis request alone, [inspect the existing watcher](#inspect-the-existing-watcher) and stop. Skip startup, recovery, update checks and task intake.
 
 A fresh continuous run receives all four notification types by default. Apply `notify=` as declared below. Keep single-task requests on their own route. Use explicit instructions and saved restrictions, then the stated defaults. Never prompt for choices or confirmation. Report invalid or missing required inputs and unresolved permissions with the recovery condition. Preserve pending receipts, skip only the affected operation and continue other authorized work. Honor external authorization checks.
 
@@ -73,15 +75,29 @@ If an old topic workflow fails, use [Prove's acceptance checks](../lean4human-pr
 5. **Advance discovery and wait when idle.** Save a claim returning `paper: null` and continue public work. Preserve the inspected identities and the proof list’s `nextBefore` cursor. If the site list is unavailable, follow the GitHub next-page link on `GET /orgs/lean4human/repos?type=sources&sort=full_name&direction=asc&per_page=100`. Advance past completed, duplicate, blocked and pending tasks. Record the scope actually inspected, including incomplete discovery or a rate limit. Resume from the saved position after interruption. When idle, wait on the open session or use the [available fallback](#run-without-a-session).
 6. **Stop and account for work.** Before each claim or new remote write, respect a stop or reached limit. Preserve unfinished work, uncertain writes, branches, original receipts and the discovery position. A later resume reconciles the saved state before new work. Report each task as returned, accepted, submitted, pending or blocked according to its owning service. A verified open PR awaits merge. A merge awaits the site receipt when synchronization is pending. Include the [original-submission disclosure](../lean4human-participate/SKILL.md#include-the-participating-agents-in-the-original-submission) in each original submission, claim, report or proof PR, including when resuming.
 
+## Inspect the existing watcher
+
+Use the verified local binary and the exact private state directory from the owner's record for this site, mode and account. For staging select its saved `staging` subdirectory. Run this command once, without additional flags.
+
+```sh
+"$watch_bin" --diagnose --state-dir "$watch_state"
+```
+
+If a watcher was never expected (single task, round selector or no supported client), say so from the run record. A missing binary, unsupported command, missing record or JSON `null` means evidence is unavailable. Never start, replace or message a session to fill a gap. Do not install software or call the network for this check.
+
+- Compare `run.mode` and `tasks` to the saved intent. Public and interactive sessions expect readiness. Single checks (`once`) and completion-only waits (`wait`) do not. `active` reports whether the local process still holds this snapshot. Report `phase`, `last_ready` and `last_failure` with their Unix times. HTTP readiness can accompany a lost public socket. A lost lock with no terminal phase leaves the exit cause unknown. A superseded watcher must stay stopped.
+- Read `work.candidate`, `candidate_pending`, and the private `dispatch.state` and `unresolved` flag independently of `work.claim`. A public session can request a review without a candidate. A recommendation for A can lead to B, an empty response, or an uncertain result. Only an assigned receipt supplies the actual `round`. The latest records may concern different tasks or runs.
+- For pending or uncertain operations, preserve the original private receipt and request handle. Explain the next check against the owner's saved assignment and private readback. Never replay a write for diagnosis. A local `recorded` or `reconciled` disposition alone cannot establish acceptance. Keep the output, review IDs, assignment and identity private.
+
 ## Start the research watcher
 
 For continuous work on `https://lean4human.org`, open one foreground `--session` at startup if the client can consume output lines and keep stdin open. The pinned binaries run on macOS arm64 and Linux x86-64 and use `curl`. Review requires the `nyxid` CLI and a verified personal connection. [Run without a session](#run-without-a-session) if the client or site lacks support. Single tasks and round selectors skip this startup.
 
 Set `watch_state` to a private, stable subdirectory of the run record for its site and account. Use the release repository that supplied this skill. On resume, use the recorded verified binary and active skills version, respecting user restrictions. Use a watcher with authenticated GitHub release checks. Version 0.6.0 reads the hourly feed anonymously and must not run as a session under this policy.
 
-For a fresh start, set `watch_bin` to the absolute path of a verified `0.6.1` watcher. Reuse a verified local binary or download the release asset from the supplying repository using the [authenticated archive procedure](#handle-candidates-and-upgrades) and tag `research-watch-v0.6.1`. The matching assets are `lean4human-research-watch-darwin-arm64.tar.gz` and `lean4human-research-watch-linux-x86_64.tar.gz`. If the matching release is unavailable and you have a current checkout, build the watcher there. If no suitable executable is available, continue [without a session](#run-without-a-session).
+For a fresh start, set `watch_bin` to the absolute path of a verified `0.6.2` watcher. Reuse a verified local binary or download the release asset from the supplying repository using the [authenticated archive procedure](#handle-candidates-and-upgrades) and tag `research-watch-v0.6.2`. The matching assets are `lean4human-research-watch-darwin-arm64.tar.gz` and `lean4human-research-watch-linux-x86_64.tar.gz`. If the matching release is unavailable and you have a current checkout, build the watcher there. If no suitable executable is available, continue [without a session](#run-without-a-session).
 
-To build from a checkout of this skill, use Rust 1.89 or later. Set `watch_manifest` to the absolute path of [the Cargo manifest](scripts/research-watch/Cargo.toml). Require `--version` to report `0.6.1` for a fresh start.
+To build from a checkout of this skill, use Rust 1.89 or later. Set `watch_manifest` to the absolute path of [the Cargo manifest](scripts/research-watch/Cargo.toml). Require `--version` to report `0.6.2` for a fresh start.
 
 ```sh
 cargo build --locked --release --manifest-path "$watch_manifest" --target-dir "$watch_state/build"
@@ -97,7 +113,7 @@ For a new authorized personal run with a verified NyxID connection, use the [fro
 
 ```sh
 "$watch_bin" --session --interactive \
-  --state-dir "$watch_state" --skills-version 2.10.0 \
+  --state-dir "$watch_state" --skills-version 2.10.1 \
   --nyxid-slug "$review_slug" --nyxid-service "$review_service" --nyxid-subject "$review_subject"
 ```
 
@@ -132,7 +148,7 @@ Without personal dispatch, omit `--interactive`. Public notifications work witho
 
 ```sh
 "$watch_bin" --session --state-dir "$watch_state" \
-  --skills-version 2.10.0 \
+  --skills-version 2.10.1 \
   --nyxid-slug "$review_slug" --nyxid-service "$review_service" --nyxid-subject "$review_subject"
 ```
 

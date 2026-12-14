@@ -56,6 +56,93 @@ fn acknowledged_events_are_idempotent_and_claims_block_new_acknowledgments() {
 }
 
 #[test]
+fn diagnostics_are_strictly_read_only_even_during_an_active_session() {
+    let mut config = claim_fixture("diagnostics");
+    let dir = config.state.clone();
+    let parse = |args: &[&str]| {
+        Config::parse(
+            ["--diagnose", "--state-dir", dir.to_str().unwrap()]
+                .into_iter()
+                .chain(args.iter().copied())
+                .map(str::to_owned),
+        )
+    };
+    assert!(parse(&[]).unwrap().diagnose);
+    for flag in ["--session", "--once", "--staging", "--http"] {
+        assert!(parse(&[flag]).is_err());
+    }
+    assert!(parse(&["--ack", "secret"]).is_err());
+    let read = || diagnostics::report(&dir);
+    assert_eq!(read()["run"], Value::Null);
+    assert_eq!(read()["work"], Value::Null);
+    assert_eq!(fs::read_dir(&dir).unwrap().count(), 0);
+    let lock = private_file(&dir.join("coordinator.lock")).unwrap();
+    lock.try_lock().unwrap();
+    config.start_diagnostics();
+    config.observe(Phase::WebsocketReady);
+    let ready = read();
+    assert_eq!(ready["run"]["mode"], "public");
+    assert_eq!(ready["run"]["ready_expected"], true);
+    assert_eq!(ready["run"]["active"], true);
+    assert_eq!(ready["run"]["last_ready"]["phase"], "websocket_ready");
+    assert!(ready["run"]["last_ready"]["at"].is_u64());
+    config.observe(Phase::Disconnected);
+    assert_eq!(read()["run"]["last_failure"]["phase"], "disconnected");
+    assert_eq!(read()["run"]["phase"], "disconnected");
+    assert_eq!(read()["run"]["last_ready"], ready["run"]["last_ready"]);
+    drop(config);
+    assert_eq!(read()["run"]["active"], false);
+    assert_eq!(read()["run"]["phase"], "disconnected");
+    fs::write(dir.join("run.json"), b"malformed: private").unwrap();
+    fs::write(dir.join("events.json"), b"private").unwrap();
+    assert_eq!(read(), json!({"run":null,"work":null}));
+    assert_eq!(fs::read(dir.join("events.json")).unwrap(), b"private");
+    drop(lock);
+    for file in ["run.json", "events.json", "coordinator.lock"] {
+        fs::remove_file(dir.join(file)).unwrap();
+    }
+    fs::remove_dir(&dir).unwrap();
+    assert!(run(&parse(&[]).unwrap()).is_ok());
+    assert!(!dir.exists());
+}
+
+#[test]
+fn local_single_check_finishes_without_readiness_or_diagnostic_side_effects() {
+    let mut config = claim_fixture("single-check");
+    config.session = false;
+    config.once = true;
+    config.http = true;
+    config.tasks = BTreeSet::from([Task::Discovery]);
+    run(&config).unwrap();
+    let dir = &config.state;
+    let report = diagnostics::report(dir);
+    assert_eq!(report["run"]["mode"], "once");
+    assert_eq!(report["run"]["phase"], "finished");
+    assert_eq!(report["run"]["active"], false);
+    assert_eq!(report["run"]["ready_expected"], false);
+    assert!(report["run"]["last_ready"].is_null());
+    assert_eq!(report["work"]["candidate"]["task"], "discovery");
+    assert_eq!(report["work"]["candidate_pending"], true);
+    let previous = fs::read(dir.join("run.json")).unwrap();
+    config.ack = Some(
+        read_history(dir)["pending"]["event_id"]
+            .as_str()
+            .unwrap()
+            .to_owned(),
+    );
+    run(&config).unwrap();
+    assert_eq!(fs::read(dir.join("run.json")).unwrap(), previous);
+    assert_eq!(diagnostics::report(dir)["work"]["candidate_pending"], false);
+    fs::remove_file(dir.join("run.json")).unwrap();
+    std::os::unix::fs::symlink("events.json", dir.join("run.json")).unwrap();
+    assert!(diagnostics::report(dir)["run"].is_null());
+    for file in ["run.json", "events.json", "coordinator.lock"] {
+        fs::remove_file(dir.join(file)).unwrap();
+    }
+    fs::remove_dir(dir).unwrap();
+}
+
+#[test]
 fn private_dispatch_requires_a_session_and_pinned_identity() {
     let parse = |args: &[&str]| {
         Config::parse(
@@ -805,6 +892,19 @@ fn assignment_and_lost_response_survive_restart_without_replaying_the_post() {
         assert_eq!(status, expected);
         let saved = read_history(&config.state);
         assert_eq!(saved["claim"]["response"], reply.unwrap_or(Value::Null));
+        let report = diagnostics::report(&config.state);
+        let work = &report["work"];
+        assert_eq!(work["candidate"]["id"], "paper-1");
+        assert_eq!(work["claim"]["outcome"], expected);
+        assert_eq!(work["claim"]["resolution"], "pending");
+        if expected == "assigned" {
+            assert_eq!(work["claim"]["round"], "another-paper");
+        } else {
+            assert!(work["claim"]["round"].is_null());
+        }
+        for secret in ["subject-1", "service-1", "a-2", "private", "token"] {
+            assert!(!report.to_string().contains(secret));
+        }
         let mut restored: History = serde_json::from_value(saved).unwrap();
         let mut no_call =
             |_: &mut Command| -> io::Result<Output> { panic!("unexpected external call") };
@@ -818,6 +918,12 @@ fn assignment_and_lost_response_survive_restart_without_replaying_the_post() {
         assert!(claim::finish(&config, &mut restored, "token", !uncertain).is_err());
         claim::finish(&config, &mut restored, "token", uncertain).unwrap();
         acknowledge(&config.state, &mut restored, &candidate().event_id).unwrap();
+        let archived = diagnostics::report(&config.state);
+        assert_eq!(archived["work"]["claim"]["outcome"], expected);
+        assert_eq!(
+            archived["work"]["claim"]["resolution"],
+            if uncertain { "reconciled" } else { "recorded" }
+        );
         assert_eq!(
             claim::request(&config, &mut restored, true, "token", &mut no_call).unwrap(),
             "blocked"
@@ -881,6 +987,9 @@ fn empty_claim_then_busy_revision_keeps_the_original_session_receiving_candidate
             read_history(&dir)["claim"]["response"],
             json!({"paper":null})
         );
+        let report = diagnostics::report(&dir);
+        assert!(report["work"]["candidate"].is_null());
+        assert_eq!(report["work"]["claim"]["outcome"], "empty");
         control.write_all(b"recorded first\n").unwrap();
         // While a revision is running a new paper appears. No second claim until requested.
         server

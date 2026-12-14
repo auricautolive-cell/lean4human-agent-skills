@@ -27,6 +27,19 @@ struct Delivery {
     candidate: Candidate,
 }
 
+// verus-boundary f29cc174d77ecea1a20c686ad723ffb2e03f664ce832eecd72449da31da37e2a Read the local dispatch phase and unresolved marker without exposing request data.
+pub(super) fn report(journal: &Journal) -> Value {
+    let current = journal
+        .current
+        .as_ref()
+        .filter(|d| matches!(d.state.as_str(), "offered" | "received" | "accepted"));
+    json!({
+        "state":current.map(|d|&d.state),
+        "expires_at":current.map(|d|d.expires_at),
+        "unresolved":journal.unresolved.is_some(),
+    })
+}
+
 // verus-boundary 6775b8db863192d8abc58f30c3710acfe472520e9dc2684c2a5455798bffb626 Decode a UUID field using the verified UUIDv4 byte predicate.
 fn uuid(s: &str) -> bool {
     s.len() == 36
@@ -118,8 +131,9 @@ impl<'a> Client<'a> {
         self.history.dispatch.as_mut().unwrap().unresolved = request;
         save(&self.config.state, &self.history)
     }
-    // verus-boundary 070b2767c5e9a866b4ab6c591c9ea35560b358dc5c0e772de427342cc54cb8a6 Reset the connection and serialize its initial subscription with a new session ID.
+    // verus-boundary 47119b62f21eda01a1b717e22d6753f3ddc73fe16c823d76d42915d0b1c071d7 Reset the connection and serialize its initial subscription with a new session ID.
     fn hello(&mut self) -> Result<Value> {
+        self.config.observe(Phase::Subscribing);
         self.ready = false;
         self.queries.clear();
         let id = session::session_id()?;
@@ -238,7 +252,7 @@ impl<'a> Client<'a> {
         Ok(Some(request))
     }
 
-    // verus-boundary d20cc9d58001f870a953a855f75bbfdeba42519923abff89bedb603073a93158 Decode server frames, reconcile persisted deliveries and emit coordinator receipts.
+    // verus-boundary cd3be70789d8f67162fd2db74f840c36fc7fddef2a014177f5e65a8715263cc6 Decode server frames, reconcile persisted deliveries and emit coordinator receipts.
     fn frame(&mut self, msg: Value, out: &mut impl Write) -> Result<Option<Value>> {
         let kind = msg["type"].as_str().ok_or("missing message type")?;
         let id = msg["requestId"].as_str().filter(|s| request_id(s));
@@ -258,6 +272,8 @@ impl<'a> Client<'a> {
                 }
                 self.ready = true;
                 self.tasks = tasks;
+                self.config
+                    .observe_tasks(Phase::WebsocketReady, Some(&self.tasks));
                 json!({"type":"ready","requestId":rid,"version":1,"tasks":self.tasks})
             }
             "error" => {
@@ -270,6 +286,11 @@ impl<'a> Client<'a> {
                     self.queries.remove(id);
                 }
                 if !self.ready || matches!(code, "superseded" | "unsupported_version") {
+                    self.config.observe(if code == "superseded" {
+                        Phase::Superseded
+                    } else {
+                        Phase::SubscriptionFailed
+                    });
                     emit(&value, out)?;
                     return Err("private subscription unavailable".into());
                 }
@@ -355,6 +376,9 @@ impl<'a> Client<'a> {
                     prior.is_some_and(|d| d.state == "accepted"),
                     delivery.as_ref().is_some_and(|d| d.state == "received"),
                 ) {
+                    if let Some(previous) = self.history.pending.take() {
+                        self.history.last_candidate = Some(previous);
+                    }
                     self.history.pending = current.as_ref().map(|d| d.candidate.clone());
                     self.history.dispatch.as_mut().unwrap().current = current.clone();
                 }
@@ -506,7 +530,7 @@ fn pump<S: Read + Write>(mut ws: WebSocket<S>, fd: i32, channel: &UnixDatagram) 
     let _ = ws.close(None);
 }
 
-// verus-boundary 8959a2b0e885fb49d588cad6e4d11da7d7a1de9056bfe1041bcc897926f54396 Connect the private dispatch socket and coordinate reconnection and shutdown.
+// verus-boundary 4098fa1847951a5f47902a177c503689124536188bd06fbd48d50ac175daf04b Connect the private dispatch socket and coordinate reconnection and shutdown.
 pub(super) fn run(config: &Config, mut history: History) -> Result<()> {
     let host = if config.staging { STAGING } else { HOST };
     bind(config, &mut history, host)?;
@@ -536,13 +560,16 @@ pub(super) fn run(config: &Config, mut history: History) -> Result<()> {
     };
     let mut delay = Duration::from_secs(2);
     loop {
+        config.observe(Phase::Authorizing);
         let token = match ticket(config, &mut Command::output) {
             Ok(token) => token,
             Err(_) => {
+                config.observe(Phase::IdentityUnavailable);
                 emit(&error(None, "identity_unavailable"), &mut out)?;
                 return Err("private dispatch authorization failed".into());
             }
         };
+        config.observe(Phase::Connecting);
         let opened = open_socket(host, Some(&token));
         drop(token);
         let started = Instant::now();
@@ -571,11 +598,13 @@ pub(super) fn run(config: &Config, mut history: History) -> Result<()> {
                 }
             }
             Err(_) if !client.ready => {
+                config.observe(Phase::UpgradeFailed);
                 emit(&error(None, "upgrade_failed"), &mut out)?;
                 return Err("private dispatch upgrade failed".into());
             }
             Err(_) => {}
         }
+        config.observe(Phase::Disconnected);
         emit(
             &error(
                 client
@@ -771,6 +800,76 @@ mod tests {
         assert!(load(&config).pending.is_none());
         assert!(String::from_utf8(out).unwrap().contains("stale_receipt"));
         cleanup(&config);
+    }
+
+    #[test]
+    fn diagnostics_keep_offers_and_real_assignments_separate_after_takeover() {
+        use std::os::unix::process::ExitStatusExt;
+        let mut cfg = fixture();
+        cfg.start_diagnostics();
+        let read = || diagnostics::report(&cfg.state);
+        let mut c = start(&cfg, History::default());
+        let mut out = vec![];
+        let req = command(&mut c, "subscribe s2 review");
+        c.frame(
+            json!({"type":"ready","version":1,"requestId":"s2","tasks":req["tasks"]}),
+            &mut out,
+        )
+        .unwrap();
+        let report = read();
+        assert_eq!(report["run"]["tasks"], json!(["review"]));
+        assert_eq!(report["run"]["mode"], "interactive");
+        assert_eq!(report["run"]["phase"], "websocket_ready");
+        let mut offer = offer("offered");
+        offer["delivery"]["candidate"] =
+            json!({"id":"A","task":"review","event_id":"review:A:pending"});
+        let received = c.frame(offer.clone(), &mut out).unwrap().unwrap();
+        assert_eq!(read()["work"]["dispatch"]["unresolved"], true);
+        let mut receipt = reply(&received, "received");
+        receipt["delivery"]["candidate"] = offer["delivery"]["candidate"].clone();
+        c.frame(receipt, &mut out).unwrap();
+        let accept = command(&mut c, &format!("accept ok {ID}"));
+        let mut receipt = reply(&accept, "accepted");
+        receipt["delivery"]["candidate"] = offer["delivery"]["candidate"].clone();
+        c.frame(receipt, &mut out).unwrap();
+        let mut input = private_file(&cfg.state.join("claim.json")).unwrap();
+        writeln!(input,"{}",json!({"agentDisclosure":{"agents":[{"tool":"fixture","model":"fixture-v1","role":"review"}]}})).unwrap();
+        let mut calls = 0;
+        c.control("claim private-id", &mut out, &mut |cmd| {
+            calls += 1;
+            let response = match cmd.get_args().nth(3).unwrap().to_str().unwrap() {
+                "api/v1/me" => json!({"subject":"alice","serviceId":"service"}),
+                "api/v1/account/agent-activity" => json!({"papers":[]}),
+                "api/v1/papers/review-task" => {
+                    json!({"paper":{"id":"B"},"assignmentId":"sensitive"})
+                }
+                _ => panic!("unexpected external command"),
+            };
+            Ok(Output {
+                status: std::process::ExitStatus::from_raw(0),
+                stdout: response.to_string().into_bytes(),
+                stderr: vec![],
+            })
+        })
+        .unwrap();
+        assert_eq!(calls, 3);
+        let snapshot = fs::read(cfg.state.join("events.json")).unwrap();
+        let report = read();
+        assert_eq!(report["work"]["dispatch"]["state"], "accepted");
+        assert_eq!(report["work"]["dispatch"]["unresolved"], false);
+        assert_eq!(report["work"]["candidate"]["id"], "A");
+        assert_eq!(report["work"]["claim"]["round"], "B");
+        for private in [ID, "private-id", "sensitive", "alice", "service"] {
+            assert!(!report.to_string().contains(private));
+        }
+        assert!(c.frame(error(None, "superseded"), &mut out).is_err());
+        cfg.observe(Phase::Failed);
+        assert_eq!(read()["run"]["phase"], "superseded");
+        assert_eq!(read()["work"], report["work"]);
+        assert_eq!(fs::read(cfg.state.join("events.json")).unwrap(), snapshot);
+        fs::remove_file(cfg.state.join("run.json")).unwrap();
+        fs::remove_file(cfg.state.join("claim.json")).unwrap();
+        cleanup(&cfg);
     }
 
     #[test]
