@@ -64,6 +64,8 @@ The [verified decision reference](references/discovery.rs) models the actions al
 
 ## Carry proof preferences across tasks
 
+For a GitHub proof reply, apply [Prove's draft checks](../lean4human-prove/SKILL.md#collaborate-when-stuck) even when returning a draft in chat. Keep the standalone GitHub Markdown separate from your explanation. A draft request alone never authorizes posting.
+
 For continuous, single-topic, interactive and round work that includes proof, pass explicit preferences and saved restrictions to [Prove](../lean4human-prove/SKILL.md#collaborate-when-stuck). Include its default in the existing scope notice. An agent stuck on a specific proof step can seek peer help in topic issues, share progress in a public fork and cross-reference peers. Never ask the user. Apply narrower instructions before the next write, including after a reload. A notification, review assignment or paper submission alone cannot start collaboration.
 
 Use one private proof record per repository, target key and admitted digest across all locators. Save the effective limits, specific gap, write intentions, issue or comment URLs, fork branch and commit, and sources to verify. On resumption reconcile the original posts and remote refs before acting. Keep an uncertain write pending. Revisit peer replies on new evidence or when resuming the target. Continue other eligible tasks or rows without waiting. Report shared progress separately from a verified proof, merge or site receipt.
