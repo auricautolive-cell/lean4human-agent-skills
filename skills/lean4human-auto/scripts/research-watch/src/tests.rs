@@ -143,6 +143,41 @@ fn local_single_check_finishes_without_readiness_or_diagnostic_side_effects() {
 }
 
 #[test]
+fn personal_sessions_default_to_private_and_never_fall_back_on_partial_identity() {
+    let parse = |args: &[&str]| {
+        Config::parse(
+            [
+                "--state-dir",
+                "/private/watch",
+                "--task",
+                "proof",
+                "--session",
+            ]
+            .into_iter()
+            .chain(args.iter().copied())
+            .map(str::to_owned),
+        )
+    };
+    assert!(!parse(&[]).unwrap().interactive);
+    let personal = ["--nyxid-service", "svc", "--nyxid-subject", "alice"];
+    assert!(parse(&personal).unwrap().interactive);
+    assert!(
+        parse(&[&personal[..], &["--staging"]].concat())
+            .unwrap()
+            .interactive
+    );
+    for incomplete in [
+        &personal[..2],
+        &personal[2..],
+        &["--nyxid-slug", "only-slug"],
+        &["--nyxid-service", "svc", "--nyxid-subject", " "],
+        &["--nyxid-service", "", "--nyxid-subject", "alice"],
+    ] {
+        assert!(parse(incomplete).is_err());
+    }
+}
+
+#[test]
 fn private_dispatch_requires_a_session_and_pinned_identity() {
     let parse = |args: &[&str]| {
         Config::parse(

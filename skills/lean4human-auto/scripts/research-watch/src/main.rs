@@ -76,7 +76,7 @@ struct Config {
 }
 
 impl Config {
-    // verus-boundary 16a60f8cc9713e9059470273a5bd19a6c1163b5db4f99a556b827858511d4529 Decode CLI arguments and report incompatible session and account options.
+    // verus-boundary e4555de440079b0247b6a1b4d58a784a66ea98783b7b6f3ad0f06b4e7c3fa412 Decode CLI arguments and report incompatible session and account options.
     fn parse(args: impl IntoIterator<Item = String>) -> Result<Self> {
         let mut config = Self::default();
         let args: Vec<_> = args.into_iter().collect();
@@ -157,6 +157,9 @@ impl Config {
         {
             return Err("release options require a production --session".into());
         }
+        let personal =
+            config.service.is_some() || config.subject.is_some() || config.slug.is_some();
+        config.interactive = policy::private_dispatch(config.interactive, config.session, personal);
         if config.interactive
             && (!config.session
                 || !config.service.as_deref().is_some_and(valid_id)
@@ -166,11 +169,9 @@ impl Config {
                     .is_some_and(|s| !s.trim().is_empty()))
         {
             return Err(
-                "--interactive requires --session, --nyxid-service and --nyxid-subject".into(),
+                "private dispatch requires --session, --nyxid-service and --nyxid-subject".into(),
             );
         }
-        let personal =
-            config.service.is_some() || config.subject.is_some() || config.slug.is_some();
         if config.staging {
             if !config.interactive && (config.tasks != BTreeSet::from([Task::Proof]) || personal) {
                 return Err("--staging accepts public proof sessions only".into());
