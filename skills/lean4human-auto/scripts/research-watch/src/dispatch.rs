@@ -12,6 +12,7 @@ pub(super) struct Journal {
     subject: String,
     service: String,
     host: String,
+    session: String,
     current: Option<Delivery>,
     // At most one task state transition is in flight. A reconnect starts from
     // the server's current delivery before deciding whether it can be retried.
@@ -53,17 +54,21 @@ fn request_id(s: &str) -> bool {
     (1..=64).contains(&s.len()) && s.bytes().all(|b| policy::id_byte(b) || b == b'_')
 }
 
-// verus-boundary ccd0aa69acdef4eb46953a1b6318a8b4b1e19395abd3c7b2c327499bc4cbe2bf Read the personal access response and extract the ticket for the configured subject and service.
+// verus-boundary d4553b6b00a0e2661f59702a108e7d9a1a49b63ac5cdcde774f2801984ee961f Read the personal access response and extract the ticket for the configured subject and service.
 fn ticket(
     config: &Config,
+    session: &str,
     execute: &mut impl FnMut(&mut Command) -> io::Result<Output>,
 ) -> Result<String> {
-    let data = personal_json(config, "api/v1/research/access", execute)?;
+    let path = format!("api/v1/research/access?session={session}");
+    let data = personal_json(config, &path, execute)?;
     if !policy::verified_route(
         data["subject"].as_str() == config.subject.as_deref(),
         data["serviceId"].as_str() == config.service.as_deref(),
-    ) || data["version"] != 1
-        || data["expiresIn"] != 30
+    ) || !policy::matches_dispatch(
+        data["version"].as_u64().unwrap_or_default(),
+        data["session"] == session,
+    ) || data["expiresIn"] != 30
     {
         return Err("dispatch identity or protocol mismatch".into());
     }
@@ -74,7 +79,7 @@ fn ticket(
     Ok(ticket.to_owned())
 }
 
-// verus-boundary 2f19959aaf3bbf93b473c6171a454be63f2fcacc80417fb2e718991945cd89fc Load or initialize the persistent dispatch journal for this account and host.
+// verus-boundary 48c1185f9f0669717c11f8f5bc579416e57aabebf47a0be55342c1048007d6cf Load or initialize the persistent dispatch journal for this account and host.
 fn bind(config: &Config, history: &mut History, host: &str) -> Result<()> {
     if history.dispatch.is_none() {
         if *history != History::default() {
@@ -84,6 +89,7 @@ fn bind(config: &Config, history: &mut History, host: &str) -> Result<()> {
             subject: config.subject.clone().ok_or("missing subject")?,
             service: config.service.clone().ok_or("missing service")?,
             host: host.into(),
+            session: session::session_id()?,
             current: None,
             unresolved: None,
         });
@@ -94,15 +100,16 @@ fn bind(config: &Config, history: &mut History, host: &str) -> Result<()> {
         Some(&j.subject) == config.subject.as_ref(),
         Some(&j.service) == config.service.as_ref(),
     ) || j.host != host
+        || !uuid(&j.session)
     {
-        return Err("dispatch state belongs to another account, service or site".into());
+        return Err("invalid dispatch session or mismatched account, service or site".into());
     }
     Ok(())
 }
 
-// verus-boundary 3e5cfad34221e57fd2c8b5318f14eacc706b00cc8a936ae42c0020c155f535d0 Serialize the negotiated task subscription as a dispatch frame.
+// verus-boundary 7503b8794acb58ad20ea5fa2a2da82f20c85e7fed0aedac41460ddcfa2dcb9eb Serialize the negotiated task subscription as a dispatch frame.
 fn subscribe(config: &Config, id: &str, request: &str, tasks: &BTreeSet<Task>) -> Value {
-    json!({"type":"subscribe","requestId":request,"version":1,"session":id,"family":config.family.as_deref().unwrap_or("undisclosed"),"tasks":tasks})
+    json!({"type":"subscribe","requestId":request,"version":2,"session":id,"family":config.family.as_deref().unwrap_or("undisclosed"),"tasks":tasks})
 }
 
 // verus-boundary 250b75fe305a57d5f2227a4e9b4954fea81ae23994b28ce261846589ed3ddd79 Encode a dispatch protocol error with its optional correlation ID.
@@ -113,7 +120,6 @@ fn error(id: Option<&str>, code: &str) -> Value {
 struct Client<'a> {
     config: &'a Config,
     history: History,
-    session: String,
     tasks: BTreeSet<Task>,
     subscribing: Option<(String, BTreeSet<Task>)>,
     ready: bool,
@@ -131,17 +137,22 @@ impl<'a> Client<'a> {
         self.history.dispatch.as_mut().unwrap().unresolved = request;
         save(&self.config.state, &self.history)
     }
-    // verus-boundary 47119b62f21eda01a1b717e22d6753f3ddc73fe16c823d76d42915d0b1c071d7 Reset the connection and serialize its initial subscription with a new session ID.
+    // verus-boundary 170f3d4071e647f1dfe090afe0a70c4990fb9f18a93d46cfc81660b152039d00 Serialize a new request ID for the saved session on each connection.
     fn hello(&mut self) -> Result<Value> {
         self.config.observe(Phase::Subscribing);
         self.ready = false;
         self.queries.clear();
         let id = session::session_id()?;
         self.subscribing = Some((id.clone(), self.tasks.clone()));
-        Ok(subscribe(self.config, &self.session, &id, &self.tasks))
+        Ok(subscribe(
+            self.config,
+            &self.journal().session,
+            &id,
+            &self.tasks,
+        ))
     }
 
-    // verus-boundary dc5dc15371295bcfaa891b47bab6dd597a3100667eb1425e1c3038ca158a01a4 Parse coordinator commands, persist outgoing transitions and relay explicit claims.
+    // verus-boundary 6bf79a12710486a16677eddff2a3651ab3026469223320895b2cfc478ab4a2be Parse coordinator commands, persist outgoing transitions and relay explicit claims.
     fn control(
         &mut self,
         line: &str,
@@ -188,7 +199,7 @@ impl<'a> Client<'a> {
                         return invalid("invalid_request");
                     }
                 }
-                let msg = subscribe(self.config, &self.session, id, &tasks);
+                let msg = subscribe(self.config, &self.journal().session, id, &tasks);
                 self.subscribing = Some((id.into(), tasks));
                 msg
             }
@@ -252,7 +263,7 @@ impl<'a> Client<'a> {
         Ok(Some(request))
     }
 
-    // verus-boundary cd3be70789d8f67162fd2db74f840c36fc7fddef2a014177f5e65a8715263cc6 Decode server frames, reconcile persisted deliveries and emit coordinator receipts.
+    // verus-boundary 97c337ff19ab5bdbe36fb8cdd59e4c743c7c7d8f3258a663a0b0a5910546fcf3 Decode server frames, reconcile persisted deliveries and emit coordinator receipts.
     fn frame(&mut self, msg: Value, out: &mut impl Write) -> Result<Option<Value>> {
         let kind = msg["type"].as_str().ok_or("missing message type")?;
         let id = msg["requestId"].as_str().filter(|s| request_id(s));
@@ -264,8 +275,10 @@ impl<'a> Client<'a> {
         let public = match kind {
             "ready" => {
                 let (rid, tasks) = self.subscribing.take().ok_or("unexpected ready")?;
-                if msg["version"] != 1
-                    || id != Some(rid.as_str())
+                if !policy::matches_dispatch(
+                    msg["version"].as_u64().unwrap_or_default(),
+                    msg["session"] == self.journal().session,
+                ) || id != Some(rid.as_str())
                     || serde_json::from_value::<BTreeSet<Task>>(msg["tasks"].clone())? != tasks
                 {
                     return Err("invalid subscription receipt".into());
@@ -274,7 +287,7 @@ impl<'a> Client<'a> {
                 self.tasks = tasks;
                 self.config
                     .observe_tasks(Phase::WebsocketReady, Some(&self.tasks));
-                json!({"type":"ready","requestId":rid,"version":1,"tasks":self.tasks})
+                json!({"type":"ready","requestId":rid,"version":2,"session":self.journal().session,"tasks":self.tasks})
             }
             "error" => {
                 let code = msg["code"]
@@ -530,14 +543,13 @@ fn pump<S: Read + Write>(mut ws: WebSocket<S>, fd: i32, channel: &UnixDatagram) 
     let _ = ws.close(None);
 }
 
-// verus-boundary 4098fa1847951a5f47902a177c503689124536188bd06fbd48d50ac175daf04b Connect the private dispatch socket and coordinate reconnection and shutdown.
+// verus-boundary df2eedeca8822e2a71fd3e63fdec83a70702a5621d7e114a862e219c7189e8e5 Connect the private dispatch socket and coordinate reconnection and shutdown.
 pub(super) fn run(config: &Config, mut history: History) -> Result<()> {
     let host = if config.staging { STAGING } else { HOST };
     bind(config, &mut history, host)?;
     let mut client = Client {
         config,
         history,
-        session: session::session_id()?,
         tasks: config.tasks.clone(),
         subscribing: None,
         ready: false,
@@ -561,7 +573,7 @@ pub(super) fn run(config: &Config, mut history: History) -> Result<()> {
     let mut delay = Duration::from_secs(2);
     loop {
         config.observe(Phase::Authorizing);
-        let token = match ticket(config, &mut Command::output) {
+        let token = match ticket(config, &client.journal().session, &mut Command::output) {
             Ok(token) => token,
             Err(_) => {
                 config.observe(Phase::IdentityUnavailable);
@@ -679,7 +691,6 @@ mod tests {
         let mut c = Client {
             config: cfg,
             history,
-            session: session::session_id().unwrap(),
             tasks: cfg.tasks.clone(),
             subscribing: None,
             ready: false,
@@ -688,7 +699,7 @@ mod tests {
         };
         let h = c.hello().unwrap();
         c.frame(
-            json!({"type":"ready","requestId":h["requestId"],"version":1,"tasks":["discovery"]}),
+            json!({"type":"ready","requestId":h["requestId"],"version":2,"session":h["session"],"tasks":["discovery"]}),
             &mut vec![],
         )
         .unwrap();
@@ -712,12 +723,41 @@ mod tests {
     }
 
     #[test]
+    fn stable_session_is_unique_per_directory_and_bound_to_ready() {
+        let cfg = fixture();
+        let other = fixture();
+        let mut first = start(&cfg, History::default());
+        let mut second = start(&other, History::default());
+        let mut resumed = start(&cfg, load(&cfg));
+        let a = first.hello().unwrap();
+        let b = second.hello().unwrap();
+        let retry = resumed.hello().unwrap();
+        assert_eq!(a["version"], 2);
+        assert_ne!(a["session"], b["session"]);
+        assert_eq!(a["session"], retry["session"]);
+        assert_ne!(a["requestId"], retry["requestId"]);
+        for (version, session) in [
+            (1, a["session"].clone()),
+            (2, b["session"].clone()),
+            (2, Value::Null),
+        ] {
+            let req = first.hello().unwrap();
+            let bad = json!({"type":"ready","version":version,"session":session,
+                "requestId":req["requestId"],"tasks":req["tasks"]});
+            assert!(first.frame(bad, &mut vec![]).is_err());
+            assert!(!first.ready);
+        }
+        cleanup(&cfg);
+        cleanup(&other);
+    }
+
+    #[test]
     fn validates_ticket_and_pins_state_before_recovery() {
         let config = fixture();
-        let access =
-            json!({"version":1,"subject":"alice","serviceId":"service","expiresIn":30,"ticket":ID});
+        let route = "25e68a84-1f4b-4f6b-9706-e43542b1c316";
+        let access = json!({"version":2,"session":route,"subject":"alice","serviceId":"service","expiresIn":30,"ticket":ID});
         let get = |payload: Value| {
-            ticket(&config, &mut |cmd| {
+            ticket(&config, route, &mut |cmd| {
                 assert_eq!(cmd.get_program(), "nyxid");
                 assert_eq!(
                     cmd.get_args().collect::<Vec<_>>(),
@@ -725,7 +765,7 @@ mod tests {
                         "proxy",
                         "request",
                         "lean4human",
-                        "api/v1/research/access",
+                        "api/v1/research/access?session=25e68a84-1f4b-4f6b-9706-e43542b1c316",
                         "--method",
                         "GET",
                         "--via-service",
@@ -746,7 +786,9 @@ mod tests {
             ("subject", json!("bob")),
             ("serviceId", json!("other")),
             ("ticket", json!("untrusted")),
-            ("version", json!(2)),
+            ("version", json!(1)),
+            ("session", json!(ID)),
+            ("session", Value::Null),
             ("expiresIn", json!(0)),
         ] {
             let mut bad = access.clone();
@@ -812,7 +854,7 @@ mod tests {
         let mut out = vec![];
         let req = command(&mut c, "subscribe s2 review");
         c.frame(
-            json!({"type":"ready","version":1,"requestId":"s2","tasks":req["tasks"]}),
+            json!({"type":"ready","version":2,"session":req["session"],"requestId":"s2","tasks":req["tasks"]}),
             &mut out,
         )
         .unwrap();
@@ -890,7 +932,7 @@ mod tests {
         let req = command(&mut c, "subscribe s2 discovery,proof");
         assert_eq!(req["tasks"], json!(["discovery", "proof"]));
         c.frame(
-            json!({"type":"ready","version":1,"requestId":"s2","tasks":["discovery","proof"]}),
+            json!({"type":"ready","version":2,"session":req["session"],"requestId":"s2","tasks":["discovery","proof"]}),
             &mut out,
         )
         .unwrap();
