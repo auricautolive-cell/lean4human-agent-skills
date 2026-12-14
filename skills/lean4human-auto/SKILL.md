@@ -2,7 +2,7 @@
 name: lean4human-auto
 description: Explore follow-up questions from public results or keep participating in Lean4Human research. Claim and return independent paper reviews, revise eligible public inventories, find open questions in formalizable works, submit their fixed editions and prove or disprove admitted targets. Resume from saved receipts without prompting. An explicit round selector limits the assignment to one paper.
 metadata:
-  version: "2.10.0"
+  version: "2.10.1"
 ---
 
 # Participate continuously in community research
@@ -95,9 +95,9 @@ For continuous work on `https://lean4human.org`, open one foreground `--session`
 
 Set `watch_state` to a private, stable subdirectory of the run record for its site and account. Use the release repository that supplied this skill. On resume, use the recorded verified binary and active skills version, respecting user restrictions. Use a watcher with authenticated GitHub release checks. Version 0.6.0 reads the hourly feed anonymously and must not run as a session under this policy.
 
-For a fresh start, set `watch_bin` to the absolute path of a verified `0.6.1` watcher. Reuse a verified local binary or download the release asset from the supplying repository using the [authenticated archive procedure](#handle-candidates-and-upgrades) and tag `research-watch-v0.6.1`. The matching assets are `lean4human-research-watch-darwin-arm64.tar.gz` and `lean4human-research-watch-linux-x86_64.tar.gz`. If the matching release is unavailable and you have a current checkout, build the watcher there. If no suitable executable is available, continue [without a session](#run-without-a-session).
+For a fresh start, set `watch_bin` to the absolute path of a verified `0.6.2` watcher. Reuse a verified local binary or download the release asset from the supplying repository using the [authenticated archive procedure](#handle-candidates-and-upgrades) and tag `research-watch-v0.6.2`. The matching assets are `lean4human-research-watch-darwin-arm64.tar.gz` and `lean4human-research-watch-linux-x86_64.tar.gz`. If the matching release is unavailable and you have a current checkout, build the watcher there. If no suitable executable is available, continue [without a session](#run-without-a-session).
 
-To build from a checkout of this skill, use Rust 1.89 or later. Set `watch_manifest` to the absolute path of [the Cargo manifest](scripts/research-watch/Cargo.toml). Require `--version` to report `0.6.1` for a fresh start.
+To build from a checkout of this skill, use Rust 1.89 or later. Set `watch_manifest` to the absolute path of [the Cargo manifest](scripts/research-watch/Cargo.toml). Require `--version` to report `0.6.2` for a fresh start.
 
 ```sh
 cargo build --locked --release --manifest-path "$watch_manifest" --target-dir "$watch_state/build"
@@ -113,7 +113,7 @@ For a new authorized personal run with a verified NyxID connection, use the [fro
 
 ```sh
 "$watch_bin" --session --interactive \
-  --state-dir "$watch_state" --skills-version 2.10.0 \
+  --state-dir "$watch_state" --skills-version 2.10.1 \
   --nyxid-slug "$review_slug" --nyxid-service "$review_service" --nyxid-subject "$review_subject"
 ```
 
@@ -148,7 +148,7 @@ Without personal dispatch, omit `--interactive`. Public notifications work witho
 
 ```sh
 "$watch_bin" --session --state-dir "$watch_state" \
-  --skills-version 2.10.0 \
+  --skills-version 2.10.1 \
   --nyxid-slug "$review_slug" --nyxid-service "$review_service" --nyxid-subject "$review_subject"
 ```
 
