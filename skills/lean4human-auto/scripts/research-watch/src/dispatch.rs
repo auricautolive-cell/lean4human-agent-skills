@@ -795,6 +795,7 @@ mod tests {
         };
         assert_eq!(get(access.clone()).unwrap(), ID);
         let mut catalog = config.clone();
+        catalog.slug = Some("lean4human-2".into());
         catalog.signed_service = Some("canonical".into());
         assert!(ticket(&catalog, route, &mut |_| Ok(Output {
             status: std::process::ExitStatus::from_raw(0),
@@ -806,6 +807,7 @@ mod tests {
         signed["serviceId"] = json!("canonical");
         assert_eq!(
             ticket(&catalog, route, &mut |cmd| {
+                assert_eq!(cmd.get_args().nth(2).unwrap(), "lean4human-2");
                 assert_eq!(cmd.get_args().nth(7).unwrap(), "service");
                 Ok(Output {
                     status: std::process::ExitStatus::from_raw(0),

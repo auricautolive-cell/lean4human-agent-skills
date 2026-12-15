@@ -234,7 +234,7 @@ fn require_login(
     Ok(())
 }
 
-// verus-boundary 653f73b05d3d9c0b81a1ef5035ff7be37473a4d01849aca6c7bae74ed9390f8a Read the selected account connection and its site's published identity before using the proxy.
+// verus-boundary 0f77b2e69aa2003699b4f17e1aa3a9808a161662509e1e6b2942e3868ae58e3f Read the selected account connection and its site's published identity before using the proxy.
 fn verify_connection(
     config: &mut Config,
     execute: &mut impl FnMut(&mut Command) -> io::Result<Output>,
@@ -275,13 +275,17 @@ fn verify_connection(
             }
             service
         }
-        Some("catalog") if connection["catalog_service_slug"] == slug => {
+        Some("catalog") => {
+            let catalog_slug = connection["catalog_service_slug"]
+                .as_str()
+                .filter(|slug| valid_id(slug) && !slug.starts_with('-'))
+                .ok_or("missing or invalid NyxID catalog slug")?;
             let id = connection["catalog_service_id"]
                 .as_str()
                 .filter(|id| valid_id(id))
                 .ok_or("missing NyxID catalog ID")?;
-            let catalog = show("catalog", slug)?;
-            if catalog["slug"] != slug
+            let catalog = show("catalog", catalog_slug)?;
+            if catalog["slug"] != catalog_slug
                 || catalog["base_url"]
                     .as_str()
                     .unwrap_or_default()
@@ -302,7 +306,8 @@ fn verify_connection(
                 "Lean4Human site configuration",
                 execute,
             )?;
-            if app["agentService"]["id"] != id || app["agentService"]["catalogSlug"] != slug {
+            if app["agentService"]["id"] != id || app["agentService"]["catalogSlug"] != catalog_slug
+            {
                 return Err("site does not advertise this NyxID catalog connection".into());
             }
             id
