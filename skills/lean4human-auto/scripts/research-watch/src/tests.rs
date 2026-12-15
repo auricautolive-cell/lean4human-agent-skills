@@ -210,8 +210,173 @@ fn review_watch() -> Config {
     Config {
         tasks: BTreeSet::from([Task::Review]),
         service: Some("service-1".into()),
+        signed_service: Some("service-1".into()),
         subject: Some("subject-1".into()),
         ..Config::default()
+    }
+}
+
+#[test]
+fn signed_catalog_identity_is_distinct_from_the_personal_route() {
+    let mut config = review_watch();
+    config.session = true;
+    let mut calls = 0;
+    let mut read = |cmd: &mut Command| {
+        calls += 1;
+        let args = cmd.get_args().collect::<Vec<_>>();
+        if calls == 3 {
+            assert_eq!(cmd.get_program(), "curl");
+            assert_eq!(
+                args,
+                [
+                    "--disable",
+                    "--fail",
+                    "--silent",
+                    "--max-time",
+                    "20",
+                    "https://lean4human.org/api/app"
+                ]
+            );
+            return output(json!({"agentService":{"id":"canonical","catalogSlug":"lean4human"}}));
+        }
+        assert_eq!(cmd.get_program(), "nyxid");
+        match calls {
+            1 => {
+                assert_eq!(args, ["service", "show", "service-1", "--output", "json"]);
+                output(
+                    json!({"id":"service-1","slug":"lean4human","connected":true,"is_active":true,
+                    "source":"catalog","catalog_service_id":"canonical","catalog_service_slug":"lean4human"}),
+                )
+            }
+            2 => {
+                assert_eq!(args, ["catalog", "show", "lean4human", "--output", "json"]);
+                output(json!({"slug":"lean4human","base_url":"https://lean4human.org"}))
+            }
+            4..=6 => {
+                assert_eq!(
+                    args,
+                    [
+                        "proxy",
+                        "request",
+                        "lean4human",
+                        if calls == 6 {
+                            "api/v1/account/agent-activity"
+                        } else {
+                            "api/v1/me"
+                        },
+                        "--method",
+                        "GET",
+                        "--via-service",
+                        "service-1",
+                        "--output",
+                        "json"
+                    ]
+                );
+                output(if calls == 6 {
+                    json!({"papers":[]})
+                } else {
+                    json!({"subject":"subject-1","serviceId":"canonical"})
+                })
+            }
+            _ => panic!("unexpected request"),
+        }
+    };
+    verify_connection(&mut config, &mut read).unwrap();
+    assert!(personal_activity(&config, &mut read).unwrap().is_empty());
+    assert_eq!(calls, 6);
+    assert!(personal_activity(&config, &mut |_| output(
+        json!({"subject":"subject-1","serviceId":"service-1"})
+    ))
+    .is_err());
+}
+
+#[test]
+fn catalog_requires_site_and_account_evidence_before_personal_requests() {
+    let mut config = review_watch();
+    config.staging = true;
+    config.slug = Some("research-staging".into());
+    let responses = [
+        json!({"id":"service-1","slug":"research-staging","source":"catalog","is_active":true,"connected":true,
+             "catalog_service_id":"official","catalog_service_slug":"research-staging"}),
+        json!({"slug":"research-staging","base_url":"https://just-for-staging.lean4human.org/"}),
+        json!({"agentService":{"id":"official","catalogSlug":"research-staging"}}),
+        json!({"subject":"subject-1","serviceId":"official"}),
+    ];
+    let attempt = |steps: [Value; 4], expected: usize| {
+        let mut index = 0;
+        let result = verify_connection(&mut config.clone(), &mut |cmd| {
+            if index == 2 {
+                assert_eq!(
+                    cmd.get_args().last().unwrap(),
+                    "https://just-for-staging.lean4human.org/api/app"
+                );
+            }
+            index += 1;
+            output(steps[index - 1].clone())
+        });
+        assert_eq!(index, expected);
+        result
+    };
+    attempt(responses.clone(), 4).unwrap();
+    for (index, key, value, calls) in [
+        (0, "connected", json!(false), 1),
+        (0, "is_active", json!(false), 1),
+        (0, "id", json!("other"), 1),
+        (0, "slug", json!("other"), 1),
+        (0, "catalog_service_id", Value::Null, 1),
+        (0, "catalog_service_slug", json!("different"), 1),
+        (0, "catalog_service_id", json!("different"), 3),
+        (1, "base_url", json!("https://lean4human.org"), 2),
+        (1, "slug", json!("lean4human"), 2),
+        (2, "agentService", json!({"id":"official"}), 3),
+        (
+            2,
+            "agentService",
+            json!({"id":"other","catalogSlug":"research-staging"}),
+            3,
+        ),
+        (3, "subject", json!("other"), 4),
+        (3, "serviceId", json!("service-1"), 4),
+    ] {
+        let mut bad = responses.clone();
+        bad[index][key] = value;
+        assert!(attempt(bad, calls).is_err(), "{index} {key}");
+    }
+}
+
+#[test]
+fn pinned_custom_route_does_not_consult_or_switch_to_catalog() {
+    for (staging, endpoint, ok) in [
+        (false, "https://lean4human.org", true),
+        (
+            true,
+            "https://lean4human-lean4human-staging.apps.nyxid.ai",
+            true,
+        ),
+        (false, "https://lean4human-lean4human.apps.nyxid.ai", true),
+        (true, "https://lean4human.org", false),
+        (false, "https://just-for-staging.lean4human.org", false),
+    ] {
+        let mut cfg = review_watch();
+        cfg.staging = staging;
+        cfg.slug = Some("explicit".into());
+        let mut calls = 0;
+        let result = verify_connection(&mut cfg, &mut |cmd| {
+            calls += 1;
+            match calls {
+                1 => output(
+                    json!({"id":"service-1","source":"custom","is_active":true,"connected":true,
+                    "slug":"explicit","endpoint_url":endpoint}),
+                ),
+                2 => {
+                    assert_eq!(cmd.get_args().nth(2).unwrap(), "explicit");
+                    output(json!({"subject":"subject-1","serviceId":"service-1"}))
+                }
+                _ => panic!("unexpected request"),
+            }
+        });
+        assert_eq!(result.is_ok(), ok);
+        assert_eq!(calls, if ok { 2 } else { 1 });
     }
 }
 

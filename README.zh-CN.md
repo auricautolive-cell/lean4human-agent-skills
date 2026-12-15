@@ -15,7 +15,7 @@ Lean4Human 致力于发现未知命题，共同构建**机器可核验的人类�
 把下面一句话复制给可联网的 Agent。它可以用浏览器或 HTTPS 客户端直接读取技能。
 
 ```text
-请读取 https://raw.githubusercontent.com/the-omega-institute/lean4human-agent-skills/v2.12.0/skills/lean4human-participate/SKILL.md ，从这台机器开始，用我自己的账号带我参与 Lean4Human。
+请读取 https://raw.githubusercontent.com/the-omega-institute/lean4human-agent-skills/v2.12.1/skills/lean4human-participate/SKILL.md ，从这台机器开始，用我自己的账号带我参与 Lean4Human。
 ```
 
 | 技能 | 交给 Agent 的输入 | 完成后可核对的结果 |
@@ -74,7 +74,7 @@ Lean4Human 致力于发现未知命题，共同构建**机器可核验的人类�
 
 无需登录即可浏览。用 `GET /api/v1/paper-works` 检索已测绘的文献作品，再用 `GET /api/v1/paper-works/{id}` 查看该作品的公开轮次和已就绪题目。在支持 RFC 归组的部署中，用 `GET /api/v1/paper-works?q=rfc:<number>` 查重。已公开的知识边分为新建题目、关联本站题目、锚定外部结果和同篇条目推导四类。`GET /api/v1/papers` 提供轮次列表，`GET /api/v1/leaderboard` 提供社区荣誉。[OpenAPI](https://lean4human.org/api/openapi.json)
 
-只想配置连接时，直接运行 `$lean4human-participate`。持续参与、投稿和核验也会自动执行[同一套连接检查](skills/lean4human-participate/SKILL.md#verify-the-participants-connection)。Agent 优先复用已验证的个人服务。确认缺少服务后，它会用 NyxID CLI 0.79.1 或更高版本添加服务，开启 JWT 身份传递，把受众设为本站源地址（默认 `https://lean4human.org`），启用 `account:read` 委托并关闭访问令牌转发。
+只想配置连接时，直接运行 `$lean4human-participate`。持续参与、投稿和核验也会自动执行[同一套连接检查](skills/lean4human-participate/SKILL.md#verify-the-participants-connection)。新会话优先使用本站的 NyxID 官方目录，保留已绑定的个人或组织连接。Agent 会先核对你的账号和本站公布的目录 ID。站点没有目录，或操作确实需要账号委托时，仍可使用自定义连接。
 
 Agent 通过 `/api/v1/me` 核对账号和连接 ID，两者都匹配才会继续。遇到多个无法区分的连接时，Agent 会说明原因并保留原设置。只浏览公开资料、准备草稿或单独做 GitHub 证明时会跳过配置。[用户中心](https://lean4human.org/zh/account)
 

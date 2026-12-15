@@ -2,7 +2,7 @@
 name: lean4human-auto
 description: Explore follow-up questions from public results or keep participating in Lean4Human research. Claim and return independent paper reviews, revise eligible public inventories, find open questions in formalizable works, submit their fixed editions and prove or disprove admitted targets. Resume from saved receipts without prompting. An explicit round selector limits the assignment to one paper.
 metadata:
-  version: "2.12.0"
+  version: "2.12.1"
 ---
 
 # Participate continuously in community research
@@ -127,13 +127,13 @@ If a watcher was never expected (single task, round selector or no supported cli
 
 For continuous work on `https://lean4human.org`, open a foreground `--session` and keep stdin open. The pinned binaries run on macOS arm64 and Linux x86-64. Every source requires the `nyxid` CLI and a verified personal connection. Single tasks and round selectors use their own documented scope.
 
-After login and before opening the session, run [personal connection setup](../lean4human-participate/SKILL.md#verify-the-participants-connection) for the selected site and account. Reuse the saved route or add a missing personal service by default. Include the setup notice in the scope message. Require both `/api/v1/me` checks to pass. Save the verified binding privately and set `review_slug`, `review_service` and `review_subject` to its actual slug, service ID and subject. Pass that route to paper tasks. If setup or verification fails, report the failed step, preserve pending work and stop before subscribing.
+After login and before opening the session, run [personal connection setup](../lean4human-participate/SKILL.md#verify-the-participants-connection) for the selected site and account. Preserve a saved or explicitly selected route. For a new ordinary session prefer the site's official NyxID catalog. The watcher reads the site's `/api/app` with `curl` for catalog connections. Include the setup notice in the scope message. Require both `/api/v1/me` checks to pass. Save the verified binding privately and set `review_slug`, `review_service` and `review_subject` to its actual slug, personal connection ID and subject. The personal ID routes `--via-service`. For a catalog connection the watcher separately verifies the site's catalog ID against the NyxID row, `/api/v1/me` and each dispatch ticket. Pass that route to paper tasks. If setup or verification fails, report the failed step, preserve pending work and stop before subscribing.
 
-Set `watch_state` to a private, stable subdirectory of the run record for its site and account. Use the release repository that supplied this skill. A watcher older than 0.8.0 cannot run continuous work. Preserve the journal for recovery. If upgrades are disabled, stop and explain the version requirement.
+Set `watch_state` to a private, stable subdirectory of the run record for its site and account. Use the release repository that supplied this skill. A watcher older than 0.8.1 cannot run continuous work. Preserve the journal for recovery. If upgrades are disabled, stop and explain the version requirement.
 
-For a fresh start, set `watch_bin` to the absolute path of a verified `0.8.0` watcher. Reuse a verified local binary or download the release asset from the supplying repository using the [authenticated archive procedure](#handle-candidates-and-upgrades) and tag `research-watch-v0.8.0`. The matching assets are `lean4human-research-watch-darwin-arm64.tar.gz` and `lean4human-research-watch-linux-x86_64.tar.gz`. If the matching release is unavailable and you have a current checkout, build the watcher there. If no suitable executable is available, continue [without a session](#run-without-a-session).
+For a fresh start, set `watch_bin` to the absolute path of a verified `0.8.1` watcher. Reuse a verified local binary or download the release asset from the supplying repository using the [authenticated archive procedure](#handle-candidates-and-upgrades) and tag `research-watch-v0.8.1`. The matching assets are `lean4human-research-watch-darwin-arm64.tar.gz` and `lean4human-research-watch-linux-x86_64.tar.gz`. If the matching release is unavailable and you have a current checkout, build the watcher there. If no suitable executable is available, continue [without a session](#run-without-a-session).
 
-To build from a checkout of this skill, use Rust 1.89 or later. Set `watch_manifest` to the absolute path of [the Cargo manifest](scripts/research-watch/Cargo.toml). Require `--version` to report `0.8.0` for a fresh start.
+To build from a checkout of this skill, use Rust 1.89 or later. Set `watch_manifest` to the absolute path of [the Cargo manifest](scripts/research-watch/Cargo.toml). Require `--version` to report `0.8.1` for a fresh start.
 
 ```sh
 cargo build --locked --release --manifest-path "$watch_manifest" --target-dir "$watch_state/build"
@@ -153,7 +153,7 @@ At a v1 or public-to-private upgrade, stop and join the old process, retain its 
 
 ```sh
 "$watch_bin" --session --interactive \
-  --state-dir "$watch_state" --skills-version 2.12.0 \
+  --state-dir "$watch_state" --skills-version 2.12.1 \
   --nyxid-slug "$review_slug" --nyxid-service "$review_service" --nyxid-subject "$review_subject"
 ```
 
