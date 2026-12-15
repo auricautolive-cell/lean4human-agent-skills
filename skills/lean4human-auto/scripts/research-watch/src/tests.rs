@@ -218,7 +218,13 @@ fn review_watch() -> Config {
 
 #[test]
 fn signed_catalog_identity_is_distinct_from_the_personal_route() {
+    verify_catalog_proxy("lean4human");
+    verify_catalog_proxy("lean4human-2");
+}
+
+fn verify_catalog_proxy(route_slug: &str) {
     let mut config = review_watch();
+    config.slug = Some(route_slug.to_owned());
     config.session = true;
     let mut calls = 0;
     let mut read = |cmd: &mut Command| {
@@ -244,7 +250,7 @@ fn signed_catalog_identity_is_distinct_from_the_personal_route() {
             1 => {
                 assert_eq!(args, ["service", "show", "service-1", "--output", "json"]);
                 output(
-                    json!({"id":"service-1","slug":"lean4human","connected":true,"is_active":true,
+                    json!({"id":"service-1","slug":route_slug,"connected":true,"is_active":true,
                     "source":"catalog","catalog_service_id":"canonical","catalog_service_slug":"lean4human"}),
                 )
             }
@@ -258,7 +264,7 @@ fn signed_catalog_identity_is_distinct_from_the_personal_route() {
                     [
                         "proxy",
                         "request",
-                        "lean4human",
+                        route_slug,
                         if calls == 6 {
                             "api/v1/account/agent-activity"
                         } else {
@@ -324,11 +330,19 @@ fn catalog_requires_site_and_account_evidence_before_personal_requests() {
         (0, "id", json!("other"), 1),
         (0, "slug", json!("other"), 1),
         (0, "catalog_service_id", Value::Null, 1),
-        (0, "catalog_service_slug", json!("different"), 1),
+        (0, "catalog_service_slug", Value::Null, 1),
+        (0, "catalog_service_slug", json!("--invalid"), 1),
+        (0, "catalog_service_slug", json!("different"), 2),
         (0, "catalog_service_id", json!("different"), 3),
         (1, "base_url", json!("https://lean4human.org"), 2),
         (1, "slug", json!("lean4human"), 2),
         (2, "agentService", json!({"id":"official"}), 3),
+        (
+            2,
+            "agentService",
+            json!({"id":"official","catalogSlug":"other"}),
+            3,
+        ),
         (
             2,
             "agentService",
