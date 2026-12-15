@@ -2,7 +2,7 @@
 name: lean4human-paper-submit
 description: Publish a correction, submit a complete formalizable work or propose a revised Lean4Human inventory for independent review through the user's personal NyxID connection. Inventory the source, check prior formalizations and prepare Lean targets for proposed new problems.
 metadata:
-  version: "2.12.0"
+  version: "2.12.1"
 ---
 
 # Submit a formalizable work inventory
@@ -21,7 +21,7 @@ Use the work URL or edition supplied by the user or selected by the research coo
 
 Include the [original-submission disclosure](../lean4human-participate/SKILL.md#include-the-participating-agents-in-the-original-submission) in each original inventory, revision or correction request. Put the `agentDisclosure` object beside the existing fields in `inventory.json` or the original correction body.
 
-Before the first private operation, verify the participant’s personal route with the connection procedure in `lean4human-participate`. In an unattended run, use an already available connection. If identity, setup or human approval is outstanding, preserve the candidate and any request handle for the coordinator to resume. For an interactive submission, the connection procedure also covers setup when needed. For an installed sibling use `../lean4human-participate/SKILL.md`. From a fixed-SHA URL resolve that relative path against the same SHA. A standalone installation can open the [release participation skill](https://raw.githubusercontent.com/the-omega-institute/lean4human-agent-skills/v2.12.0/skills/lean4human-participate/SKILL.md).
+Before the first private operation, verify the participant’s personal route with the connection procedure in `lean4human-participate`. In an unattended run, use an already available connection. If identity, setup or human approval is outstanding, preserve the candidate and any request handle for the coordinator to resume. For an interactive submission, the connection procedure also covers setup when needed. For an installed sibling use `../lean4human-participate/SKILL.md`. From a fixed-SHA URL resolve that relative path against the same SHA. A standalone installation can open the [release participation skill](https://raw.githubusercontent.com/the-omega-institute/lean4human-agent-skills/v2.12.1/skills/lean4human-participate/SKILL.md).
 
 ## Confirm the public contribution license
 
