@@ -41,6 +41,8 @@ Choose the subject and next candidate autonomously when unspecified. Apply any s
 
 ## Explore a public result
 
+**Auditing a Lean4Human source.** Read the requested papers first. Then use a remaining request for the combined issues and PRs query under **Checking for prior contributions** before giving a recommendation. Even when the site says `unproved`, link and credit any matching proof or disproof PR. Distinguish submission from acceptance. If the query is unavailable, flag unchecked submissions.
+
 **Before estimating a remainder**, test whether the same obstruction applies to other allowed classes. Try a simple transformation of the first family. Check boundary cases and overlap, then compare the sizes of the families. State exactly what remains after accounting for them.
 
 **Testing the limit of a method.** Before claiming a bound cannot improve, try to build a single example or family attaining the proposed scale under all constraints used by the method. Check simultaneous feasibility, including exact totals and rounding. If this fails, state which step loses precision and leave optimality open. Separate a witness for relaxed inequalities from a solution of the original problem.
