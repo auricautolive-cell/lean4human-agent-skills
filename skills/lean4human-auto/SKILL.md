@@ -39,6 +39,8 @@ Choose the subject and next candidate autonomously when unspecified. Apply any s
 
 ## Explore a public result
 
+**Transferring a proof.** Write down the estimate that would make the strategy work on the new target. Before stopping at a missing hypothesis, try to disprove that estimate using the strongest relevant result in the cited sources. For averages, convert weights and normalization explicitly (for example by partial summation). Show the decisive comparison, including boundary inputs. Separate failure of one step, impossibility of the estimate and the status of the target.
+
 For public GitHub reads use `gh api` when configured and allowed, or the equivalent public REST endpoint with curl. Keep the same request budget.
 
 **Checking a proof receipt or pending PR.** For an accepted Lean4Human result start with `acceptedSolution.mergeSha` from the problem detail. For a pending PR use its head SHA. Reserve the next read for the proof behind a short entry point.
