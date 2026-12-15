@@ -39,6 +39,26 @@ Choose the subject and next candidate autonomously when unspecified. Apply any s
 
 ## Explore a public result
 
+**Checking for prior contributions.** Run this combined issues and PRs check separately from large source reads. Use the PR field to distinguish submissions from discussions. With curl 7.84+:
+
+```sh
+url='https://api.github.com/repos/OWNER/REPO/issues?state=all&per_page=100'
+curl -qfsS "$url" -w '%{stderr}%header{link}\n' |
+jq -r '.[] | [(.pull_request != null),.state,.user.login,.html_url,.comments,.title,.body[:160]] | @tsv'
+```
+
+Read plausible matches in context. Credit matches by author and returned `html_url`. For no match, use `[Issues and PRs](URL) on page 1 showed ...` with the actual API URL above. Flag failed reads, truncated results and unread pages.
+
+**Checking a proof receipt or pending PR.** On the first GET of `/repos/{owner}/{repo}/commits/{sha}` at the merge or head SHA, filter in the same command. Print the file index and the entry proof together. Avoid dumping all patches. Adapt the selector to the target.
+
+```sh
+jq -r '.files[] | (.patch // "") as $p |
+  ([.filename,.status,.additions,($p | split("\n") | map(select(startswith("+"))) | length)] | @tsv),
+  (select(.filename | endswith("/Solution.lean")) | $p)'
+```
+
+Only a complete added-file patch shows the whole file. Follow imports to the actual proof using the returned paths. Read missing context at that SHA or specify what remains unchecked.
+
 **Checking MathOverflow or other Stack Exchange discussions.** For each cross-post use `curl --compressed` on `https://api.stackexchange.com/2.3/questions/{id}?site={site}&filter=withbody` and insert `/answers` before `?` for replies. Use each site's own ID and site key. Check `answer_count` and `has_more`, cite relevant authors and answers, and flag unread pages. Compare the argument with the target even for an accepted answer. For a pinned revision use `/posts/{id}/revisions` with the same parameters and match the revision number and body.
 
 **Drafting a GitHub issue or PR reply.** Apply [Prove's draft checks](../lean4human-prove/SKILL.md#collaborate-when-stuck) even in chat. Separate the standalone GitHub Markdown from your explanation. Use `$...$` for inline math and `$$` on separate lines for displays. A draft request alone never authorizes posting.
@@ -61,13 +81,12 @@ A request for research directions, a generalization or a next experiment alone s
 
 1. Identify the exact proved statement, original proposer, proof contributor and fixed revision. When a source credits a solution, follow that lead before proposing work. Search the credited project's public sources by paper identifier or theorem name if the link is missing.
    When comparing Lean work under a request cap, start with the supplied problem IDs. Check each declaration and proof body for placeholders before tracing imports.
-   For a site receipt or pending PR, first use `GET /repos/{owner}/{repo}/commits/{sha}` with the merge or head SHA. Inspect file paths and patches together. Only a complete added-file patch shows the whole file. Follow imports to the actual proof. Never guess module paths. Read missing context at that SHA or leave the step unchecked.
    Check which hypotheses the proof steps and cited lemmas actually need. Cite what carries over and identify the first step that still needs work. If the proof is unavailable, say what you could verify and keep any proposed gap provisional.
    **Before recommending a lemma as new work**, inspect `references[].url` for a topic covering that step. If linked, spend a read on `GET /repos/{owner}/{linked-repo}/issues?state=all&per_page=100` before looking up its site status. Even an unproved topic may have a proof PR. Link and credit it, compare assumptions and separate the remaining integration work. If unchecked, name that lookup and keep the gap provisional.
    Before recommending a direct Lean call to an external theorem, check the topic's `lean/targets.json` at `target.baselineSha` and the pinned verifier's import rules. Confirm the allowed revision provides the declaration. If unchecked, keep direct reuse conditional.
    When imports are restricted, reserve reads for a related accepted proof from the same paper, including a disproof. Before proposing a port, look for the needed intermediate lemma there and check its imports and hypotheses. Identify the first lemma or construction to port. Credit the adaptation and its sources. Check reuse terms before copying code.
    To find related entries, search `GET /api/v1/problems?status=all&q=<encoded term>&limit=50` early. Shortlist by `.problems[] | {problemId,title,status,literature}`. Keep `nextBefore` and flag any unread pages. A failed filter leaves coverage unknown. Before spending reads on a solved variant, check the closest match even if marked unproved. Compare statements, domains, exceptions and proof receipts. For equivalent targets check both discussions for prior work. A title alone leaves equivalence unverified. Test any newly included inputs before proposing a transfer or a follow-up.
-   Once the proposed topic is known, check its **issues and pull requests together** (`GET /repos/{owner}/{repo}/issues?state=all&per_page=100`). When filtering, keep `user.login`, `html_url`, `state`, `comments` and `pull_request` alongside the evidence. Entries with `pull_request` are PRs. Cite the returned URL and author. For accepted background results, use the site receipt and save this lookup for the follow-up.
+   Once the proposed topic is known, check for prior contributions as above. For accepted background results, use the site receipt and save this lookup for the follow-up.
    For prior arguments on an unproved topic, read the public `lean/preparation/{target.id}/audit.json` directly at `target.baselineSha` if available. Check the reviewer's examples and boundary cases across languages. Link and credit any argument that settles the proposed step. Check formal acceptance separately. If the audit is missing, leave its coverage open.
    Read relevant discussions and recent comments. Under a request cap, read replies on the closest matching thread before fetching adjacent proofs, even if the thread is closed. If relevant replies remain unread, check them first on resumption and keep the proposal conditional. Credit and link partial proofs, failed routes and computations even on an `unproved` topic. Identify what remains beyond them. Distinguish reported checks from source you inspected and site acceptance. If coverage is incomplete, flag missing checks before recommending a fresh submission.
    Link any matching pending submission. Before suggesting extensions, inspect its head revision within budget. Name a proof step to review, what to compare it against and what would settle that check. Separate what you inspected from what still needs verification. If the source is unavailable, identify the missing file or check and limit the assessment to the evidence you have.
