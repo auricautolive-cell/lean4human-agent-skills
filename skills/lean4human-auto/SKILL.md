@@ -41,12 +41,15 @@ Choose the subject and next candidate autonomously when unspecified. Apply any s
 
 ## Explore a public result
 
-**Auditing a Lean4Human source.** Read the cited editions first. Then use a remaining request for the combined issues and PRs query under **Checking for prior contributions** before giving a recommendation. Even when the site says `unproved`, link and credit any matching proof or disproof PR. Distinguish submission from acceptance. If the query is unavailable, flag unchecked submissions.
+**Auditing a Lean4Human source.** Read the cited editions first. On the first public PDF fetch use `curl -qfsSL --proto '=https' --max-redirs 1` to follow a publisher redirect without a separate probe. Count both requests if redirected. Set `--max-redirs 0` for a single remaining request. Then use a remaining request for the combined issues and PRs query under **Checking for prior contributions** before giving a recommendation. Even when the site says `unproved`, link and credit any matching proof or disproof PR. Distinguish submission from acceptance. If the query is unavailable, flag unchecked submissions.
+
+For research recommendations, budget for the combined query and replies to a relevant discussion. Read and credit any follow-up that changes the next step or report which replies remain unchecked.
 
 For a targeted check, filter **before terminal output**, even with one request per paper. Pipe each PDF directly through text extraction and a page or passage selector. Print only relevant excerpts with locators, title, version, definitions and qualifications. Do not dump full text or encoded files. Adapt the page numbers below.
 
 ```sh
-curl -fsS "$url" | pdftotext -layout - - | awk 'BEGIN {RS="\f"} NR==1 || NR==4 || NR==9 {print "PDF page", NR; print}'
+set -o pipefail
+curl -qfsSL --proto '=https' --max-redirs 1 -w '%{stderr}redirects=%{num_redirects}\n' "$url" | pdftotext -layout - - | awk 'BEGIN {RS="\f"} NR==1 || NR==4 || NR==9 {print "PDF page", NR; print}'
 ```
 
 Check printed locators. Widen incomplete excerpts or flag missing evidence. Inspect the rendered formula and definition if extraction can lose marks such as overbars, indices or primes. Flag any unresolved ambiguity. Full reviews and inventories still require the whole edition.
@@ -64,7 +67,8 @@ Reserve a read for a decisive estimate's proof. Recompute it over the stated ran
 **Reading a scan.** In a text terminal use OCR on the first fetch of a scanned page. Set `url` and the PDF page number `page`, then run:
 
 ```sh
-curl -fsS "$url" | pdftoppm -f "$page" -l "$page" -singlefile -scale-to 2000 -png | tesseract stdin stdout
+set -o pipefail
+curl -qfsSL --proto '=https' --max-redirs 1 -w '%{stderr}redirects=%{num_redirects}\n' "$url" | pdftoppm -f "$page" -l "$page" -singlefile -scale-to 2000 -png | tesseract stdin stdout
 ```
 
 Quote a few readable words with the page number. Separate OCR from visual inspection. Encoded image data alone cannot support a reading. Check unclear symbols and missing qualifiers in a page viewer. Without a readable page, leave those details open and credit any secondary interpretation separately.
@@ -98,7 +102,7 @@ gh api -i 'repos/OWNER/REPO/issues?state=all&per_page=100' --jq '.[] |
   [(.pull_request != null),.state,.user.login,.html_url,.comments,.title,.body[:160]] | @tsv'
 ```
 
-Read plausible matches in context. Credit matches by author and returned `html_url`. For no match, link the combined query at `https://api.github.com/repos/OWNER/REPO/issues?state=all&per_page=100` and specify pages checked. Flag failed reads, truncated results and unread pages.
+Before recommending work on a matching issue with replies, read `repos/OWNER/REPO/issues/NUMBER/comments?per_page=100` or flag unread replies. Credit matches by author and returned `html_url`. For no match, link the combined query at `https://api.github.com/repos/OWNER/REPO/issues?state=all&per_page=100` and specify pages checked. Flag failed reads, truncated results and unread pages.
 
 **Checking MathOverflow or other Stack Exchange discussions.** For each cross-post use `curl --compressed` on `https://api.stackexchange.com/2.3/questions/{id}?site={site}&filter=withbody` and insert `/answers` before `?` for replies. Use each site's own ID and site key. Check `answer_count` and `has_more`, cite relevant authors and answers, and flag unread pages. Compare the argument with the target even for an accepted answer. For a pinned revision use `/posts/{id}/revisions` with the same parameters and match the revision number and body.
 
