@@ -45,6 +45,8 @@ Choose the subject and next candidate autonomously when unspecified. Apply any s
 
 For public GitHub reads use `gh api` when configured and allowed, or the equivalent public REST endpoint with curl. Keep the same request budget.
 
+**Comparing a discussion with an accepted construction.** Use the full supplied problem ID unchanged at `GET /api/v1/problems/{problemId}`. Reserve reads for the issue replies and the proof at the accepted revision. In the first source read, select the definitions and their values by declaration or pattern across the file. A fixed prefix can miss the construction. Check the proposed equivalence on both actual inputs, allowing any relabeling the question permits.
+
 **Checking a proof receipt or pending PR.** For an accepted Lean4Human result start with `acceptedSolution.mergeSha` from the problem detail. For a pending PR use its head SHA. Reserve the next read for the proof behind a short entry point.
 
 ```sh
