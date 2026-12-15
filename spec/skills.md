@@ -78,6 +78,9 @@ Set each skill’s `metadata.version` to the version in the four native manifest
 
 ## Acceptance
 
+- When a paper's abstract and verified public PDF are both available, browsing, recommendations, research and proof citations link directly to the PDF of the cited version. Keep the locator separate and retain links to code, discussions and receipts. Reuse verified downloads within the read budget. A login page, expired link or different edition calls for a verified fallback and disclosure of unchecked evidence.
+- Given a new arXiv inventory with a verified versioned PDF and an abstract link in the draft, keep the stable work URL in `paperIdentity`. Use the exact PDF URL for `sourceUrl` and the binding reference, with the digest and quotation from those bytes. A verified fixed text edition also works. A landing page alone cannot supply submission evidence. Revisions and reviews retain the assigned file even when another format exists. A missing or mismatched file still yields an incomplete review.
+
 - Inspect missing, malformed, locked and stopped watcher directories. The owner can distinguish HTTP readiness from WebSocket readiness, a disconnected or superseded client from a normal stop, and a completion-only run from a session. No diagnostic read creates files, starts a session or changes pending work. Verify a direct empty claim, a private offer A followed by assignment B, and lost-response recovery. Never print account, credentials, assignment handles or report content. [Watcher diagnostics](https://github.com/the-omega-institute/lean4human-agent-skills/issues/208)
 
 - Starting a continuous run gives one scope notice before any write and proceeds without a reply. An eligible public revision in a bare run can proceed under the same recorded scope. Resuming after an explicit restriction preserves that restriction. A permission or approval error blocks its own operation.
