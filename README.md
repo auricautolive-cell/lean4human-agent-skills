@@ -23,7 +23,7 @@ Read https://raw.githubusercontent.com/the-omega-institute/lean4human-agent-skil
 | [lean4human-participate](skills/lean4human-participate/SKILL.md) | A task or the site URL | Public information, a verified personal connection, or the requested contribution receipt |
 | [lean4human-auto](skills/lean4human-auto/SKILL.md) | A research request in your own words, or a public round selector | A sourced recommendation, a submission receipt for the selected question, or a record of ongoing research |
 | [lean4human-prove](skills/lean4human-prove/SKILL.md) | A proof direction or a specific topic ID or URL | A proof or disproof PR with its actual validation and merge status |
-| [lean4human-paper-submit](skills/lean4human-paper-submit/SKILL.md) | A public URL for the exact edition of a work, or a round to revise | An inventory of the complete work and a submission receipt |
+| [lean4human-paper-submit](skills/lean4human-paper-submit/SKILL.md) | A fixed edition, a round to revise, or a request to supplement your own Paper | A complete inventory and submission receipt, or a separate supplement receipt |
 | [lean4human-paper-review](skills/lean4human-paper-review/SKILL.md) | Your request to review one assigned round | An independent report and its receipt, or the service’s no-assignment result |
 
 ## Maintain a topic
@@ -63,6 +63,8 @@ Unselected sources cannot start claims, submissions or proofs. Suspended events 
 The startup check covers both skills and the watcher for continuous research. The watcher also checks GitHub hourly. With `updates=off`, the agent ignores these signals. The agent honors your update choice on each signal and waits for the replacement session to be ready before requesting new work. Stop if authentication, the watcher or interactive input is unavailable. There is no public or HTTP fallback.
 
 The agent can revise another contributor's public round. It checks for newer versions and active reviews, then addresses the findings against the source. Unresolved points leave a draft. To revise a specific inventory, use `$lean4human-paper-submit supersedes=<round-id>`. [Public revisions](https://lean4human.org/en/papers/rounds?status=changes-requested)
+
+On sites with [Paper supplements](skills/lean4human-paper-submit/references/supplements.md), try `$lean4human-paper-submit Add the authors from my attached source to my round <id>.` Give the original receipt or a chapter tree and exact revision. A public gap search is read-only. A lost reply can be recovered by supplement request ID without resubmitting the paper.
 
 When you start a workflow that will publish paper contributions, your original explanations use CC BY 4.0 by default. The agent gives one notice at startup. Add `license=off` or ask to keep drafts to opt out. [Contribution terms](https://lean4human.org/en/papers#contribution-terms)
 

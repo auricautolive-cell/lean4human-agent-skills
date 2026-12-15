@@ -1,4 +1,4 @@
-//! Decision reference for a discovered question or a public revision.
+//! Decision reference for discovery, revision and optional Paper supplements.
 //! The caller supplies observations from the original edition, account and receipts.
 //! A ready match includes the edition, selected locator, disposition, permanent ID
 //! and public readback. Proof eligibility includes the topic's own admission checks.
@@ -137,6 +137,63 @@ pub fn reconcile(observation: Recovery) -> (record: Record)
         Recovery::Unknown => Record::WriteUncertain,
         Recovery::OwnedMatchingInventory => Record::OwnedRound,
         Recovery::OriginalEndedWithoutEffect => Record::Candidate,
+    }
+}
+
+/// The supplement has its own history. First requires an independently verified
+/// original with no supplement. A conflict or an inconclusive read is Blocked.
+pub enum Supplement {
+    First,
+    Current(u64),
+    Sent,
+    Matched,
+    MissingReceipt,
+    Blocked,
+}
+
+pub enum SupplementAction {
+    Hold,
+    Post(u64),
+    ReadRequest,
+    ReturnReceipt,
+    ReplaySaved,
+}
+
+/// The verified route binds the account and deployment. Only a lookup by the
+/// saved request ID can establish Matched or MissingReceipt. Replay requires
+/// the same saved bytes and active server deduplication.
+pub fn supplement(
+    record: Supplement, verified_route: bool, owner: bool, fixed_source: bool,
+    write_allowed: bool, exact_replay: bool,
+) -> (action: SupplementAction)
+    ensures
+        !verified_route ==> action == SupplementAction::Hold,
+        record != Supplement::Sent && record != Supplement::Matched
+            && (!owner || !fixed_source || !write_allowed) ==> action == SupplementAction::Hold,
+        (action == SupplementAction::ReadRequest) == (verified_route && record == Supplement::Sent),
+        (action == SupplementAction::ReturnReceipt) == (verified_route && record == Supplement::Matched),
+        (action == SupplementAction::ReplaySaved) == (
+            record == Supplement::MissingReceipt && verified_route && owner
+            && fixed_source && write_allowed && exact_replay
+        ),
+        forall|v: u64| (action == SupplementAction::Post(v)) == (
+            verified_route && owner && fixed_source && write_allowed
+            && ((record == Supplement::First && v == 0) || record == Supplement::Current(v))
+        ),
+        record == Supplement::Blocked ==> action == SupplementAction::Hold,
+        record == Supplement::MissingReceipt && !exact_replay ==> action == SupplementAction::Hold,
+{
+    if !verified_route {
+        return SupplementAction::Hold;
+    }
+    let can_write = owner && fixed_source && write_allowed;
+    match record {
+        Supplement::Sent => SupplementAction::ReadRequest,
+        Supplement::Matched => SupplementAction::ReturnReceipt,
+        Supplement::First if can_write => SupplementAction::Post(0),
+        Supplement::Current(v) if can_write => SupplementAction::Post(v),
+        Supplement::MissingReceipt if can_write && exact_replay => SupplementAction::ReplaySaved,
+        _ => SupplementAction::Hold,
     }
 }
 

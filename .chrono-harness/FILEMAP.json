@@ -801,7 +801,12 @@
       "owner": "host",
       "surface": "product",
       "cost": "unmeasured",
-      "edges": [],
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:discovery-decisions-tests"
+        }
+      ],
       "verification": {
         "role": "data",
         "roots": []
@@ -820,6 +825,22 @@
     },
     {
       "path": "skills/lean4human-paper-submit/SKILL.md",
+      "owner": "host",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:discovery-decisions-tests"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "skills/lean4human-paper-submit/references/supplements.md",
       "owner": "host",
       "surface": "product",
       "cost": "unmeasured",
