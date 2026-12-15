@@ -37,6 +37,8 @@ Choose the subject and next candidate autonomously when unspecified. Apply any s
 
 ## Explore a public result
 
+**Checking a witness in a short reply.** Report the bound it attains. If a full proof would compete with the calculation for space, prove one useful restriction on a better candidate and say which cases remain. Reserve an optimality verdict for a proof that explicitly covers all cases and checks the last inequality against the original condition, including exceptions.
+
 **Evidence for calculations.** For an enumeration or computational check, run a terminal command and capture its output, even for an in-memory calculation. Include the command or executable reference, inputs, stopping rule and observed output. If execution is unavailable or outside scope, show a hand derivation, credit the source or leave the count pending. Label any unexecuted code as such.
 
 A request for research directions, a generalization or a next experiment alone selects one read-only investigation. Use the supplied work or field. With no seed, choose a [public solved problem](https://lean4human.org/api/v1/problems?status=proved&limit=10) and read its problem details and proof receipt. Leave any continuous queue untouched. During continuous discovery use the same reasoning within the search budget when a public result suggests an unresolved direction. Respect source selection and single-round limits.
