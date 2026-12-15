@@ -152,7 +152,7 @@ impl<'a> Client<'a> {
         ))
     }
 
-    // verus-boundary 6bf79a12710486a16677eddff2a3651ab3026469223320895b2cfc478ab4a2be Parse coordinator commands, persist outgoing transitions and relay explicit claims.
+    // verus-boundary b2f3cd05814ccabb99465cc54d0ab69c396cfc0f9728d833a11898f1c4c76262 Parse coordinator commands, persist outgoing transitions and relay explicit claims.
     fn control(
         &mut self,
         line: &str,
@@ -254,6 +254,16 @@ impl<'a> Client<'a> {
                 }
                 emit(
                     &json!({"type":"claim","request_id":id,"status":action}),
+                    out,
+                )?;
+                return Ok(None);
+            }
+            ["release", _] => {
+                if claim::release(self.config, &mut self.history, id, execute).is_err() {
+                    return invalid("invalid_state");
+                }
+                emit(
+                    &json!({"type":"claim","request_id":id,"status":"released"}),
                     out,
                 )?;
                 return Ok(None);
@@ -909,6 +919,121 @@ mod tests {
         assert_eq!(fs::read(cfg.state.join("events.json")).unwrap(), snapshot);
         fs::remove_file(cfg.state.join("run.json")).unwrap();
         fs::remove_file(cfg.state.join("claim.json")).unwrap();
+        cleanup(&cfg);
+    }
+
+    #[test]
+    fn releases_closed_review_without_changing_the_dispatch_protocol() {
+        let cfg = fixture();
+        let mut c = start(&cfg, History::default());
+        let mut out = vec![];
+        let subscribe = command(&mut c, "subscribe review-only review");
+        c.frame(
+            json!({"type":"ready","version":2,"session":subscribe["session"],
+                "requestId":"review-only","tasks":subscribe["tasks"]}),
+            &mut out,
+        )
+        .unwrap();
+        let mut offered = offer("offered");
+        offered["delivery"]["candidate"] =
+            json!({"id":"A","task":"review","event_id":"review:A:pending"});
+        let received = c.frame(offered.clone(), &mut out).unwrap().unwrap();
+        let mut receipt = reply(&received, "received");
+        receipt["delivery"]["candidate"] = offered["delivery"]["candidate"].clone();
+        c.frame(receipt, &mut out).unwrap();
+        let accepted = command(&mut c, &format!("accept begin {ID}"));
+        let mut receipt = reply(&accepted, "accepted");
+        receipt["delivery"]["candidate"] = offered["delivery"]["candidate"].clone();
+        c.frame(receipt, &mut out).unwrap();
+        let snapshot = serde_json::to_value(&c.history).unwrap();
+
+        for (response, active, fail, releases, expected_reads) in [
+            (Value::Null, false, false, false, 0),
+            (
+                json!({"paper":{"id":"B"},"assignmentId":"ticket"}),
+                true,
+                false,
+                false,
+                2,
+            ),
+            (
+                json!({"paper":{"id":"B"},"assignmentId":"ticket"}),
+                false,
+                true,
+                false,
+                2,
+            ),
+            (
+                json!({"paper":{"id":"B"},"assignmentId":"ticket"}),
+                false,
+                false,
+                true,
+                2,
+            ),
+        ] {
+            let mut state = snapshot.clone();
+            state["claim"] = json!({
+                "request_id":"original","subject":"alice","service":"service",
+                "event_id":"review:A:pending","response":response
+            });
+            c.history = serde_json::from_value(state).unwrap();
+            save(&cfg.state, &c.history).unwrap();
+            let mut reads = Vec::new();
+            let reply = c
+                .control("release original", &mut out, &mut |cmd| {
+                    assert_eq!(cmd.get_program(), "nyxid");
+                    let args = cmd.get_args().collect::<Vec<_>>();
+                    assert_eq!(
+                        &args[4..],
+                        [
+                            "--method",
+                            "GET",
+                            "--via-service",
+                            "service",
+                            "--output",
+                            "json"
+                        ]
+                    );
+                    let path = args[3].to_str().unwrap();
+                    reads.push(path.to_owned());
+                    let response = match path {
+                        "api/v1/me" => json!({"subject":"alice","serviceId":"service"}),
+                        "api/v1/account/agent-activity" if fail => {
+                            return Err(io::Error::other("activity unavailable"))
+                        }
+                        "api/v1/account/agent-activity" if active => json!({
+                            "papers":[{"id":"B","assignment":{"assignmentId":"ticket"}}]
+                        }),
+                        "api/v1/account/agent-activity" => json!({"papers":[]}),
+                        _ => panic!("unexpected external command"),
+                    };
+                    Ok(Output {
+                        status: std::process::ExitStatus::from_raw(0),
+                        stdout: serde_json::to_vec(&response).unwrap(),
+                        stderr: vec![],
+                    })
+                })
+                .unwrap();
+            assert_eq!(reads.len(), expected_reads);
+            assert_eq!(load(&cfg).claim.is_none(), releases);
+            if releases {
+                assert!(reply.is_none());
+                c.history = load(&cfg);
+                assert_eq!(
+                    serde_json::to_value(&c.history).unwrap()["last_claim"]["resolution"],
+                    "reconciled"
+                );
+                let skip = command(&mut c, &format!("skip finish {ID}"));
+                assert_eq!(skip["type"], "skip");
+                assert_eq!(skip["deliveryId"], ID);
+                assert_eq!(load(&cfg).dispatch.unwrap().unresolved, Some(skip));
+            } else {
+                assert_eq!(reply.unwrap()["code"], "invalid_state");
+            }
+        }
+        assert!(String::from_utf8(out)
+            .unwrap()
+            .contains("\"status\":\"released\""));
         cleanup(&cfg);
     }
 
