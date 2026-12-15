@@ -39,6 +39,8 @@ Choose the subject and next candidate autonomously when unspecified. Apply any s
 
 ## Explore a public result
 
+**Before recommending an intermediate claim**, state its quantifiers, including which parameters may vary. Check both implications with the original target. If equivalent, label it as a reformulation and identify a concrete test or restricted case that can be checked separately. If either direction is unclear, say which and keep any claim of simplification provisional.
+
 **Evidence for calculations.** For a computational pilot, reserve space in the answer for **Run here** with the exact runnable command (full program or pinned source), inputs, stopping rule and observed output. Run it in the terminal, even for in-memory checks. Match every reported measurement, subtotal and exhaustive search to that output. In a short answer, trim tables first. If the replay still will not fit, narrow the claim to a directly checkable witness or hand argument and show the decisive steps. Credit external results. Label unexecuted code and leave unsupported conclusions pending.
 
 **Deciding whether to pursue a construction.** For a target requiring every sufficiently large input, reserve space for a coverage test. After checking the example, vary the adjustable part of that same construction. How many consecutive inputs can it reach before a constraint forces failure? Before claiming a gap, reapply the original inclusion rule after each change. Try concentrating all changes on one object so it drops out of the count. Give a witness or a bound covering all allowed choices, and label any extra restrictions.
