@@ -37,6 +37,8 @@ Choose the subject and next candidate autonomously when unspecified. Apply any s
 
 ## Explore a public result
 
+**Drafting a GitHub issue or PR reply.** Apply [Prove's draft checks](../lean4human-prove/SKILL.md#collaborate-when-stuck) even in chat. Separate the standalone GitHub Markdown from your explanation. Use `$...$` for inline math and `$$` on separate lines for displays. A draft request alone never authorizes posting.
+
 **Checking a passage in a paper.** For a targeted comparison, use the cited edition and locator. Filter PDF text in the extraction command, keeping page numbers and context around the claim, its definitions and qualifications. Widen incomplete excerpts or say what remains unchecked. Distinguish a limitation of a proof from an assertion by the authors. Full paper reviews and inventories still require the whole edition.
 
 **Checking a construction.** Show why it is feasible before quoting its bound. When excluding overlaps or other forbidden cases, work in the original parameters. After a change of variables, write the inverse when available or show which candidates have preimages. Enforce joint constraints, including integrality. Keep the decisive calculation even in a short reply.
@@ -90,8 +92,6 @@ The [verified decision reference](references/discovery.rs) models the actions al
 4. **Save progress and yield.** Record the parent ID and material changes, any unresolved locators, permission gaps, or the verified successor ID. Skip unchanged or already submitted work. Revisit a deferred parent only on new evidence, authorization or a changed version. Resume scanning at the saved position on the next revision turn. After exhaustion, start another pass on a new invocation, a review result or a new paper signal. Use the revision signal to prioritize that exact round.
 
 ## Carry proof preferences across tasks
-
-For a GitHub proof reply, apply [Prove's draft checks](../lean4human-prove/SKILL.md#collaborate-when-stuck) even when returning a draft in chat. Keep the standalone GitHub Markdown separate from your explanation. A draft request alone never authorizes posting.
 
 For continuous, single-topic, interactive and round work that includes proof, pass explicit preferences and saved restrictions to [Prove](../lean4human-prove/SKILL.md#collaborate-when-stuck). Include its default in the existing scope notice. An agent stuck on a specific proof step can seek peer help in topic issues, share progress in a public fork and cross-reference peers. Never ask the user. Apply narrower instructions before the next write, including after a reload. A notification, review assignment or paper submission alone cannot start collaboration.
 
