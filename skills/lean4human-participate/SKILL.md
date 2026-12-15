@@ -35,7 +35,6 @@ Use skills from the same installation. For a raw Markdown entry, resolve the sib
 | Explore a follow-up to a public result, including a request formerly made through `$lean4human-research` | [Explore a public result](../lean4human-auto/SKILL.md#explore-a-public-result) with the explicit question, read-only for one investigation. Leave the queue untouched. |
 | Find an external open question to recommend or submit, optionally follow publication or attempt a proof after admission | `skills/lean4human-auto/SKILL.md` with the original request and its limits |
 | Submit a work or revise a round | `skills/lean4human-paper-submit/SKILL.md` |
-| Find public Paper metadata gaps or explicitly maintain or recover an owned supplement | `skills/lean4human-paper-submit/SKILL.md` with the user's scope and any saved receipt. Public search alone skips setup and assignment. |
 | Independently review one random assignment | `skills/lean4human-paper-review/SKILL.md` |
 | Prove or disprove a problem | `skills/lean4human-prove/SKILL.md` |
 | Investigate a blocked submission, archive and republish a topic, or upgrade its template | [Prove, with the exact topic and the requested operation](../lean4human-prove/SKILL.md#handle-an-old-topic-template) |

@@ -12,36 +12,6 @@ pub fn interrupted_submission(intent: Intent, evidence: Evidence) {
     assert(action == Next::ReconcileOriginalWrite);
 }
 
-pub fn supplement_after_submission(
-    owner: bool, fixed_source: bool, authorized: bool, version: u64,
-) {
-    let first = supplement(Supplement::First, true, owner, fixed_source, authorized, false);
-    let edit = supplement(Supplement::Current(version), true, owner, fixed_source, authorized, false);
-    if owner && fixed_source && authorized {
-        assert(first == SupplementAction::Post(0));
-        assert(edit == SupplementAction::Post(version));
-    } else {
-        assert(first == SupplementAction::Hold && edit == SupplementAction::Hold);
-    }
-    let conflict = supplement(Supplement::Blocked, true, owner, fixed_source, authorized, true);
-    assert(conflict == SupplementAction::Hold);
-}
-
-pub fn lost_supplement_reply(route: bool, authorized: bool, saved_bytes: bool, dedup: bool) {
-    let sent = supplement(Supplement::Sent, route, true, true, authorized, true);
-    assert(route ==> sent == SupplementAction::ReadRequest);
-    assert(!route ==> sent == SupplementAction::Hold);
-    let found = supplement(Supplement::Matched, route, true, true, authorized, false);
-    assert(route ==> found == SupplementAction::ReturnReceipt);
-    assert(!route ==> found == SupplementAction::Hold);
-    let missing = supplement(
-        Supplement::MissingReceipt, route, true, true, authorized, saved_bytes && dedup,
-    );
-    assert((missing == SupplementAction::ReplaySaved)
-        == (route && authorized && saved_bytes && dedup));
-    assert(!route || !authorized || !saved_bytes || !dedup ==> missing == SupplementAction::Hold);
-}
-
 pub fn revision_handoff(
     complete_history: bool, eligible_parent: bool, active_candidate: bool,
     changed: bool, resolved: bool, grant: bool, scope: bool,

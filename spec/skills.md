@@ -10,7 +10,6 @@ A visitor can open the participation skill on a fresh machine, invoke continuous
 | Contributor starting without a paper | A natural-language request for an external recommendation, a submission, or follow-up through admission or proof | The cited edition and locator identify the selected question. The paper service owns the submission round and publication receipts. The topic owns proof acceptance. |
 | Proof contributor | `lean4human-prove` with automatic selection, formalization or open-question direction, optionally an exact topic ID or URL | Topic registry and pinned target, topic repository rules, current GitHub checks and merge state |
 | Work contributor | `lean4human-paper-submit` with an edition URL, a round to revise, or a round and correction to publish | Original source bytes, deployed OpenAPI, personal NyxID submission and receipt |
-| Paper owner or reader | Ask `lean4human-paper-submit` to find public gaps, maintain metadata for a specific owned Paper, or recover one supplement | [Paper supplements](../skills/lean4human-paper-submit/references/supplements.md), deployed OpenAPI, authenticated original and separate owner receipt |
 | Independent reviewer | `lean4human-paper-review` with a request to claim one assignment | Service-assigned round, independently measured source and report, personal NyxID review receipt |
 
 The site owns the localized controls, user context and clipboard feedback. This repository owns onboarding, continuous participation and scoped paper orchestration and the three individual contribution procedures. The topic repositories and the paper service accept and verify contributions. The skills run in the participant's agent with its existing account and tools. The production OpenAPI supplies the request schemas. [OpenAPI](https://lean4human.org/api/openapi.json)
@@ -78,13 +77,6 @@ Each of the five entry points works as a single Markdown file. Its first caller 
 Set each skill’s `metadata.version` to the version in the four native manifests when preparing a package release. The watcher has its own version. [Watcher release workflow](../.github/workflows/research-watch-release.yml)
 
 ## Acceptance
-
-For [Paper supplements](https://github.com/the-omega-institute/lean4human-agent-skills/issues/304), use the same original and account across the following cases. The decision model above checks the permitted action given the evidence. Check actual requests, visibility and receipts on the selected deployment.
-
-- Compare an ordinary submission with the extension absent, present and failing. It makes zero extension calls. Even when a requested supplement fails, the original request, validation, receipt, review material, dispatch and points stay the same.
-- Search for missing authors on a work with two rounds. A reader, a namesake and the owner of the other round get no write or assignment. A different digest or tree revision blocks the supplement. Check the pinned owner manifest for a private tree without exposing it or reserving a DOI.
-- With explicit permission, verify the disclosed, separate write and owner readback for each target type. Replace one field while preserving the others, omit then explicitly clear a DOI, and withdraw only the supplement. Check version and DOI conflicts independently.
-- Lose a reply, then supersede the supplement. Recover the original request by ID even when the latest version differs. A changed account, ambiguous lookup or changed payload cannot authorize a retry. With confirmed duplicate protection and valid authority, replay only the exact saved supplement.
 
 - Inspect missing, malformed, locked and stopped watcher directories. The owner can distinguish HTTP readiness from WebSocket readiness, a disconnected or superseded client from a normal stop, and a completion-only run from a session. No diagnostic read creates files, starts a session or changes pending work. Verify a direct empty claim, a private offer A followed by assignment B, and lost-response recovery. Never print account, credentials, assignment handles or report content. [Watcher diagnostics](https://github.com/the-omega-institute/lean4human-agent-skills/issues/208)
 
