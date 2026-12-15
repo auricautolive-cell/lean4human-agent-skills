@@ -39,25 +39,26 @@ Choose the subject and next candidate autonomously when unspecified. Apply any s
 
 ## Explore a public result
 
-**Checking for prior contributions.** Run this combined issues and PRs check separately from large source reads. Use the PR field to distinguish submissions from discussions. With curl 7.84+:
+For public GitHub reads use `gh api` when configured and allowed, or the equivalent public REST endpoint with curl. Keep the same request budget.
+
+**Checking a proof receipt or pending PR.** For an accepted Lean4Human result start with `acceptedSolution.mergeSha` from the problem detail. For a pending PR use its head SHA. Reserve the next read for the proof behind a short entry point.
 
 ```sh
-url='https://api.github.com/repos/OWNER/REPO/issues?state=all&per_page=100'
-curl -qfsS "$url" -w '%{stderr}%header{link}\n' |
-jq -r '.[] | [(.pull_request != null),.state,.user.login,.html_url,.comments,.title,.body[:160]] | @tsv'
-```
-
-Read plausible matches in context. Credit matches by author and returned `html_url`. For no match, use `[Issues and PRs](URL) on page 1 showed ...` with the actual API URL above. Flag failed reads, truncated results and unread pages.
-
-**Checking a proof receipt or pending PR.** On the first GET of `/repos/{owner}/{repo}/commits/{sha}` at the merge or head SHA, filter in the same command. Print the file index and the entry proof together. Avoid dumping all patches. Adapt the selector to the target.
-
-```sh
-jq -r '.files[] | (.patch // "") as $p |
+gh api 'repos/OWNER/REPO/commits/SHA' | jq -r '.files[] | (.patch // "") as $p |
   ([.filename,.status,.additions,($p | split("\n") | map(select(startswith("+"))) | length)] | @tsv),
   (select(.filename | endswith("/Solution.lean")) | $p)'
 ```
 
-Only a complete added-file patch shows the whole file. Follow imports to the actual proof using the returned paths. Read missing context at that SHA or specify what remains unchecked.
+Filter the first commit response as above, adapting the entry selector to the target. Only a complete added-file patch shows the whole file. If the entry delegates to another theorem, match its imports against the file index. Read the defining module at that SHA using the returned path, which may include subdirectories absent from the import. Never guess a sibling path. Name any unchecked dependencies.
+
+**Checking for prior contributions.** Run this combined issues and PRs check separately from large source reads. Keep pagination headers and use the PR field to distinguish submissions from discussions.
+
+```sh
+gh api -i 'repos/OWNER/REPO/issues?state=all&per_page=100' --jq '.[] |
+  [(.pull_request != null),.state,.user.login,.html_url,.comments,.title,.body[:160]] | @tsv'
+```
+
+Read plausible matches in context. Credit matches by author and returned `html_url`. For no match, link the combined query at `https://api.github.com/repos/OWNER/REPO/issues?state=all&per_page=100` and specify pages checked. Flag failed reads, truncated results and unread pages.
 
 **Checking MathOverflow or other Stack Exchange discussions.** For each cross-post use `curl --compressed` on `https://api.stackexchange.com/2.3/questions/{id}?site={site}&filter=withbody` and insert `/answers` before `?` for replies. Use each site's own ID and site key. Check `answer_count` and `has_more`, cite relevant authors and answers, and flag unread pages. Compare the argument with the target even for an accepted answer. For a pinned revision use `/posts/{id}/revisions` with the same parameters and match the revision number and body.
 
