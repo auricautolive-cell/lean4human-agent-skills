@@ -41,7 +41,17 @@ Choose the subject and next candidate autonomously when unspecified. Apply any s
 
 ## Explore a public result
 
-**Auditing a Lean4Human source.** Read the requested papers first. Then use a remaining request for the combined issues and PRs query under **Checking for prior contributions** before giving a recommendation. Even when the site says `unproved`, link and credit any matching proof or disproof PR. Distinguish submission from acceptance. If the query is unavailable, flag unchecked submissions.
+**Auditing a Lean4Human source.** Read the cited editions first. Then use a remaining request for the combined issues and PRs query under **Checking for prior contributions** before giving a recommendation. Even when the site says `unproved`, link and credit any matching proof or disproof PR. Distinguish submission from acceptance. If the query is unavailable, flag unchecked submissions.
+
+For a targeted check, extract relevant pages or labels in one pass. Keep title, version, definitions and qualifications. Never print or replay an encoded PDF. Adapt the example to the source.
+
+```sh
+curl -fsS "$url" | pdftotext -layout - - | awk 'BEGIN {RS="\f"} NR==1 || NR==4 || NR==9 {print "PDF page", NR; print}'
+```
+
+Check printed locators. Widen incomplete excerpts or flag missing evidence. Inspect the rendered formula and definition if extraction can lose marks such as overbars, indices or primes. Flag any unresolved ambiguity. Full reviews and inventories still require the whole edition.
+
+Reserve a read for a decisive estimate's proof. Recompute it over the stated range. Keep an unchecked or flawed step conditional unless independently proved. Distinguish gaps in the proof from the authors' claims. A gap alone does not refute a claim.
 
 **Before estimating a remainder**, test whether the same obstruction applies to other allowed classes. Try a simple transformation of the first family. Check boundary cases and overlap, then compare the sizes of the families. State exactly what remains after accounting for them.
 
@@ -93,8 +103,6 @@ Read plausible matches in context. Credit matches by author and returned `html_u
 **Checking MathOverflow or other Stack Exchange discussions.** For each cross-post use `curl --compressed` on `https://api.stackexchange.com/2.3/questions/{id}?site={site}&filter=withbody` and insert `/answers` before `?` for replies. Use each site's own ID and site key. Check `answer_count` and `has_more`, cite relevant authors and answers, and flag unread pages. Compare the argument with the target even for an accepted answer. For a pinned revision use `/posts/{id}/revisions` with the same parameters and match the revision number and body.
 
 **Drafting a GitHub issue or PR reply.** Apply [Prove's draft checks](../lean4human-prove/SKILL.md#collaborate-when-stuck) even in chat. Separate the standalone GitHub Markdown from your explanation. Use `$...$` for inline math and `$$` on separate lines for displays. A draft request alone never authorizes posting.
-
-**Checking a passage in a paper.** When a reported estimate decides the answer, reserve a read for the original proof. Recompute the decisive step over the stated range. If unchecked or flawed, keep the inference conditional unless you supply an independent argument. A gap alone does not refute the claim. Use the cited edition and locator. Filter PDF text in the extraction command, keeping page numbers and context around the claim, its definitions and qualifications. When a distinction depends on notation that text extraction can lose (overbars, indices, primes), inspect the rendered formula and its definition before confirming a match. If unavailable, flag the exact ambiguity. Widen incomplete excerpts or say what remains unchecked. Distinguish a limitation of a proof from an assertion by the authors. Full paper reviews and inventories still require the whole edition.
 
 **Checking a construction.** Show why it is feasible before quoting its bound. When excluding overlaps or other forbidden cases, work in the original parameters. After a change of variables, write the inverse when available or show which candidates have preimages. Enforce joint constraints, including integrality. Keep the decisive calculation even in a short reply.
 
