@@ -54,7 +54,7 @@ fn request_id(s: &str) -> bool {
     (1..=64).contains(&s.len()) && s.bytes().all(|b| policy::id_byte(b) || b == b'_')
 }
 
-// verus-boundary d4553b6b00a0e2661f59702a108e7d9a1a49b63ac5cdcde774f2801984ee961f Read the personal access response and extract the ticket for the configured subject and service.
+// verus-boundary 176a5da00941e8e2694fe1332b006ea092827ae07dfc99d5b6957a864e7b764d Read the personal access response and extract the ticket for the configured subject and service.
 fn ticket(
     config: &Config,
     session: &str,
@@ -64,7 +64,10 @@ fn ticket(
     let data = personal_json(config, &path, execute)?;
     if !policy::verified_route(
         data["subject"].as_str() == config.subject.as_deref(),
-        data["serviceId"].as_str() == config.service.as_deref(),
+        config
+            .signed_service
+            .as_deref()
+            .is_some_and(|id| data["serviceId"] == id),
     ) || !policy::matches_dispatch(
         data["version"].as_u64().unwrap_or_default(),
         data["session"] == session,
@@ -665,6 +668,7 @@ mod tests {
             session: true,
             subject: Some("alice".into()),
             service: Some("service".into()),
+            signed_service: Some("service".into()),
             tasks: BTreeSet::from([Task::Discovery]),
             ..Default::default()
         };
@@ -780,6 +784,28 @@ mod tests {
             })
         };
         assert_eq!(get(access.clone()).unwrap(), ID);
+        let mut catalog = config.clone();
+        catalog.signed_service = Some("canonical".into());
+        assert!(ticket(&catalog, route, &mut |_| Ok(Output {
+            status: std::process::ExitStatus::from_raw(0),
+            stdout: serde_json::to_vec(&access).unwrap(),
+            stderr: vec![],
+        }))
+        .is_err());
+        let mut signed = access.clone();
+        signed["serviceId"] = json!("canonical");
+        assert_eq!(
+            ticket(&catalog, route, &mut |cmd| {
+                assert_eq!(cmd.get_args().nth(7).unwrap(), "service");
+                Ok(Output {
+                    status: std::process::ExitStatus::from_raw(0),
+                    stdout: serde_json::to_vec(&signed).unwrap(),
+                    stderr: vec![],
+                })
+            })
+            .unwrap(),
+            ID
+        );
         for (k, v) in [
             ("subject", json!("bob")),
             ("serviceId", json!("other")),

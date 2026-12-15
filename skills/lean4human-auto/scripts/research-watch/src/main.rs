@@ -47,6 +47,7 @@ struct Config {
     state: PathBuf,
     slug: Option<String>,
     service: Option<String>,
+    signed_service: Option<String>,
     subject: Option<String>,
     ack: Option<String>,
     session: bool,
@@ -202,7 +203,7 @@ fn valid_id(id: &str) -> bool {
     policy::valid_id(id.len(), id.bytes().take(160).all(policy::id_byte))
 }
 
-// verus-boundary a48df4538438f8253d3cd15e3b2b46e196abf37ff974d7e6bee0fdb762163c00 Read the CLI identity without printing profile fields or subprocess output.
+// verus-boundary 68c1e88a74714d379b212f7875354fcdd7d06517d2abafcb76e18e55e64e2d47 Read the CLI identity without printing profile fields or subprocess output.
 fn require_login(
     config: &Config,
     execute: &mut impl FnMut(&mut Command) -> io::Result<Output>,
@@ -216,7 +217,10 @@ fn require_login(
         .as_str()
         .filter(|s| !s.trim().is_empty())
         .ok_or(LOGIN_HELP)?;
-    if !config.service.as_deref().is_some_and(valid_id)
+    if !config
+        .service
+        .as_deref()
+        .is_some_and(|id| valid_id(id) && !id.starts_with('-'))
         || !config
             .subject
             .as_deref()
@@ -228,6 +232,85 @@ fn require_login(
         return Err("NyxID account mismatch. Use the personal connection and state directory for this account.".into());
     }
     Ok(())
+}
+
+// verus-boundary 653f73b05d3d9c0b81a1ef5035ff7be37473a4d01849aca6c7bae74ed9390f8a Read the selected account connection and its site's published identity before using the proxy.
+fn verify_connection(
+    config: &mut Config,
+    execute: &mut impl FnMut(&mut Command) -> io::Result<Output>,
+) -> Result<()> {
+    let service = config.service.as_deref().ok_or("missing NyxID service")?;
+    let slug = config.slug.as_deref().unwrap_or("lean4human");
+    let origin = format!("https://{}", if config.staging { STAGING } else { HOST });
+    let mut show = |kind: &str, id: &str| {
+        read_json(
+            Command::new("nyxid")
+                .env("NYXID_NO_UPDATE_CHECK", "1")
+                .args([kind, "show", id, "--output", "json"]),
+            "NyxID connection metadata",
+            execute,
+        )
+    };
+    let connection = show("service", service)?;
+    if connection["id"] != service
+        || connection["slug"] != slug
+        || connection["is_active"] != true
+        || connection["connected"] != true
+    {
+        return Err("NyxID connection is inactive or differs from the selected route".into());
+    }
+    let expected = match connection["source"].as_str() {
+        Some("custom") if connection["catalog_service_id"].is_null() => {
+            let legacy_origin = if config.staging {
+                "https://lean4human-lean4human-staging.apps.nyxid.ai"
+            } else {
+                "https://lean4human-lean4human.apps.nyxid.ai"
+            };
+            let endpoint = connection["endpoint_url"]
+                .as_str()
+                .unwrap_or_default()
+                .trim_end_matches('/');
+            if endpoint != origin && endpoint != legacy_origin {
+                return Err("NyxID custom connection targets another site".into());
+            }
+            service
+        }
+        Some("catalog") if connection["catalog_service_slug"] == slug => {
+            let id = connection["catalog_service_id"]
+                .as_str()
+                .filter(|id| valid_id(id))
+                .ok_or("missing NyxID catalog ID")?;
+            let catalog = show("catalog", slug)?;
+            if catalog["slug"] != slug
+                || catalog["base_url"]
+                    .as_str()
+                    .unwrap_or_default()
+                    .trim_end_matches('/')
+                    != origin
+            {
+                return Err("NyxID catalog targets another site".into());
+            }
+            let app = read_json(
+                Command::new("curl").args([
+                    "--disable",
+                    "--fail",
+                    "--silent",
+                    "--max-time",
+                    "20",
+                    &format!("{origin}/api/app"),
+                ]),
+                "Lean4Human site configuration",
+                execute,
+            )?;
+            if app["agentService"]["id"] != id || app["agentService"]["catalogSlug"] != slug {
+                return Err("site does not advertise this NyxID catalog connection".into());
+            }
+            id
+        }
+        _ => return Err("unrecognized NyxID connection or catalog binding".into()),
+    };
+    config.signed_service = Some(expected.to_owned());
+    verify_identity(config, execute)
 }
 
 // verus-boundary 33e3491ef41ebbad6bb973d734ad8c040d183b18ccfacf9cb265a9a7d52c3c58 Read an account endpoint through the configured NyxID proxy.
@@ -297,18 +380,30 @@ fn papers(mut fetch: impl FnMut(Option<&str>) -> Result<Value>) -> Result<Vec<Pa
     }
 }
 
-// verus-boundary e43c635bb781797f0411be38edb9b6319e012dfd604d7f563cfd80618b4e22e1 Verify the route from the identity response before fetching private activity.
+// verus-boundary 3c805513e5d0b65854ce24526ef7e6379220814d2f3129eb6393d9f81168fa17 Verify the route from the identity response before fetching private activity.
+fn verify_identity(
+    config: &Config,
+    execute: &mut impl FnMut(&mut Command) -> io::Result<Output>,
+) -> Result<()> {
+    let identity = personal_json(config, "api/v1/me", execute)?;
+    if !policy::verified_route(
+        identity["subject"].as_str() == config.subject.as_deref(),
+        config
+            .signed_service
+            .as_deref()
+            .is_some_and(|id| identity["serviceId"] == id),
+    ) {
+        return Err("existing NyxID connection failed subject or service ID comparison".into());
+    }
+    Ok(())
+}
+
+// verus-boundary f8ef655e40dc600be95f57a3e063c98a5b36316e32e1079db9d2c9b89b1dfd88 Verify the personal identity before paging through private activity.
 fn personal_activity(
     config: &Config,
     execute: &mut impl FnMut(&mut Command) -> io::Result<Output>,
 ) -> Result<Vec<Paper>> {
-    let identity = personal_json(config, "api/v1/me", execute)?;
-    if !policy::verified_route(
-        identity["subject"].as_str() == config.subject.as_deref(),
-        identity["serviceId"].as_str() == config.service.as_deref(),
-    ) {
-        return Err("existing NyxID connection failed subject or service ID comparison".into());
-    }
+    verify_identity(config, execute)?;
     papers(|before| {
         let mut path = "api/v1/account/agent-activity".to_owned();
         if let Some(before) = before {
@@ -404,7 +499,7 @@ fn acknowledge(dir: &Path, history: &mut History, event_id: &str) -> Result<()> 
     save(dir, history)
 }
 
-// verus-boundary f187d0733372bdc798a0efc7985266b92467f36800d35a9af6684203c5e55762 Lock the state directory and coordinate repeat reads with durable event delivery.
+// verus-boundary d40b7f8283ffec02af1a75e7eea1a1370280c6452dc0124832da8f292085b4d6 Lock the state directory and coordinate repeat reads with durable event delivery.
 fn run(
     config: &Config,
     execute: &mut impl FnMut(&mut Command) -> io::Result<Output>,
@@ -412,8 +507,10 @@ fn run(
     if config.diagnose {
         return emit(&diagnostics::report(&config.state), io::stdout().lock());
     }
+    let mut current = config.clone();
     if config.ack.is_none() {
         require_login(config, execute)?;
+        verify_connection(&mut current, execute)?;
     }
     fs::DirBuilder::new()
         .recursive(true)
@@ -425,7 +522,6 @@ fn run(
     if config.ack.is_some() {
         return run_locked(config);
     }
-    let mut current = config.clone();
     current.start_diagnostics();
     let result = run_locked(&current);
     current.observe(if result.is_err() {
