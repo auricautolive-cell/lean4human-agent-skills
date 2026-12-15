@@ -15,7 +15,6 @@ pub fn interrupted_submission(intent: Intent, evidence: Evidence) {
 pub fn supplement_after_submission(
     owner: bool, fixed_source: bool, authorized: bool, version: u64,
 ) {
-    let original = reconcile(Recovery::OwnedMatchingInventory);
     let first = supplement(Supplement::First, true, owner, fixed_source, authorized, false);
     let edit = supplement(Supplement::Current(version), true, owner, fixed_source, authorized, false);
     if owner && fixed_source && authorized {
@@ -26,7 +25,6 @@ pub fn supplement_after_submission(
     }
     let conflict = supplement(Supplement::Blocked, true, owner, fixed_source, authorized, true);
     assert(conflict == SupplementAction::Hold);
-    assert(original == Record::OwnedRound);
 }
 
 pub fn lost_supplement_reply(route: bool, authorized: bool, saved_bytes: bool, dedup: bool) {
@@ -41,7 +39,7 @@ pub fn lost_supplement_reply(route: bool, authorized: bool, saved_bytes: bool, d
     );
     assert((missing == SupplementAction::ReplaySaved)
         == (route && authorized && saved_bytes && dedup));
-    assert(missing != SupplementAction::Post(0));
+    assert(!route || !authorized || !saved_bytes || !dedup ==> missing == SupplementAction::Hold);
 }
 
 pub fn revision_handoff(

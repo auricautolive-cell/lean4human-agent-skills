@@ -168,6 +168,8 @@ pub fn supplement(
 ) -> (action: SupplementAction)
     ensures
         !verified_route ==> action == SupplementAction::Hold,
+        record != Supplement::Sent && record != Supplement::Matched
+            && (!owner || !fixed_source || !write_allowed) ==> action == SupplementAction::Hold,
         (action == SupplementAction::ReadRequest) == (verified_route && record == Supplement::Sent),
         (action == SupplementAction::ReturnReceipt) == (verified_route && record == Supplement::Matched),
         (action == SupplementAction::ReplaySaved) == (
@@ -179,6 +181,7 @@ pub fn supplement(
             && ((record == Supplement::First && v == 0) || record == Supplement::Current(v))
         ),
         record == Supplement::Blocked ==> action == SupplementAction::Hold,
+        record == Supplement::MissingReceipt && !exact_replay ==> action == SupplementAction::Hold,
 {
     if !verified_route {
         return SupplementAction::Hold;
