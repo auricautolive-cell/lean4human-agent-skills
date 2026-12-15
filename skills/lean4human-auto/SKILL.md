@@ -70,6 +70,8 @@ Read plausible matches in context. Credit matches by author and returned `html_u
 
 **Checking optimality.** If space is tight, prove one useful restriction on a better candidate and say which cases remain. Claim optimality only after covering all cases and checking the final inequality, including exceptions.
 
+**Before claiming a strengthening**, reserve a read for any credited prior solution in `references` (including `role: prior-solution`). Inspect intermediate lemmas, even private ones, before the final weakening. Compare definitions and indexing with the proposed variant. Cite and credit any matching step. If unchecked, limit the comparison to the sources inspected.
+
 **Checking external Lean evidence, including paper status.** Group citations by repository, revision and path. On the first GET of each pinned source, pipe the response to a numbered filter instead of printing the whole module. Adapt the range and names to cover every citation and its dependencies, for example `awk 'NR>=40 && NR<=80 || /import |namespace |specificName|sorry|admit/ {print NR, $0}'`. Include the full cited proof, relevant definitions and specialization steps. Widen incomplete excerpts or name unchecked dependencies. Distinguish a statement, a proof inspected in source and a verified build.
 
 **Before running an experiment to compare explanations**, state both predictions for the same input. Check nearby results, examples, tables and replies first. If these settle the comparison, credit them. Unless asked to replicate, change one assumption outside their scope and test the competing predictions there. A larger scan of overall successes can miss failures of a proposed construction. Check that construction separately.
