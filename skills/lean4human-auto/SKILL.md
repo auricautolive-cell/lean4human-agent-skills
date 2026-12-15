@@ -39,6 +39,8 @@ Choose the subject and next candidate autonomously when unspecified. Apply any s
 
 ## Explore a public result
 
+**Checking MathOverflow or other Stack Exchange discussions.** For each cross-post use `curl --compressed` on `https://api.stackexchange.com/2.3/questions/{id}?site={site}&filter=withbody` and insert `/answers` before `?` for replies. Use each site's own ID and site key. Check `answer_count` and `has_more`, cite relevant authors and answers, and flag unread pages. Compare the argument with the target even for an accepted answer. For a pinned revision use `/posts/{id}/revisions` with the same parameters and match the revision number and body.
+
 **Drafting a GitHub issue or PR reply.** Apply [Prove's draft checks](../lean4human-prove/SKILL.md#collaborate-when-stuck) even in chat. Separate the standalone GitHub Markdown from your explanation. Use `$...$` for inline math and `$$` on separate lines for displays. A draft request alone never authorizes posting.
 
 **Checking a passage in a paper.** For a targeted comparison, use the cited edition and locator. Filter PDF text in the extraction command, keeping page numbers and context around the claim, its definitions and qualifications. Widen incomplete excerpts or say what remains unchecked. Distinguish a limitation of a proof from an assertion by the authors. Full paper reviews and inventories still require the whole edition.
