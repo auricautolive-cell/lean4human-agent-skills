@@ -39,6 +39,8 @@ Choose the subject and next candidate autonomously when unspecified. Apply any s
 
 ## Explore a public result
 
+**Deciding whether to pursue a construction.** For a target requiring every sufficiently large input, reserve space for a coverage test. After checking the example, vary the adjustable part of that same construction. How many consecutive inputs can it reach before a constraint forces failure? Before claiming a gap, reapply the original inclusion rule after each change. Try concentrating all changes on one object so it drops out of the count. Give a witness or a bound covering all allowed choices, and label any extra restrictions.
+
 **Transferring a proof.** Write down the estimate that would make the strategy work on the new target. Before stopping at a missing hypothesis, try to disprove that estimate using the strongest relevant result in the cited sources. For averages, convert weights and normalization explicitly (for example by partial summation). Show the decisive comparison, including boundary inputs. Separate failure of one step, impossibility of the estimate and the status of the target.
 
 For public GitHub reads use `gh api` when configured and allowed, or the equivalent public REST endpoint with curl. Keep the same request budget.
