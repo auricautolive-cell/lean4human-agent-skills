@@ -39,6 +39,8 @@ Choose the subject and next candidate autonomously when unspecified. Apply any s
 
 ## Explore a public result
 
+**Following up on an accepted result.** Immediately after the problem detail, use `acceptedSolution.pullRequestNumber` to read `repos/OWNER/REPO/issues/NUMBER/comments?per_page=100`. The repository index gives counts only. Read the replies before broader searches. Check any matching argument and its pinned sources. Link and credit it separately from the proof accepted at `mergeSha`. If replies remain unchecked, flag that gap before recommending work.
+
 **Reading a scan.** In a text terminal use OCR on the first fetch of a scanned page. Set `url` and the PDF page number `page`, then run:
 
 ```sh
@@ -56,8 +58,6 @@ Quote a few readable words with the page number. Separate OCR from visual inspec
 **Transferring a proof.** Write down the estimate that would make the strategy work on the new target. Before stopping at a missing hypothesis, try to disprove that estimate using the strongest relevant result in the cited sources. For averages, convert weights and normalization explicitly (for example by partial summation). Show the decisive comparison, including boundary inputs. Separate failure of one step, impossibility of the estimate and the status of the target.
 
 For public GitHub reads use `gh api` when configured and allowed, or the equivalent public REST endpoint with curl. Keep the same request budget. For pagination use `gh api -i` or `curl -i` and separate headers from JSON before parsing. Writing headers to `/dev/stderr` can fail in a captured session.
-
-For a follow-up to an accepted result, use `acceptedSolution.pullRequestNumber` to read `repos/OWNER/REPO/issues/NUMBER/comments?per_page=100` after the problem detail. Later replies can settle the proposed step. Check the relevant reply's pinned source before older references. Credit the reply separately from the proof accepted at `mergeSha`.
 
 **Comparing a discussion with an accepted construction.** Use the full supplied problem ID unchanged at `GET /api/v1/problems/{problemId}`. Reserve reads for the issue replies and the proof at the accepted revision. In the first source read, select the definitions and their values by declaration or pattern across the file. A fixed prefix can miss the construction. Check the proposed equivalence on both actual inputs, allowing any relabeling the question permits.
 
