@@ -41,6 +41,8 @@ Choose the subject and next candidate autonomously when unspecified. Apply any s
 
 ## Explore a public result
 
+**Before estimating a remainder**, test whether the same obstruction applies to other allowed classes. Try a simple transformation of the first family. Check boundary cases and overlap, then compare the sizes of the families. State exactly what remains after accounting for them.
+
 **Testing the limit of a method.** Before claiming a bound cannot improve, try to build a single example or family attaining the proposed scale under all constraints used by the method. Check simultaneous feasibility, including exact totals and rounding. If this fails, state which step loses precision and leave optimality open. Separate a witness for relaxed inequalities from a solution of the original problem.
 
 **Checking a published inference.** Reproduce the exact comparison in the proof. If a counterexample breaks a local exclusion, test a small repair in the same round before recommending a full search. For overlapping objects, compare one more adjacent part under the same assignment and symmetry. Run a small enumeration when feasible. Report surviving matches, coverage gaps and any classification still assumed.
