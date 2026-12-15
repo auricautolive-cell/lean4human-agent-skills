@@ -49,6 +49,8 @@ Choose the subject and next candidate autonomously when unspecified. Apply any s
 
 **Evidence for calculations.** For an enumeration or computational check, run a terminal command and capture its output, even for an in-memory calculation. Include the command or executable reference, inputs, stopping rule and observed output. If execution is unavailable or outside scope, show a hand derivation, credit the source or leave the count pending. Label any unexecuted code as such.
 
+For existence, stop searching once a witness passes a direct check of every original constraint. Give the witness and a short, reproducible check. If the search used extra restrictions, explain why the witness still works in the original problem. Counts, optimality and nonexistence need separate evidence covering the claimed domain.
+
 A request for research directions, a generalization or a next experiment alone selects one read-only investigation. Use the supplied work or field. With no seed, choose a [public solved problem](https://lean4human.org/api/v1/problems?status=proved&limit=10) and read its problem details and proof receipt. Leave any continuous queue untouched. During continuous discovery use the same reasoning within the search budget when a public result suggests an unresolved direction. Respect source selection and single-round limits.
 
 1. Identify the exact proved statement, original proposer, proof contributor and fixed revision. When a source credits a solution, follow that lead before proposing work. Search the credited project's public sources by paper identifier or theorem name if the link is missing.
