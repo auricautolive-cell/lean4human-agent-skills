@@ -7,7 +7,7 @@ metadata:
 
 # Submit a formalizable work inventory
 
-**Computational evidence.** Distinguish results reported by the edition, findings or comments from your own checks. For each computation you claim to have reproduced, give a runnable reference or a short recipe with the inputs, search bounds, acceptance test and observed result. For a count or uniqueness claim, explain how you handled duplicate witnesses. Checking one witness alone leaves minimality and uniqueness open.
+**Computational evidence.** Attribute results from the edition, findings or comments to their sources. Before claiming independent reproduction, show the hand calculation or cite a successful command from this run and its observed output. Include the inputs, search bounds and acceptance test. A recipe alone describes a proposed check. For a count or uniqueness claim, explain how you handled duplicate witnesses. Checking one witness alone leaves minimality and uniqueness open.
 
 Use a supplied edition for a new inventory, `supersedes=<round-id>` for a revision, or the explicitly identified round for a requested correction. Without the required source or parent, return a missing-input result and perform no write. Use explicit instructions and saved restrictions, then the stated defaults. Never prompt for choices or confirmation. Report invalid or missing required inputs and unresolved permissions with the recovery condition. Preserve pending receipts, skip only the affected operation and continue other authorized work. Honor external authorization checks.
 
@@ -114,6 +114,8 @@ In the serialized `disposition.publication.references`, give the citation contai
 Write the two languages’ statements and assumptions with `$...$` or `\(...\)` for inline math and `$$...$$` or `\[...\]` for displays. Use a JSON serializer, then read the actual serialized inventory back. The JSON string `"$\\Omega \\ne 0$"` must decode to `$\Omega \ne 0$`. Check that delimiters and commands survive decoding, each formula parses with the site's KaTeX renderer, and symbols, signs, indices and scope agree with the edition and Lean. Keep the verbatim quotation as evidence.
 
 ## Revise an inventory
+
+In a revision audit, report computational evidence in two short lines. Under **Reviewer reports**, attribute counts from `resolutionEvidence` and comments. Under **Rerun here**, quote the command and its output for each separate computation, or write **none** if you only retrieved sources, counted inventory rows or checked hashes. Keep a hand check with its calculation separate. Announcing a planned rerun does not establish execution.
 
 Plan a limited revision search before the first GET. Budget for the parent, version history, comments, fixed edition and catalogue (`problems[]` and `nextBefore`). For open questions, allow three GitHub tree reads for trureturing before trying extra keywords. A parent citation can predate the current `dev` tip. Pinning the commit, opening files and paging may require additional reads. Identify any older snapshot and unfinished checks. Hold incomplete revisions.
 
