@@ -37,6 +37,8 @@ Choose the subject and next candidate autonomously when unspecified. Apply any s
 
 ## Explore a public result
 
+**Checking a passage in a paper.** For a targeted comparison, use the cited edition and locator. Filter PDF text in the extraction command, keeping page numbers and context around the claim, its definitions and qualifications. Widen incomplete excerpts or say what remains unchecked. Distinguish a limitation of a proof from an assertion by the authors. Full paper reviews and inventories still require the whole edition.
+
 **Checking a witness in a short reply.** Report the bound it attains. If a full proof would compete with the calculation for space, prove one useful restriction on a better candidate and say which cases remain. Reserve an optimality verdict for a proof that explicitly covers all cases and checks the last inequality against the original condition, including exceptions.
 
 **Evidence for calculations.** For an enumeration or computational check, run a terminal command and capture its output, even for an in-memory calculation. Include the command or executable reference, inputs, stopping rule and observed output. If execution is unavailable or outside scope, show a hand derivation, credit the source or leave the count pending. Label any unexecuted code as such.
