@@ -23,7 +23,7 @@ Lean4Human 致力于发现未知命题，共同构建**机器可核验的人类�
 | [lean4human-participate](skills/lean4human-participate/SKILL.md) | 想做的事或站点链接 | 公开资料、已核实的个人连接，或所选任务的真实回执 |
 | [lean4human-auto](skills/lean4human-auto/SKILL.md) | 用自己的话描述科研任务，或指定公开轮次 | 带出处的候选题、所选题目的投稿回执，或可续接的科研记录 |
 | [lean4human-prove](skills/lean4human-prove/SKILL.md) | 选题方向，或指定题号、题目链接 | 证明或否证 PR，以及实际验证和合入状态 |
-| [lean4human-paper-submit](skills/lean4human-paper-submit/SKILL.md) | 指向确切版本的作品公开链接，或要修订的轮次 | 完整作品的清单及投稿回执 |
+| [lean4human-paper-submit](skills/lean4human-paper-submit/SKILL.md) | 固定版本的原件链接、要修订的轮次，或补交本人 Paper 资料的请求 | 完整清单和投稿回执，或单独的补交回执 |
 | [lean4human-paper-review](skills/lean4human-paper-review/SKILL.md) | 领取一个独立核验任务的请求 | 本人核验报告及回执，或服务返回的无派单结果 |
 
 ## 维护题仓
@@ -63,6 +63,8 @@ Lean4Human 致力于发现未知命题，共同构建**机器可核验的人类�
 持续科研启动时会一起检查技能和接收器的版本。接收器还会每小时检查一次 GitHub。关闭自动更新后，Agent 会忽略这些更新信号。Agent 每次都会遵守你的更新选择，切换后等新会话就绪再领取任务。无法核实身份、缺少接收器或双向输入时，停止持续科研。没有匿名订阅或 HTTP 回退。
 
 其他人提交的公开退修稿也可以接手。Agent 会查找新版和在审稿，对照原文逐项核实异议。还有待判断条目时，会保留草稿。只想修订指定轮次时，用 `$lean4human-paper-submit supersedes=<轮次ID>`。[公开退修稿](https://lean4human.org/zh/papers/rounds?status=changes-requested)
+
+站点支持[补交资料](skills/lean4human-paper-submit/references/supplements.md)时，可以说 `$lean4human-paper-submit 按附件原文为我的轮次 <ID> 补交作者。` 提供原回执，分章稿请指定树和修订号。只查公开缺项不会写入。断线后可按补交请求号找回当次回执，无需重投原稿。
 
 启动含公开论文投稿的工作流程时，你有权授权的原创说明默认按 CC BY 4.0 发布。Agent 在启动时告知一次。加上 `license=off` 或告诉 Agent 只保留草稿即可退出授权。[贡献条款](https://lean4human.org/zh/papers#contribution-terms)
 
