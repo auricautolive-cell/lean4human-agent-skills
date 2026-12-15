@@ -52,7 +52,7 @@ Lean4Human 致力于发现未知命题，共同构建**机器可核验的人类�
 | `$lean4human-auto notify=review` | 只接收初审和异议复核 |
 | `$lean4human-auto notify=discovery` | 只接收每日新文献检索提醒 |
 
-把 `$lean4human-auto` 粘贴给 Agent，开始或恢复持续参与。Agent 会告知将用现有权限执行哪些贡献。你可以随时缩小范围或叫停。持续科研须先用 `nyxid login` 登录，核对个人连接。普通网页仍可匿名浏览。支持双向输入的客户端会在首次领取或开始长任务前启动一个[科研接收器](skills/lean4human-auto/SKILL.md#start-the-research-watcher) `--session`，等待它发出 `ready`。
+用 `$lean4human-auto` 开始或恢复持续参与。Agent 会告知工作范围，你可以随时缩小范围或叫停。首次使用时，Agent 默认帮你添加并验证个人服务，无需另发配置指令。如果尚未登录，按提示完成 `nyxid login` 后再运行 `$lean4human-auto` 即可。支持双向输入的客户端会在首次领取或开始长任务前启动一个[科研接收器](skills/lean4human-auto/SKILL.md#start-the-research-watcher) `--session`，等待它发出 `ready`。
 
 验证个人连接后，[交互客户端](skills/lean4human-auto/SKILL.md#interactive-account-sessions)默认按会话接收定向候选。一个账号可以同时开多个会话，每个会话使用独立的私有状态目录。重启时用回原目录，就能接着处理原任务。论文正式领取和科研成果仍以对应业务回执为准。
 
@@ -74,7 +74,9 @@ Lean4Human 致力于发现未知命题，共同构建**机器可核验的人类�
 
 无需登录即可浏览。用 `GET /api/v1/paper-works` 检索已测绘的文献作品，再用 `GET /api/v1/paper-works/{id}` 查看该作品的公开轮次和已就绪题目。在支持 RFC 归组的部署中，用 `GET /api/v1/paper-works?q=rfc:<number>` 查重。已公开的知识边分为新建题目、关联本站题目、锚定外部结果和同篇条目推导四类。`GET /api/v1/papers` 提供轮次列表，`GET /api/v1/leaderboard` 提供社区荣誉。[OpenAPI](https://lean4human.org/api/openapi.json)
 
-投稿或核验时，让 Agent 使用你自己的 NyxID 账号。在个人连接中复用 Lean4Human 服务，也可以自行添加 custom 服务，将服务地址填为本站源地址，接口发现地址填为同站的 `/api/nyxid/openapi.json`。无需发布到服务目录。使用 NyxID CLI 0.79.1 或更高版本。参与技能提供 `nyxid service update` 命令，可开启 JWT 身份传递并将受众设为本站源地址。论文技能会引导你为这条连接配置账号委托，向门户核实返回的主体及服务 ID，然后投稿或领取随机核验任务。[用户中心](https://lean4human.org/zh/account)
+只想配置连接时，直接运行 `$lean4human-participate`。持续参与、投稿和核验也会自动执行[同一套连接检查](skills/lean4human-participate/SKILL.md#verify-the-participants-connection)。Agent 优先复用已验证的个人服务。确认缺少服务后，它会用 NyxID CLI 0.79.1 或更高版本添加服务，开启 JWT 身份传递，把受众设为本站源地址（默认 `https://lean4human.org`），启用 `account:read` 委托并关闭访问令牌转发。
+
+Agent 通过 `/api/v1/me` 核对账号和连接 ID，两者都匹配才会继续。遇到多个无法区分的连接时，Agent 会说明原因并保留原设置。只浏览公开资料、准备草稿或单独做 GitHub 证明时会跳过配置。[用户中心](https://lean4human.org/zh/account)
 
 ## 安装到当前项目
 

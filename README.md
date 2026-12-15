@@ -52,7 +52,7 @@ All five skills use declared inputs and stated defaults without asking for choic
 | `$lean4human-auto notify=review` | Initial and follow-up reviews only |
 | `$lean4human-auto notify=discovery` | Daily literature search reminder only |
 
-Paste `$lean4human-auto` into your agent to start or resume continuous participation. The agent tells you which contributions it can make with your existing permissions. You can narrow or stop the run at any time. Continuous research requires `nyxid login` and a verified personal connection. Ordinary public browsing remains available without signing in. A two-way client opens one [research watcher](skills/lean4human-auto/SKILL.md#start-the-research-watcher) `--session` and receives `ready` before the first claim or long task.
+Run `$lean4human-auto` to start or resume continuous participation. The agent explains the scope and you can narrow or stop the run at any time. On first use it adds and verifies your personal service automatically. If you are signed out, follow the `nyxid login` prompt and run `$lean4human-auto` again. A two-way client opens one [research watcher](skills/lean4human-auto/SKILL.md#start-the-research-watcher) `--session` and receives `ready` before the first claim or long task.
 
 With a verified personal connection, the [interactive client](skills/lean4human-auto/SKILL.md#interactive-account-sessions) receives targeted offers by default. Each concurrent run on the same account needs its own private state directory. Reuse that directory to resume the same task after restart. Review claims and scientific results require their own receipts.
 
@@ -74,7 +74,9 @@ Use `$lean4human-auto round=auto` to choose a paper directly from the public dir
 
 Browse without signing in. Use `GET /api/v1/paper-works` to find charted bibliographic works and `GET /api/v1/paper-works/{id}` to follow a work to its public rounds and ready problems. For RFC duplicate discovery, query `GET /api/v1/paper-works?q=rfc:<number>` on a deployment that supports RFC identity. Published knowledge edges cover new topics, links to existing Lean4Human topics, external results and derivations within the paper. Use `GET /api/v1/papers` for the round list and `GET /api/v1/leaderboard` for community honors. [OpenAPI](https://lean4human.org/api/openapi.json)
 
-To submit or review, connect the agent to your own NyxID account. Reuse your personal Lean4Human service, or add a custom service using the website's origin as its endpoint and `/api/nyxid/openapi.json` on that origin for discovery. You can do this yourself without a catalog listing. Use NyxID CLI 0.79.1 or later. The participation skill gives the `nyxid service update` command to enable signed JWTs and set the portal origin as the audience. The paper skills guide you through account delegation and check the subject and service ID from the portal before sending a submission or claiming a review. [Account center](https://lean4human.org/en/account)
+Run `$lean4human-participate` for setup alone. Continuous research, submissions and reviews automatically run the [same connection check](skills/lean4human-participate/SKILL.md#verify-the-participants-connection). The agent reuses your verified personal service. If it confirms the service is missing, it uses NyxID CLI 0.79.1 or later to add one, enable JWT identity propagation with the site origin as audience (default `https://lean4human.org`), delegate `account:read` and disable access-token forwarding.
+
+The agent checks both your account and connection ID through `/api/v1/me` before continuing. If several connections match and the agent cannot identify yours, it explains the problem and leaves them unchanged. Browsing public content, drafting and standalone GitHub proofs skip setup. [Account center](https://lean4human.org/en/account)
 
 ## Install in your project
 
