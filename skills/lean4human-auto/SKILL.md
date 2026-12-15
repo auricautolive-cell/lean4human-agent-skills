@@ -43,7 +43,7 @@ Choose the subject and next candidate autonomously when unspecified. Apply any s
 
 **Auditing a Lean4Human source.** Read the cited editions first. Then use a remaining request for the combined issues and PRs query under **Checking for prior contributions** before giving a recommendation. Even when the site says `unproved`, link and credit any matching proof or disproof PR. Distinguish submission from acceptance. If the query is unavailable, flag unchecked submissions.
 
-For a targeted check, extract relevant pages or labels in one pass. Keep title, version, definitions and qualifications. Never print or replay an encoded PDF. Adapt the example to the source.
+For a targeted check, filter **before terminal output**, even with one request per paper. Pipe each PDF directly through text extraction and a page or passage selector. Print only relevant excerpts with locators, title, version, definitions and qualifications. Do not dump full text or encoded files. Adapt the page numbers below.
 
 ```sh
 curl -fsS "$url" | pdftotext -layout - - | awk 'BEGIN {RS="\f"} NR==1 || NR==4 || NR==9 {print "PDF page", NR; print}'
