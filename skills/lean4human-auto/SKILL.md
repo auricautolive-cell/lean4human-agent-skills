@@ -79,7 +79,14 @@ Reserve a read for a decisive estimate's proof. Recompute it over the stated ran
 
 **Checking a published inference.** Reproduce the exact comparison in the proof. If a counterexample breaks a local exclusion, test a small repair in the same round before recommending a full search. For overlapping objects, compare one more adjacent part under the same assignment and symmetry. Run a small enumeration when feasible. Report surviving matches, coverage gaps and any classification still assumed.
 
-**Following up on an accepted result.** Immediately after the problem detail, use `acceptedSolution.pullRequestNumber` to read `repos/OWNER/REPO/issues/NUMBER/comments?per_page=100`. The repository index gives counts only. Read the replies before broader searches. Check any matching argument and its pinned sources. Link and credit it separately from the proof accepted at `mergeSha`. If replies remain unchecked, flag that gap before recommending work.
+**Following up on an accepted result.** Immediately after the problem detail, use `acceptedSolution.pullRequestNumber` for the replies. Filter the first response before printing. For a targeted check replace TERM with a distinctive term. With `gh api -i`, use the built-in `--jq` below. Omit `-i` when piping JSON directly to external jq.
+
+```sh
+gh api -i 'repos/OWNER/REPO/issues/NUMBER/comments?per_page=100' --jq '
+  .[] | [.user.login,.html_url,(if (.body | test("TERM";"i")) then .body else .body[:100] end)] | @tsv'
+```
+
+Check later corrections and matching arguments against their pinned sources before broader searches. Credit and link them separately from the proof accepted at `mergeSha`. Flag excerpt-only coverage and unread pages before recommending work.
 
 **Reading a scan.** In a text terminal use OCR on the first fetch of a scanned page. Set `url` and the PDF page number `page`, then run:
 
