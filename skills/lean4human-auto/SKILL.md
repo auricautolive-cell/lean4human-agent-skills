@@ -9,7 +9,9 @@ metadata:
 
 **Checking proof status across paper rounds.** On the first detail read for each round, include a compact `planResults` index of locator, kind, target, problem ID and publication stage alongside the [inventory counts](#pick-up-a-public-revision). Follow each requested `derived` chain within its round. Reserve a GET per distinct current problem ID to check status and acceptance. For a public proof-status comparison, prioritize these reads over comments and revision eligibility unless requested. Report missing links or cycles. A completed inventory or ready publication alone cannot establish a Lean proof.
 
-**Reporting a count.** Give a hand derivation or show the actual command and output for every claimed enumeration, even in a short answer. Check the run history before saying a search ran. If only existence is needed, a checked witness suffices.
+**Counting assignments.** Track each demand by its source. Before merging equal values, test two distinct inputs that need the same value and prove one placement satisfies both. Otherwise retain both occurrences in the proof and replay. If a count loses its margin, test a different order or count only actual conflicts before ruling out the method.
+
+**Reporting a count.** Give a hand derivation or run a short replay and include its executable code, inputs and observed output. Reserve room for this even in a short answer. Pseudocode alone leaves a count unverified. Check the run history before saying a search ran. If only existence is needed, a checked witness suffices.
 
 **Passing to a limit.** State the finite inequality with its correction terms and test the smallest nonempty case. Before summing estimates, bound the errors uniformly or control their total. Drop terms only after showing they vanish at the final scale.
 
