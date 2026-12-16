@@ -23,7 +23,17 @@ metadata:
 
 For a status or diagnosis request alone, [inspect the existing watcher](#inspect-the-existing-watcher) and stop. Skip startup, recovery, update checks and task intake.
 
-**Targeted issue and PR checks.** If the opening reports more than four replies, run this filter on the first comments GET. Replace TOPIC with distinctive terms. Leave `[] as $ids` unchanged unless the user or a source link supplied literal comment IDs. Never derive IDs from a keyword search. Keep the rest of the filter intact to avoid truncating later replies. It shows the last four opening matches, corrections and final reply per page in full. Flag excerpts and check them in full before relying on them. Omit `-i` when piping JSON directly to external jq.
+**Discussion status only.** For reported results and proof links, use this filter alone on the first comments GET, even when the reply count is unknown. Replace DETAIL with specific terms for the requested values or statements. Keep pagination headers. Check edited summaries alongside the original replies.
+
+```sh
+gh api -i 'repos/OWNER/REPO/issues/NUMBER/comments?per_page=100' --jq '.[] |
+  [.user.login,.html_url,.body[:160],
+   (.body | split("\n") | map(select(test("DETAIL|correcti|erratum|replac|retract|更正|verifi|Lean[- ]";"i"))) | join("\n"))] | @tsv'
+```
+
+Attribute reported results and flag gaps. Widen incomplete passages before quoting them. Linking a proof does not verify it.
+
+**Checking arguments in issues and PRs.** For long threads (more than four replies or count unknown), run this filter on the first comments GET. Replace TOPIC with alternative terms for each requested claim. Include synonyms and mathematical equivalents that may appear in a title, such as `last|final|terminal|minimiz|equality` for a last-step minimum and its optimizers. Leave `[] as $ids` unchanged unless the user or a source link supplied literal comment IDs. Never derive IDs from a keyword search. Keep the rest of the filter intact. It selects the last four opening matches, corrections and final reply per page in full. Flag excerpts and check them in full before relying on them. Omit `-i` when piping JSON directly to external jq.
 
 ```sh
 gh api -i 'repos/OWNER/REPO/issues/NUMBER/comments?per_page=100' --jq '
