@@ -9,7 +9,7 @@ metadata:
 
 For a status or diagnosis request alone, [inspect the existing watcher](#inspect-the-existing-watcher) and stop. Skip startup, recovery, update checks and task intake.
 
-For a public discussion follow-up, compare the relevant methods across replies on the same small example before choosing a direction. Report what each covers, including overlaps. Check alternative parameter choices before calling a case uncovered.
+**Comparing methods.** For a public follow-up, test relevant methods across replies on the same small input before choosing a direction. Report overlaps and check alternative parameters. Before calling a result an extension, show it retains the earlier cases. When hypotheses change, try examples in both directions. Substitute each final example into both sets of conditions and show the decisive checks before reporting gains or losses. Test the proposed method even when another succeeds. Narrow unresolved claims.
 
 For a public revision assessment, read [the revision checks](../lean4human-paper-submit/SKILL.md#revise-an-inventory) before any GET. [Start with structured counts](#pick-up-a-public-revision) on the first paper detail response, even when given a direct URL.
 
@@ -149,8 +149,6 @@ Before recommending work on a matching issue with replies, read `repos/OWNER/REP
 **Auditing a certificate in a discussion.** Fetch each reply once. In the first comments query, process collapsed code in memory before printing excerpts. Hash the exact fenced bytes including the final newline if a digest is supplied. Check for placeholders and select the definitions, theorem type and reported toolchain together. Reserve a read for the frozen target. Distinguish byte identity, reported builds and independent verification.
 
 **Checking external Lean evidence, including paper status.** For reuse, reserve reads for the frozen `target.sourcePath` at `target.baselineSha`, the external theorem and its definitions. Compare both statements directly, including hypotheses and quantifier order. Use linked paths first. If a path is unknown, filter any tree listing to likely matches and check `truncated`. Group citations by repository, revision and path. On the first GET of each pinned source, pipe the response to a numbered filter instead of printing the whole module. Adapt the range and names to cover every citation and its dependencies, for example `awk 'NR>=40 && NR<=80 || /import |namespace |specificName|sorry|admit/ {print NR, $0}'`. Include the full cited proof, relevant definitions and specialization steps. Widen incomplete excerpts or name unchecked dependencies. Distinguish a statement, a proof inspected in source and a verified build.
-
-**Comparing methods.** State both predictions on the same input. For a proposed replacement, check separately whether it preserves the target and which successes it gains or loses. Try a witness in each direction or justify inclusion. Test the construction itself even if another route succeeds. If alternatives still fit, refine the test or narrow the claim.
 
 Check nearby results, examples, tables and replies first. Credit settled comparisons and vary an assumption outside their scope. For replication instead, check the original assumptions and independently reproduce the result on the supplied inputs. If the model fails, still verify any well-defined requested measurement and explain possible agreement.
 
