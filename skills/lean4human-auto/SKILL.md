@@ -45,11 +45,17 @@ Choose the subject and next candidate autonomously when unspecified. Apply any s
 
 For research recommendations, budget for the combined query and replies to a relevant discussion. Read and credit any follow-up that changes the next step or report which replies remain unchecked.
 
-For a targeted check, filter **before terminal output**, even with one request per paper. Pipe each PDF directly through text extraction and a page or passage selector. Print only relevant excerpts with locators, title, version, definitions and qualifications. Do not dump full text or encoded files. Adapt the page numbers below.
+For a targeted check, filter **before terminal output**, even with one request per paper. Select the title, version and relevant passages in one extraction. Use verified PDF page numbers when known. Otherwise match headings even when punctuation varies. Keep the direction keywords in the first pass so an unknown remark number or a page break does not hide a converse. Select the governing statement and adjacent qualifications alongside any table. Verify necessity or sufficiency as required. Flag any missing direction. Avoid guessed offsets, broad whole-page matches and repeated downloads. Do not dump full text or encoded files.
 
 ```sh
 set -o pipefail
-curl -qfsSL --proto '=https' --max-redirs 1 -w '%{stderr}redirects=%{num_redirects}\n' "$url" | pdftotext -layout - - | awk 'BEGIN {RS="\f"} NR==1 || NR==4 || NR==9 {print "PDF page", NR; print}'
+curl -qfsSL --proto '=https' --max-redirs 1 -w '%{stderr}redirects=%{num_redirects}\n' "$url" | pdftotext -layout - - | awk '
+  BEGIN {page=1}
+  /\f/ {page++; sub(/\f/,"")}
+  /^[ \t]*(Theorem[ \t]+3[.]1|Remark[ \t]+3[.]2|Table[ \t]+4)([^0-9]|$)/ {through=NR+24}
+  tolower($0) ~ /necessary|sufficient|equivalen|converse/ {if (through<NR+4) through=NR+4}
+  NR<=18 || NR<=through {print page, $0}
+'
 ```
 
 Check printed locators. Widen incomplete excerpts or flag missing evidence. Inspect the rendered formula and definition if extraction can lose marks such as overbars, indices or primes. Flag any unresolved ambiguity. Full reviews and inventories still require the whole edition.
