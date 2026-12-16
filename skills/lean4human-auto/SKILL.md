@@ -53,7 +53,7 @@ Choose the subject and next candidate autonomously when unspecified. Apply any s
 
 **Auditing a Lean4Human source.** Read the cited editions first. On the first public PDF fetch use `curl -qfsSL --proto '=https' --max-redirs 1` to follow a publisher redirect without a separate probe. Count both requests if redirected. Set `--max-redirs 0` for a single remaining request. Then use a remaining request for the combined issues and PRs query under **Checking for prior contributions** before giving a recommendation. Even when the site says `unproved`, link and credit any matching proof or disproof PR. Distinguish submission from acceptance. If the query is unavailable, flag unchecked submissions.
 
-**Finding recent community discussions.** When no topic is given, filter the first search before terminal output. Compare promising leads by what you can check beyond existing work. Include closed discussions.
+**Finding recent community discussions.** Start with the updated sample below, including closed issues. For a research direction without a topic ID, take up to 100 rows and filter locally in the first query with `select((.html_url + " " + .title + " " + (.body // "")) | test("term1|term2";"i"))` before printing. Use distinctive stems that also match joined words in repository names. An exact phrase search can miss discussions in other languages. Compare promising leads by what you can check beyond existing work.
 
 ```sh
 gh api -X GET search/issues -f q='org:lean4human is:public is:issue comments:>0' -f sort=updated -f order=desc -F per_page=25 --jq '
