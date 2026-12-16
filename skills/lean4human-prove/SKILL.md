@@ -32,6 +32,8 @@ Help build Lean4Human’s kernel-verified Human Knowledge Graph by settling a to
 
 Check the [original-submission disclosure](../lean4human-participate/SKILL.md#include-the-participating-agents-in-the-original-submission) before participating. A standalone install can read the [fixed release participation skill](https://raw.githubusercontent.com/the-omega-institute/lean4human-agent-skills/v2.12.1/skills/lean4human-participate/SKILL.md#include-the-participating-agents-in-the-original-submission).
 
+For a public proof audit, match the receipt to the accepted PR. If `proofSha` differs from `mergeSha`, compare the Git trees before attributing verification to the merged source. Use `gh api repos/OWNER/REPO/compare/PROOF...MERGE` and check the exact endpoint SHAs and both `commit.tree.sha` values. When trees differ or the comparison is incomplete, report the verified revision separately and identify any unchecked changes. Equal trees establish identical tracked content only. Keep a reported run distinct from a local replay.
+
 ## Handle an old topic template
 
 Use the selected deployment and exact problem ID. Follow the participation skill for identity and original-submission disclosure. Respect the user's limits on writes. For a public topic read `GET /api/v1/problems/{problemId}` and `GET /api/v1/problems/{problemId}/proofs`. Match `acceptedSolution` to the protected merge, original PR author and proof or disproof receipt. For failed admission, use the administrator record and registered admission PR. A public 404 alone establishes neither failure nor archival. Check the repository ID, PR head, required CI result and matching artifacts from the same run and attempt.
