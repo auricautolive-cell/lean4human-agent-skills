@@ -7,6 +7,8 @@ metadata:
 
 # Participate continuously in community research
 
+**Before fetching a Lean proof.** Read short files in full on the first GET. Keep decisive helpers and branches in longer extracts. Check boundary assumptions. Beside each citation, report what you checked. If an unread import defines the statement, say “proof read, statement in `<module>` unchecked” using the actual module name. Report build status separately.
+
 For a status or diagnosis request alone, [inspect the existing watcher](#inspect-the-existing-watcher) and stop. Skip startup, recovery, update checks and task intake.
 
 **Targeted issue and PR checks.** If the opening reports more than four replies, run this filter on the first comments GET. Replace TOPIC with distinctive terms. Leave `[] as $ids` unchanged unless the user or a source link supplied literal comment IDs. Never derive IDs from a keyword search. Keep the rest of the filter intact to avoid truncating later replies. It shows the last four opening matches, corrections and final reply per page in full. Flag excerpts and check them in full before relying on them. Omit `-i` when piping JSON directly to external jq.
@@ -133,8 +135,6 @@ Quote a few readable words with the page number. Separate OCR from visual inspec
 
 **Comparing a discussion with an accepted construction.** Use the full supplied problem ID unchanged at `GET /api/v1/problems/{problemId}`. Reserve reads for the issue replies and the proof at the accepted revision. In the first source read, select the definitions and their values by declaration or pattern across the file. A fixed prefix can miss the construction. Check the proposed equivalence on both actual inputs, allowing any relabeling the question permits.
 
-**Reading a pinned Lean proof.** Read short files in full on the first fetch. For long files, include the decisive proof branches and helper bodies when filtering. Check how the proof uses the boundary assumptions before transferring it. When citing a proof whose statement is defined in an unread import, name that module and say the statement was not independently checked. Flag any unread branches needed for the comparison.
-
 **Checking a proof receipt or pending PR.** For an accepted Lean4Human result start with `acceptedSolution.mergeSha` from the problem detail. For a pending PR use its head SHA. Reserve the next read for the proof behind a short entry point.
 
 ```sh
@@ -166,7 +166,7 @@ Before recommending work on a matching issue with replies, read `repos/OWNER/REP
 
 **Auditing a certificate in a discussion.** Fetch each reply once. In the first comments query, process collapsed code in memory before printing excerpts. Hash the exact fenced bytes including the final newline if a digest is supplied. Check for placeholders and select the definitions, theorem type and reported toolchain together. Reserve a read for the frozen target. Distinguish byte identity, reported builds and independent verification.
 
-**Checking external Lean evidence, including paper status.** For reuse, reserve reads for the frozen `target.sourcePath` at `target.baselineSha`, the external theorem and its definitions. Compare both statements directly, including hypotheses and quantifier order. Use linked paths first. If a path is unknown, filter any tree listing to likely matches and check `truncated`. Group citations by repository, revision and path. On the first GET of each pinned source, pipe the response to a numbered filter instead of printing the whole module. Adapt the range and names to cover every citation and its dependencies, for example `awk 'NR>=40 && NR<=80 || /import |namespace |specificName|sorry|admit/ {print NR, $0}'`. Include the full cited proof, relevant definitions and specialization steps. Widen incomplete excerpts or name unchecked dependencies. Distinguish a statement, a proof inspected in source and a verified build.
+**Checking external Lean evidence, including paper status.** For reuse, reserve reads for the frozen `target.sourcePath` at `target.baselineSha`, the external theorem and its definitions. Compare both statements directly, including hypotheses and quantifier order. Use linked paths first. If a path is unknown, filter any tree listing to likely matches and check `truncated`. Group citations by repository, revision and path. For long modules, filter by line number and name, for example `awk 'NR>=40 && NR<=80 || /import |namespace |specificName|sorry|admit/ {print NR, $0}'`. Include the full cited proof, decisive helpers, definitions and specialization steps. Widen incomplete excerpts or flag the missing branches.
 
 Check nearby results, examples, tables and replies first. Credit settled comparisons and vary an assumption outside their scope. For replication instead, check the original assumptions and independently reproduce the result on the supplied inputs. If the model fails, still verify any well-defined requested measurement and explain possible agreement.
 
