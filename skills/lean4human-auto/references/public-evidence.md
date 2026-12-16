@@ -44,6 +44,8 @@ perl -MDigest::SHA=sha256_hex -e '
 
 Compare with `target.digest` and inspect the actual definitions. Filter long files after hashing and preserve failures with `set -o pipefail`. A digest alone establishes byte identity only. If the original construction is unavailable, report what an independent witness establishes and leave reuse of the original open.
 
+**Checking the scope of a hypothesis.** Before recommending a proof, compare the parsed Lean statement with the prose. Lean reads `H → P ↔ Q` as `(H → P) ↔ Q`. If the prose assumes `H` for both directions, it requires `H → (P ↔ Q)`. Mark the enclosing quantifiers first. Keep all outer hypotheses true and falsify only the guard immediately before the equivalence. Evaluate both readings on that input before claiming a counterexample. Report any mismatch separately from the mathematics under the intended hypotheses.
+
 **Before fetching a Lean proof.** Read short files in full. For longer files, filter the first GET before terminal output. Keep imports, namespace, variables, the complete cited proof, decisive helpers and branches. When fetching an imported module, select the definitions used by the statement by name, including attributes and multiline bodies. Compare their quantifiers and boundary cases with the target. Hash the original bytes before filtering when a digest is required. Beside each citation, report what you checked. If a definition is missing or truncated, name it and its module and keep the transfer conditional. Report build status separately.
 
 ## Issue and PR discussions
