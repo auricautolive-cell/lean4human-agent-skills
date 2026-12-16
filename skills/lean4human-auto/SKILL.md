@@ -22,7 +22,11 @@ gh api -i 'repos/OWNER/REPO/issues/NUMBER/comments?per_page=100' --jq '
     (if $full then .body else .body[:100] end)] | @tsv'
 ```
 
-**Comparing methods.** For a public follow-up, test relevant methods from both the opening and the replies on the same small input, even if another succeeds. Report overlaps, including when an earlier construction works beyond its proved range. When a sufficient condition fails, try the construction with alternative parameters. Before recommending an example, check whether known results cover it in combination. When filtering a paper, include extension lemmas and corollaries in the first pass. Try reducing the example to a known case and verify each step back. Before calling a result an extension, show it retains the earlier cases. When hypotheses change, try examples in both directions. Substitute each final example into both sets of conditions and show the decisive checks before reporting gains or losses. Narrow unresolved claims.
+**Comparing methods.** For a public follow-up, test relevant methods from both the opening and the replies on the same small input, even if another succeeds. Report overlaps, including when an earlier construction works beyond its proved range. When a sufficient condition fails, try the construction with alternative parameters.
+
+**Before proposing a next test**, try its cheapest case on the known obstruction. Show whether the example survives the new constraint and why. If it survives, identify what a stronger test would need to distinguish. Label any untested step.
+
+Before recommending an example, check whether known results cover it in combination. When filtering a paper, include extension lemmas and corollaries in the first pass. Try reducing the example to a known case and verify each step back. Before calling a result an extension, show it retains the earlier cases. When hypotheses change, try examples in both directions. Substitute each final example into both sets of conditions and show the decisive checks before reporting gains or losses. Narrow unresolved claims.
 
 For a public revision assessment, read [the revision checks](../lean4human-paper-submit/SKILL.md#revise-an-inventory) before any GET. [Start with structured counts](#pick-up-a-public-revision) on the first paper detail response, even when given a direct URL.
 
