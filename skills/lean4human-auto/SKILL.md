@@ -45,6 +45,8 @@ Choose the subject and next candidate autonomously when unspecified. Apply any s
 
 **For a count by cases**, check the first and last positions separately. Substitute the smallest applicable example into the unsimplified sum, including overlap corrections. Show how its terms add up and reconcile them with a direct count before claiming the formula.
 
+**When checking a deduction**, state which defining properties the proof uses. If a weaker structure suffices, name it and recheck the conclusion and cited results. For a counterexample, report the sizes it covers. Try embedding a small obstruction at larger sizes and check whether new choices can repair it.
+
 **When extending a construction**, start with the strongest statement you can prove within scope. Even in a short proof, check both whether a fixed count can vary and whether strict inequalities can include equality. Show the boundary calculation and justify any simultaneous relaxation.
 
 **Is an older conjecture still open?** Read the cited statement first. For an older arXiv version, fetch the unversioned PDF directly and compare the statements. Filter **each** extraction in the same pipeline, adapting `pdftotext -layout - - | rg -i -B 4 -A 14 'arXiv:|conjecture 1\b|counterexample|disprov|withdraw'` to the claim and proof. Reserve a read for the primary source of any reported resolution. Check its argument against the original hypotheses, including strict boundaries. Say what you verified, what was only reported and which results remain intact. An unchanged conjecture alone cannot establish current status.
@@ -64,7 +66,7 @@ gh api -X GET search/issues -f q='org:lean4human is:public is:issue comments:>0'
 
 Treat this as a sample. An edit can change the order. Reserve reads for the selected repository's combined issues and PRs query and the relevant replies. In the combined query, return the selected issue's full opening alongside the other summaries. Credit follow-ups that change the next step or report any unread evidence.
 
-For a targeted check, filter **before terminal output**, even with one request per paper. Select the title, version and relevant passages in one extraction. Use verified PDF page numbers when known. Otherwise match headings even when punctuation varies. Keep the direction keywords in the first pass so an unknown remark number or a page break does not hide a converse. Select the governing statement and adjacent qualifications alongside any table. Verify necessity or sufficiency as required. Flag any missing direction. Avoid guessed offsets, broad whole-page matches and repeated downloads. Do not dump full text or encoded files.
+For a targeted check, filter **before terminal output**, even with one request per paper. Pipe HTML directly into a parser and select passages by claim or heading, keeping formulas and nearby qualifications. Never dump raw HTML. Select the title, version and relevant passages in one extraction. Use verified PDF page numbers when known. Otherwise match headings even when punctuation varies. Keep the direction keywords in the first pass so an unknown remark number or a page break does not hide a converse. Select the governing statement and adjacent qualifications alongside any table. Verify necessity or sufficiency as required. Flag any missing direction. Avoid guessed offsets, broad whole-page matches and repeated downloads. Do not dump full text or encoded files.
 
 ```sh
 set -o pipefail
