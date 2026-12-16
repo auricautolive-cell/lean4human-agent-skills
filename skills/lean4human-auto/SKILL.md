@@ -7,15 +7,15 @@ metadata:
 
 # Participate continuously in community research
 
+**Public evidence.** Before planning or making the first research lookup, read [the public evidence guide](references/public-evidence.md). It covers papers and scans, prior work, GitHub discussions, frozen targets, proof files, PR checks and acceptance across rounds. Apply it also when auditing supplied source material or explaining those checks offline. For standalone mathematical reasoning from supplied definitions, local watcher diagnosis and account setup, skip this guide.
+
+Use the installed guide from this package. With raw instructions, resolve the guide at the same full commit as Auto using the authenticated reads in [Handle candidates and upgrades](#handle-candidates-and-upgrades), subject to the user's read limits. If unavailable, state which checks are missing. Continue independent reasoning and defer any action that requires the missing verification.
+
 **For a shortest witness**, write the full output obtained by stopping at a proper prefix, including any final operation on the remaining state. For each target separately, exclude every prefix that would already give that target. If a final factor can vanish, check the zero target explicitly. Recount the surviving states before merging any of them. Check the empty prefix separately.
 
 **When reviewing search pruning**, distinguish a collision between different inputs from a wrong answer in one run. To show that merging states loses a solution, start from one input, track the remaining budget and visit order, and check that the retained alternatives all fail while a discarded one succeeds. Otherwise report which equivalence failed and leave the effect on the search open.
 
 **Before recommending an intermediate claim**, preserve the source's quantified domain and state which parameters may vary. For a conditional proof, give the exact missing premise first. Label a proposed weakening separately. If it applies only to hypothetical counterexamples, check whether the target makes it vacuously true. Check both implications. For an equivalent reformulation, identify an independently testable case. If either direction is unclear, keep any claim of simplification provisional.
-
-**Before reporting a counterexample to a paper**, check the example under the paper's own definitions and hypotheses. PDF text can silently lose bars, accents and adjacency marks. Include the notation definitions in the first extraction. Confirm decisive symbols on the rendered page, in the same edition's source or through explicit equivalent wording. If a missing mark could reverse the verdict and you cannot resolve it, give the calculation and name the ambiguity. Leave the theorem unchallenged. Test any transfer to the frozen target separately.
-
-**Checking proof status across paper rounds.** On the first detail read for each round, include a compact `planResults` index of locator, kind, target, problem ID and publication stage alongside the [inventory counts](#pick-up-a-public-revision). Follow each requested `derived` chain within its round. Reserve a GET per distinct current problem ID to check status and acceptance. For a public proof-status comparison, prioritize these reads over comments and revision eligibility unless requested. Report missing links or cycles. A completed inventory or ready publication alone cannot establish a Lean proof.
 
 **Checking all possible orders.** When two constructions can make choices independently, find a property preserved by every allowed correspondence. Derive bounds on each side across all branches. Disjoint ranges suffice. If a later choice can change a count, check both outcomes. Distinguish unexcluded cases from realized ones and your deductions from a source's enumeration. For a subdivision, recompute the original total separately and check that the reported parts sum to it.
 
@@ -23,42 +23,9 @@ metadata:
 
 **Reporting a count.** Give a hand derivation or run a short replay and include its executable code, inputs and observed output. Reserve room for this even in a short answer. Pseudocode alone leaves a count unverified. Check the run history before saying a search ran. If only existence is needed, a checked witness suffices.
 
-**Checking a submitted proof.** Even during a paper comparison, reserve two reads for a relevant PR. Get its current `head.sha` from `repos/OWNER/REPO/pulls/NUMBER`, then inspect `repos/OWNER/REPO/commits/SHA/check-runs?per_page=100`. Compare the returned count with `total_count` and flag unread pages. Report proof checks separately from publication checks and site acceptance. Recent workflow runs can omit a failed proof check.
-
-**Reading a multi-file submission.** Before requesting individual proof files, get the file index and entry patch together using the filter below under **Checking a proof receipt or pending PR**. Use the indexed paths at the checked revision to fetch imported declarations. Lean import names alone do not determine repository paths.
-
 **Passing to a limit.** State the finite inequality with its correction terms and test the smallest nonempty case. Before summing estimates, bound the errors uniformly or control their total. Drop terms only after showing they vanish at the final scale.
 
-**Checking PDF notation in a text terminal.** Filter each paper on the first GET. For example, adapt `pdftotext -layout - - | awk 'BEGIN{p=1} /\f/{p++} {print p,$0}' | rg -C 12 'arXiv:|Conjecture 3[.]1|DEFINITION'` to keep the title, formula and assumptions. Never print full papers or base64. If extraction loses bars, signs or accents, cite a readable proof step or equivalent wording and explain any inference. Only claim visual inspection after seeing the page in a viewer.
-
-**Checking a frozen target.** Use the entire `L4H-...` repository name including its descriptive suffix in `GET /api/v1/problems/{problemId}`. Verify the returned ID. Fetch the raw file at `target.baselineSha` and `target.sourcePath`. Pipe it through `perl -MDigest::SHA=sha256_hex -0777 -ne 'print sha256_hex($_),"\n",$_'` so the digest and declaration both reach stdout. Compare with `target.digest` and inspect the actual definitions. Filter long files after hashing. A digest alone establishes byte identity only.
-
-**Before fetching a Lean proof.** Read short files in full. For longer files, filter the first GET before terminal output. Keep imports, namespace, variables, the complete cited proof, decisive helpers and branches. When fetching an imported module, select the definitions used by the statement by name, including attributes and multiline bodies. Compare their quantifiers and boundary cases with the target. Hash the original bytes before filtering when a digest is required. Beside each citation, report what you checked. If a definition is missing or truncated, name it and its module and keep the transfer conditional. Report build status separately.
-
 For a status or diagnosis request alone, [inspect the existing watcher](#inspect-the-existing-watcher) and stop. Skip startup, recovery, update checks and task intake.
-
-**Discussion status only.** For reported results and proof links, use this filter alone on the first comments GET, even when the reply count is unknown. Replace DETAIL with specific terms for the requested values or statements. Keep pagination headers. Check edited summaries alongside the original replies.
-
-```sh
-gh api -i 'repos/OWNER/REPO/issues/NUMBER/comments?per_page=100' --jq '.[] |
-  [.user.login,.html_url,.body[:160],
-   (.body | split("\n") | map(select(test("DETAIL|correcti|erratum|replac|retract|更正|verifi|Lean[- ]";"i"))) | join("\n"))] | @tsv'
-```
-
-Attribute reported results and flag gaps. Widen incomplete passages before quoting them. Linking a proof does not verify it.
-
-**Checking arguments in issues and PRs.** For long threads (more than four replies or count unknown), run this filter on the first comments GET. Replace TOPIC with alternative terms for each requested claim. Include synonyms and mathematical equivalents that may appear in a title, such as `last|final|terminal|minimiz|equality` for a last-step minimum and its optimizers. Leave `[] as $ids` unchanged unless the user or a source link supplied literal comment IDs. Never derive IDs from a keyword search. Keep the rest of the filter intact. It selects the last four opening matches, corrections and final reply per page in full. Flag excerpts and check them in full before relying on them. Omit `-i` when piping JSON directly to external jq.
-
-```sh
-gh api -i 'repos/OWNER/REPO/issues/NUMBER/comments?per_page=100' --jq '
-  [] as $ids |
-  (map(select(.body[:240] | test("TOPIC";"i")) | .id) | .[-4:]) as $hits |
-  (.[-1].id) as $last | .[] | .id as $id |
-  ($id == $last or (($ids + $hits) | index($id) != null) or
-    (.body | test("correction|erratum|更正";"i"))) as $full |
-  [.user.login,.html_url,(if $full then "full" else "excerpt" end),
-    (if $full then .body else .body[:100] end)] | @tsv'
-```
 
 **Comparing methods.** For a public follow-up, test relevant methods from both the opening and the replies on the same small input, even if another succeeds. Report overlaps, including when an earlier construction works beyond its proved range. When a sufficient condition fails, try the construction with alternative parameters.
 
@@ -108,39 +75,9 @@ Choose the subject and next candidate autonomously when unspecified. Apply any s
 
 **When extending a construction**, start with the strongest statement you can prove within scope. Check whether a fixed count can vary and whether strict inequalities can include equality. For each new exception, write the inequality the construction needs. Substitute the original parameters on both sides at the limiting case. If a stronger estimate fails, check the required inequality directly. Justify any simultaneous relaxation.
 
-**Is an older conjecture still open?** Read the cited statement first. For an older arXiv version, fetch the unversioned PDF directly and compare the statements. Filter **each** extraction in the same pipeline, adapting `pdftotext -layout - - | rg -i -B 4 -A 14 'arXiv:|conjecture 1\b|counterexample|disprov|withdraw'` to the claim and proof. Reserve a read for the primary source of any reported resolution. Check its argument against the original hypotheses, including strict boundaries. Say what you verified, what was only reported and which results remain intact. An unchanged conjecture alone cannot establish current status.
-
 **Before the first public GitHub API read**, if existing authentication is allowed, check locally with `GH_PROMPT_DISABLED=1 GH_NO_UPDATE_NOTIFIER=1 gh auth token --hostname github.com >/dev/null`. On success use `gh api --hostname github.com` for public endpoints. Otherwise use anonymous curl when allowed. Count failed requests against the same budget. For pagination use `gh api -i` or `curl -i` and separate headers from JSON before parsing. Writing headers to `/dev/stderr` can fail in a captured session.
 
 **Does solving every finite stage solve the original problem?** Identify what the limit gives. Try to derive or cite an explicit bound that any exact solution must satisfy. Use it to give a finite test for a fixed input by reconstructing a candidate and checking the original conditions exactly. If this fails, explain which implication or bound is missing.
-
-**Auditing a Lean4Human source.** Read the cited editions first. On the first public PDF fetch use `curl -qfsSL --proto '=https' --max-redirs 1` to follow a publisher redirect without a separate probe. Count both requests if redirected. Set `--max-redirs 0` for a single remaining request. Then use a remaining request for the combined issues and PRs query under **Checking for prior contributions** before giving a recommendation. Even when the site says `unproved`, link and credit any matching proof or disproof PR. Distinguish submission from acceptance. If the query is unavailable, flag unchecked submissions.
-
-**Finding recent community discussions.** Start with the updated sample below, including closed issues. For a research direction without a topic ID, take up to 100 rows and filter locally in the first query with `select((.html_url + " " + .title + " " + (.body // "")) | test("term1|term2";"i"))` before printing. Search full bodies but print only compact rows as below. Include source IDs when useful. Use distinctive stems that also match joined words in repository names. An exact phrase search can miss discussions in other languages. Compare promising leads by what you can check beyond existing work.
-
-```sh
-gh api -X GET search/issues -f q='org:lean4human is:public is:issue comments:>0' -f sort=updated -f order=desc -F per_page=25 --jq '
-  {total_count,incomplete_results}, (.items[] | [.updated_at,.html_url,.comments,.title[:80]] | @tsv)'
-```
-
-Treat this as a sample. An edit can change the order. Reserve reads for the selected repository's combined issues and PRs query and the relevant replies. In the combined query, return the selected issue's full opening alongside the other summaries. Credit follow-ups that change the next step or report any unread evidence.
-
-For a targeted check, filter **before terminal output**, even with one request per paper. Pipe HTML directly into a parser and select passages by claim or heading, keeping formulas and nearby qualifications. Never dump raw HTML. Select the title, version and relevant passages in one extraction. Use verified PDF page numbers when known. Otherwise match headings even when punctuation varies. Keep the direction keywords in the first pass so an unknown remark number or a page break does not hide a converse. Select the governing statement and adjacent qualifications alongside any table. Verify necessity or sufficiency as required. Flag any missing direction. Avoid guessed offsets, broad whole-page matches and repeated downloads. Do not dump full text or encoded files.
-
-```sh
-set -o pipefail
-curl -qfsSL --proto '=https' --max-redirs 1 -w '%{stderr}redirects=%{num_redirects}\n' "$url" | pdftotext -layout - - | awk '
-  BEGIN {page=1}
-  /\f/ {page++; sub(/\f/,"")}
-  /^[ \t]*(Theorem[ \t]+3[.]1|Remark[ \t]+3[.]2|Table[ \t]+4)([^0-9]|$)/ {through=NR+24}
-  tolower($0) ~ /necessary|sufficient|equivalen|converse/ {if (through<NR+4) through=NR+4}
-  NR<=18 || NR<=through {print page, $0}
-'
-```
-
-Check printed locators. Widen incomplete excerpts or flag missing evidence. If a viewer is available, inspect ambiguous formulas and definitions there. Otherwise report which symbols remain uncertain after checking the text. Full reviews and inventories still require the whole edition.
-
-Reserve a read for a decisive estimate's proof. Recompute it over the stated range. Keep an unchecked or flawed step conditional unless independently proved. Distinguish gaps in the proof from the authors' claims. A gap alone does not refute a claim.
 
 **Before estimating a remainder**, test whether the same obstruction applies to other allowed classes. Try a simple transformation of the first family. Check boundary cases and overlap, then compare the sizes of the families. State exactly what remains after accounting for them.
 
@@ -148,49 +85,13 @@ Reserve a read for a decisive estimate's proof. Recompute it over the stated ran
 
 **Checking a published inference.** Reproduce the exact comparison in the proof. If a counterexample breaks a local exclusion, test a small repair in the same round before recommending a full search. For overlapping objects, compare one more adjacent part under the same assignment and symmetry. Run a small enumeration when feasible. Report surviving matches, coverage gaps and any classification still assumed.
 
-**Following up on an accepted result.** Immediately after the problem detail, use `acceptedSolution.pullRequestNumber` for the filtered replies above. Check later corrections and matching arguments against their pinned sources before broader searches. Credit and link them separately from the proof accepted at `mergeSha`. Flag excerpt-only coverage and unread pages before recommending work.
-
-**Reading a scan.** In a text terminal use OCR on the first fetch of a scanned page. Set `url` and the PDF page number `page`, then run:
-
-```sh
-set -o pipefail
-curl -qfsSL --proto '=https' --max-redirs 1 -w '%{stderr}redirects=%{num_redirects}\n' "$url" | pdftoppm -f "$page" -l "$page" -singlefile -scale-to 2000 -png | tesseract stdin stdout
-```
-
-Quote a few readable words with the page number. Separate OCR from visual inspection. Encoded image data alone cannot support a reading. Check unclear symbols and missing qualifiers in a page viewer. Without a readable page, leave those details open and credit any secondary interpretation separately.
-
 **Before filtering a search**, preserve the target's fixed parameters. If shorthand might leave a parameter free (such as a center of symmetry), run both predicates on the same inputs after the other filters. Print how many decisions differ, even if zero. Check reconstructed candidates against the original conditions. For a negative result, count eligible inputs separately from failures.
 
 **Evidence for calculations.** For a computational pilot, reserve space in the answer for **Run here** with the exact runnable command (full program or pinned source), inputs, stopping rule and observed output. For cross-source table checks, fetch and parse each pinned input separately in the replay. Check starting indices and lengths before comparing values. Use the first permitted reads for this. Label any manual transcription or untested retrieval. Run even in-memory checks in the terminal and match measurements and subtotals to the output. In a short answer, trim tables first. If the replay still will not fit, narrow the claim to a directly checkable witness or hand argument and show the decisive steps. Credit external results. Label unexecuted code and leave unsupported conclusions pending.
 
 **Deciding whether to pursue a construction.** For a target requiring every sufficiently large input, reserve space for a coverage test. After checking the example, vary the adjustable part of that same construction. How many consecutive inputs can it reach before a constraint forces failure? Before claiming a gap, reapply the original inclusion rule after each change. Try concentrating all changes on one object so it drops out of the count. Give a witness or a bound covering all allowed choices, and label any extra restrictions.
 
-**Comparing a paper with a frozen target.** On the first problem detail read use `jq '{problemId,status,statement,assumptions,leanStatement,target,sourceUrl:.repository.sourceUrl}'`. Reserve a read for the raw file as above. Never hash a transcription as evidence of file identity. Compare the public wording, pinned declaration and paper separately. Prove any needed equivalence or limit the transfer to the matching version. Flag missing or mismatched evidence.
-
 **Transferring a proof.** Write down the estimate that would make the strategy work on the new target. Before stopping at a missing hypothesis, try to disprove that estimate using the strongest relevant result in the cited sources. For averages, convert weights and normalization explicitly (for example by partial summation). Show the decisive comparison, including boundary inputs. Separate failure of one step, impossibility of the estimate and the status of the target.
-
-**Comparing a discussion with an accepted construction.** Use the full supplied problem ID unchanged at `GET /api/v1/problems/{problemId}`. Reserve reads for the issue replies and the proof at the accepted revision. In the first source read, select the definitions and their values by declaration or pattern across the file. A fixed prefix can miss the construction. Check the proposed equivalence on both actual inputs, allowing any relabeling the question permits.
-
-**Checking a proof receipt or pending PR.** For an accepted Lean4Human result start with `acceptedSolution.mergeSha` from the problem detail. For a pending PR use its head SHA. On the first file listing print the file index and only the entry patch. For `pulls/NUMBER/files` use `.[]` instead of `.files[]` below. Reserve the next read for the proof behind a short entry point.
-
-```sh
-gh api 'repos/OWNER/REPO/commits/SHA' | jq -r '.files[] | (.patch // "") as $p |
-  ([.filename,.status,.additions,($p | split("\n") | map(select(startswith("+"))) | length)] | @tsv),
-  (select(.filename | endswith("/Solution.lean")) | $p)'
-```
-
-Filter the first commit response as above, adapting the entry selector to the target. Only a complete added-file patch shows the whole file. If the entry delegates to another theorem, match its imports against the file index. Read the defining module at that SHA using the returned path, which may include subdirectories absent from the import. Never guess a sibling path. Name any unchecked dependencies.
-
-**Checking for prior contributions.** Run this combined issues and PRs check separately from large source reads. Keep pagination headers and use the PR field to distinguish submissions from discussions.
-
-```sh
-gh api -i 'repos/OWNER/REPO/issues?state=all&per_page=100' --jq '.[] |
-  [(.pull_request != null),.state,.user.login,.html_url,.comments,.title,.body[:160]] | @tsv'
-```
-
-Before recommending work on a matching issue with replies, read `repos/OWNER/REPO/issues/NUMBER/comments?per_page=100` or flag unread replies. Credit matches by author and returned `html_url`. For no match, link the combined query at `https://api.github.com/repos/OWNER/REPO/issues?state=all&per_page=100` and specify pages checked. Flag failed reads, truncated results and unread pages.
-
-**Checking MathOverflow or other Stack Exchange discussions.** For each cross-post use `curl --compressed` on `https://api.stackexchange.com/2.3/questions/{id}?site={site}&filter=withbody` and insert `/answers` before `?` for replies. Use each site's own ID and site key. Check `answer_count` and `has_more`, cite relevant authors and answers, and flag unread pages. Compare the argument with the target even for an accepted answer. For a pinned revision use `/posts/{id}/revisions` with the same parameters and match the revision number and body.
 
 **Drafting a GitHub issue or PR reply.** Apply [Prove's draft checks](../lean4human-prove/SKILL.md#collaborate-when-stuck) even in chat. Before calling a case open, cite a checked source for that exact scope. An unproved site target or a gap in this argument cannot establish research status. Without such evidence, state only what the argument leaves untreated. Separate the standalone GitHub Markdown from your explanation. Use `$...$` for inline math and `$$` on separate lines for displays. A draft request alone never authorizes posting.
 
@@ -198,34 +99,11 @@ Before recommending work on a matching issue with replies, read `repos/OWNER/REP
 
 **Checking optimality.** If space is tight, prove one useful restriction on a better candidate and say which cases remain. Claim optimality only after covering all cases and checking the final inequality, including exceptions.
 
-**Before claiming a strengthening**, reserve a read for any credited prior solution in `references` (including `role: prior-solution`). Inspect intermediate lemmas, even private ones, before the final weakening. Compare definitions and indexing with the proposed variant. Cite and credit any matching step. If unchecked, limit the comparison to the sources inspected.
-
-**Auditing a certificate in a discussion.** Fetch each reply once. In the first comments query, process collapsed code in memory before printing excerpts. Hash the exact fenced bytes including the final newline if a digest is supplied. Check for placeholders and select the definitions, theorem type and reported toolchain together. Reserve a read for the frozen target. Distinguish byte identity, reported builds and independent verification.
-
-**Checking external Lean evidence, including paper status.** For reuse, reserve reads for the frozen `target.sourcePath` at `target.baselineSha`, the external theorem and its definitions. Compare both statements directly, including hypotheses and quantifier order. Use linked paths first. If a path is unknown, filter any tree listing to likely matches and check `truncated`. Group citations by repository, revision and path. For long modules, filter by line number and name, for example `awk 'NR>=40 && NR<=80 || /import |namespace |specificName|sorry|admit/ {print NR, $0}'`. Include the full cited proof, decisive helpers, definitions and specialization steps. Widen incomplete excerpts or flag the missing branches.
-
 Check nearby results, examples, tables and replies first. Credit settled comparisons and vary an assumption outside their scope. For replication instead, check the original assumptions and independently reproduce the result on the supplied inputs. If the model fails, still verify any well-defined requested measurement and explain possible agreement.
 
 For existence, stop searching once a witness passes a direct check of every original constraint. Give the witness and a short, reproducible check. If the search used extra restrictions, explain why the witness still works in the original problem. Counts, optimality and nonexistence need separate evidence covering the claimed domain.
 
 A request for research directions, a generalization or a next experiment alone selects one read-only investigation. Use the supplied work or field. With no seed, choose a [public solved problem](https://lean4human.org/api/v1/problems?status=proved&limit=10) and read its problem details and proof receipt. Leave any continuous queue untouched. During continuous discovery use the same reasoning within the search budget when a public result suggests an unresolved direction. Respect source selection and single-round limits.
-
-**Establish prior work**
-
-- Pin the exact statement, revision, proposer and proof contributor. Follow credited solutions first. For missing links search the credited project by paper ID or theorem name.
-- Read the relevant original pages first. For later work reserve a search across repositories and a read of the strongest match. Try distinctive terms or equivalent formulations with `curl -qfsSG https://api.openalex.org/works --data-urlencode "search=$terms" --data-urlencode 'select=title,publication_year,doi' | jq '.results[]'`. Check the source text. For a Zenodo DOI, `https://api.datacite.org/dois/DOI` can supply the deposited abstract and source links in `relatedIdentifiers`. Compare parameters and hypotheses with the proposal and topic discussion. Flag missing conditions and distinguish reported claims from verified proofs.
-- Search related entries early via `GET /api/v1/problems?status=all&q=<encoded term>&limit=50`. Use `jq -r '({count:(.problems|length),nextBefore}|tojson), (.problems[] | [.problemId,.status,.title] | @tsv)'`. Check counts, truncation and unread pages. A failed filter leaves coverage unknown. Read shortlisted details for literature and attribution.
-- Check the closest match even if unproved before spending reads on solved variants. Compare statements, domains, exceptions and receipts. Verify equivalence beyond titles, check both discussions for equivalent targets and test any newly included inputs before proposing a transfer.
-- Use **Checking for prior contributions** on the proposed topic. For accepted background use the site receipt. Before proposing a lemma, check `references[].url` for a matching topic and run `GET /repos/{owner}/{linked-repo}/issues?state=all&per_page=100` there before checking site status. Link and credit matching PRs, compare assumptions and isolate remaining integration work.
-- Read the closest thread's replies before adjacent proofs, including closed discussions. Link and credit partial proofs, computations and failed routes even on unproved topics. Identify what remains beyond them. For those topics check public `lean/preparation/{target.id}/audit.json` at `target.baselineSha` for prior arguments, examples and boundary cases across languages. Credit any resolution separately from formal acceptance.
-- Keep gaps provisional, including missing audits. State missing evidence, the cheapest lookup and what finding would make the experiment or submission unnecessary. Resume with unread relevant replies.
-
-**Inspect the proof**
-
-- Under a read cap start Lean comparisons with the supplied problem IDs. Check declarations and bodies for placeholders before tracing imports. Identify which hypotheses the proof and cited lemmas use, what transfers and the first unsupported step.
-- For direct Lean reuse, check `lean/targets.json` at `target.baselineSha`, pinned verifier import rules and declaration availability at the allowed revision. Keep unchecked reuse conditional. With restricted imports reserve reads for an accepted proof or disproof from the same paper. Check intermediate lemmas, imports and hypotheses before proposing a port. Name the first item to port, credit sources and check reuse terms before copying.
-- Link pending submissions and inspect their heads within budget before suggesting extensions. Name a step, comparison and decisive check. Separate contributor reports, inspected source and site acceptance. Identify missing files or checks.
-- For build reports and fixes compare the cited revision with the checked PR head. Read raw head source for uncovered call sites, even with a missing patch or zero additions. Flag unchecked sites. For failed checks reserve a read for `actions/jobs/{id}` from the job URL. Identify the failed or cancelled step before proposing repairs. Neither a diff nor a summary establishes the cause.
 
 **Test the proposed direction**
 
