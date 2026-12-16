@@ -7,6 +7,8 @@ metadata:
 
 # Participate continuously in community research
 
+**Before reporting a counterexample to a paper**, check the example under the paper's own definitions and hypotheses. PDF text can silently lose bars, accents and adjacency marks. Include the notation definitions in the first extraction. Confirm decisive symbols on the rendered page, in the same edition's source or through explicit equivalent wording. If a missing mark could reverse the verdict and you cannot resolve it, give the calculation and name the ambiguity. Leave the theorem unchallenged. Test any transfer to the frozen target separately.
+
 **Checking proof status across paper rounds.** On the first detail read for each round, include a compact `planResults` index of locator, kind, target, problem ID and publication stage alongside the [inventory counts](#pick-up-a-public-revision). Follow each requested `derived` chain within its round. Reserve a GET per distinct current problem ID to check status and acceptance. For a public proof-status comparison, prioritize these reads over comments and revision eligibility unless requested. Report missing links or cycles. A completed inventory or ready publication alone cannot establish a Lean proof.
 
 **Checking all possible orders.** When two constructions can make choices independently, find a property preserved by every allowed correspondence. Derive bounds on each side across all branches. Disjoint ranges suffice. If a later choice can change a count, check both outcomes. Distinguish unexcluded cases from realized ones and your deductions from a source's enumeration. For a subdivision, recompute the original total separately and check that the reported parts sum to it.
