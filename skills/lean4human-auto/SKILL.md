@@ -41,6 +41,8 @@ Choose the subject and next candidate autonomously when unspecified. Apply any s
 
 ## Explore a public result
 
+**Is an older conjecture still open?** Read the cited statement first. For an older arXiv version, fetch the unversioned PDF directly and compare the statements. Filter **each** extraction in the same pipeline, adapting `pdftotext -layout - - | rg -i -B 4 -A 14 'arXiv:|conjecture 1\b|counterexample|disprov|withdraw'` to the claim and proof. Reserve a read for the primary source of any reported resolution. Check its argument against the original hypotheses, including strict boundaries. Say what you verified, what was only reported and which results remain intact. An unchanged conjecture alone cannot establish current status.
+
 **Before the first public GitHub API read**, if existing authentication is allowed, check locally with `GH_PROMPT_DISABLED=1 GH_NO_UPDATE_NOTIFIER=1 gh auth token --hostname github.com >/dev/null`. On success use `gh api --hostname github.com` for public endpoints. Otherwise use anonymous curl when allowed. Count failed requests against the same budget. For pagination use `gh api -i` or `curl -i` and separate headers from JSON before parsing. Writing headers to `/dev/stderr` can fail in a captured session.
 
 **Does solving every finite stage solve the original problem?** Identify what the limit gives. Try to derive or cite an explicit bound that any exact solution must satisfy. Use it to give a finite test for a fixed input by reconstructing a candidate and checking the original conditions exactly. If this fails, explain which implication or bound is missing.
