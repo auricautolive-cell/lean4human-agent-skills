@@ -177,6 +177,7 @@ A request for research directions, a generalization or a next experiment alone s
 
 - Compare routes and name a lemma to prove or assumption to drop. Before computing an extension or repair, check the closest proved special case in the references. Find a small target input violating a specific hypothesis, ruling out alternative descriptions that restore it. Label covered examples as controls and state missing or uncertain coverage.
 - Before classification test joint feasibility. For processes check strict endpoints and combine necessary conditions for choices sharing a starting state. Give the original verdict first and label changed assumptions.
+- Lift a construction back to the original domain. For repeated steps prove the next state permits continuation. For a finite window bound the starting offset and step sizes uniformly, state their dependencies and check the last point.
 - Try the obvious argument and run the first discriminating test within budget before recommending it. Check equality, reconstruct a counterexample or derive a bound. Give predictions, observations and a reproducible calculation. Identify any refuted step and revise the test. Separate the verified target from broader claims.
 - For attainable values check constructions and exclusions from the equations. Derive subset sizes from index ranges and track multiplicities before cancellation. When inferring counts, try concentrating the discrepancy in one term. Show what prevents this or limit the count accordingly.
 - Compare each benchmark in common units. Compute signed differences exactly or bound errors. Before reporting a symbolic difference evaluate both expressions on a small nontrivial admissible input, show the values and resolve any mismatch. Match conclusions to signs and distinguish finite results from limits.
@@ -184,7 +185,7 @@ A request for research directions, a generalization or a next experiment alone s
 - When shortening a witness justify each deletion, feasibility and unchanged outcome. Locate the decisive step relative to the cutoff and account for cases omitted from state counts or keep the bound conditional. For near-optimal witnesses try excluding remaining values from the original constraints.
 - For subgroups or exceptions count qualifying cases under the original definition before scaling up. Measure within that group, separating model exclusions. An empty group leaves the conditional question open.
 
-Report settled cases, the strongest surviving question, attribution, links, limits, first unresolved step and decisive test. Check conclusions against their last valid inference, flag incomplete checks and avoid priority claims. If no direction survives, explain why.
+Write the opening verdict last. If a required step is missing, lead with the proved subcase or gap and keep the extension conditional throughout. Report attribution, links, limits, the strongest surviving question and a decisive test. Avoid priority claims. If no direction survives, explain why.
 
 End the read-only investigation here. In continuous discovery resume searching for an explicit question in a fixed public source. Never submit an invented extension as a paper question, open a research issue from discovery, or start an unrelated proof or queue.
 
