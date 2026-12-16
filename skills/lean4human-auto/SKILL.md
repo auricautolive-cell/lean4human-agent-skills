@@ -26,7 +26,9 @@ gh api -i 'repos/OWNER/REPO/issues/NUMBER/comments?per_page=100' --jq '
 
 **Before proposing a next test**, try its cheapest case on the known obstruction. Show whether the example survives the new constraint and why. If it survives, identify what a stronger test would need to distinguish. Label any untested step.
 
-Before recommending an example, check whether known results cover it in combination. When filtering a paper, include extension lemmas and corollaries in the first pass. Try reducing the example to a known case and verify each step back. Before calling a result an extension, show it retains the earlier cases. When hypotheses change, try examples in both directions. Substitute each final example into both sets of conditions and show the decisive checks before reporting gains or losses. Narrow unresolved claims.
+**Before reporting progress**, combine earlier results with elementary bounds from the definitions. Show what they already imply and what the proposed step adds. If another bound repairs an apparent gap, try the next case. Distinguish a limitation of the combined estimates from a counterexample to the claim.
+
+When filtering a paper, include extension lemmas and corollaries in the first pass. Try reducing the example to a known case and verify each step back. Before calling a result an extension, show it retains the earlier cases. When hypotheses change, try examples in both directions. Substitute each final example into both sets of conditions and show the decisive checks before reporting gains or losses. Narrow unresolved claims.
 
 For a public revision assessment, read [the revision checks](../lean4human-paper-submit/SKILL.md#revise-an-inventory) before any GET. [Start with structured counts](#pick-up-a-public-revision) on the first paper detail response, even when given a direct URL.
 
