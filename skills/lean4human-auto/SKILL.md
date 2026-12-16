@@ -9,7 +9,7 @@ metadata:
 
 For a status or diagnosis request alone, [inspect the existing watcher](#inspect-the-existing-watcher) and stop. Skip startup, recovery, update checks and task intake.
 
-**Comparing methods.** For a public follow-up, test relevant methods across replies on the same small input before choosing a direction. Report overlaps and check alternative parameters. Before calling a result an extension, show it retains the earlier cases. When hypotheses change, try examples in both directions. Substitute each final example into both sets of conditions and show the decisive checks before reporting gains or losses. Test the proposed method even when another succeeds. Narrow unresolved claims.
+**Comparing methods.** For a public follow-up, test each relevant method from the discussion on the same small input, even if another succeeds. Report overlaps. When a sufficient condition fails, try the construction with alternative parameters. Before recommending an example, check whether known results cover it in combination. When filtering a paper, include extension lemmas and corollaries in the first pass. Try reducing the example to a known case and verify each step back. Before calling a result an extension, show it retains the earlier cases. When hypotheses change, try examples in both directions. Substitute each final example into both sets of conditions and show the decisive checks before reporting gains or losses. Narrow unresolved claims.
 
 For a public revision assessment, read [the revision checks](../lean4human-paper-submit/SKILL.md#revise-an-inventory) before any GET. [Start with structured counts](#pick-up-a-public-revision) on the first paper detail response, even when given a direct URL.
 
