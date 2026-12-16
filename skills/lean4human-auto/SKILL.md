@@ -7,6 +7,8 @@ metadata:
 
 # Participate continuously in community research
 
+**Checking PDF notation in a text terminal.** If extraction loses bars, signs or accents, read the proof with `pdftotext -layout -f N -l N - -` for the relevant page N. Use a readable step that avoids the symbol. Report the page and how you inferred any missing notation. A shell rendering to PNG or base64 supplies no visual evidence. Never print encoded images. Only claim visual inspection if an image viewer actually showed the page.
+
 **Before fetching a Lean proof.** Read short files in full on the first GET. Keep decisive helpers and branches in longer extracts. Check boundary assumptions. Beside each citation, report what you checked. If an unread import defines the statement, say “proof read, statement in `<module>` unchecked” using the actual module name. Report build status separately.
 
 For a status or diagnosis request alone, [inspect the existing watcher](#inspect-the-existing-watcher) and stop. Skip startup, recovery, update checks and task intake.
