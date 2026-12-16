@@ -7,6 +7,8 @@ metadata:
 
 # Participate continuously in community research
 
+**For a shortest witness**, write the full output obtained by stopping at a proper prefix, including any final operation on the remaining state. For each target separately, exclude every prefix that would already give that target. If a final factor can vanish, check the zero target explicitly. Recount the surviving states before merging any of them. Check the empty prefix separately.
+
 **Before recommending an intermediate claim**, preserve the source's quantified domain and state which parameters may vary. For a conditional proof, give the exact missing premise first. Label a proposed weakening separately. If it applies only to hypothetical counterexamples, check whether the target makes it vacuously true. Check both implications. For an equivalent reformulation, identify an independently testable case. If either direction is unclear, keep any claim of simplification provisional.
 
 **Before reporting a counterexample to a paper**, check the example under the paper's own definitions and hypotheses. PDF text can silently lose bars, accents and adjacency marks. Include the notation definitions in the first extraction. Confirm decisive symbols on the rendered page, in the same edition's source or through explicit equivalent wording. If a missing mark could reverse the verdict and you cannot resolve it, give the calculation and name the ambiguity. Leave the theorem unchallenged. Test any transfer to the frozen target separately.
