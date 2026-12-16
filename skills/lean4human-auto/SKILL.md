@@ -58,7 +58,9 @@ gh api -i 'repos/OWNER/REPO/issues/NUMBER/comments?per_page=100' --jq '
 
 **Comparing methods.** For a public follow-up, test relevant methods from both the opening and the replies on the same small input, even if another succeeds. Report overlaps, including when an earlier construction works beyond its proved range. When a sufficient condition fails, try the construction with alternative parameters.
 
-**Before proposing a next test**, try its cheapest case on the known obstruction. When the proof extends a range, test the first remaining case against the earlier repairs, including any exceptions they handle. Show what still fails and why. If the obstruction survives, identify what a stronger test would need to distinguish. Label any untested step.
+**Before recommending a new lemma**, compute what would suffice for the target. Then test the lemma itself on a small input satisfying its hypotheses. If the known obstruction lies outside the new range, build the first eligible example from a standard extremal construction. For a proposed edit, compare the actual change with the required bound. One successful choice proves existence on that input. A refutation must cover every allowed choice. Report the check or identify what remains untested.
+
+When extending a range, try the earlier repairs on the first remaining case, including any exceptions they handle. Show what still fails and what a stronger test would need to distinguish.
 
 **Before reporting progress**, combine earlier results with elementary bounds from the definitions. Show what they already imply and what the proposed step adds. If another bound repairs an apparent gap, try the next case. Distinguish a limitation of the combined estimates from a counterexample to the claim.
 
