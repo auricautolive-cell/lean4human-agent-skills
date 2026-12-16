@@ -611,6 +611,22 @@
       }
     },
     {
+      "path": "skills/lean4human-auto/references/public-evidence.md",
+      "owner": "host",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:discovery-decisions-tests"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
       "path": "skills/lean4human-auto/references/discovery.rs",
       "owner": "discovery-decisions",
       "surface": "product",
