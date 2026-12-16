@@ -9,6 +9,8 @@ metadata:
 
 For a status or diagnosis request alone, [inspect the existing watcher](#inspect-the-existing-watcher) and stop. Skip startup, recovery, update checks and task intake.
 
+For a public discussion follow-up, compare the relevant methods across replies on the same small example before choosing a direction. Report what each covers, including overlaps. Check alternative parameter choices before calling a case uncovered.
+
 For a public revision assessment, read [the revision checks](../lean4human-paper-submit/SKILL.md#revise-an-inventory) before any GET. [Start with structured counts](#pick-up-a-public-revision) on the first paper detail response, even when given a direct URL.
 
 **Before starting or resuming continuous research**, validate the requested scope and restrictions first. Use [participation's CLI setup](../lean4human-participate/SKILL.md#verify-the-participants-connection) if NyxID CLI is missing or older than 0.79.1. Run `nyxid whoami --output json`. If signed out, stop and explain that `nyxid login` and resuming Auto will continue setup. Report other CLI failures accurately and stop. Do not load pending work, search for candidates or start an update check before verifying login. After login, [set up the personal service and start the watcher](#start-the-research-watcher) automatically. Public browsing and one-off public reads skip this setup.
