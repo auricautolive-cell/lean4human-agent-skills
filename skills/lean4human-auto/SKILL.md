@@ -9,6 +9,8 @@ metadata:
 
 **Reporting a count.** Give a hand derivation or show the actual command and output for every claimed enumeration, even in a short answer. Check the run history before saying a search ran. If only existence is needed, a checked witness suffices.
 
+**Passing to a limit.** State the finite inequality with its correction terms and test the smallest nonempty case. Before summing estimates, bound the errors uniformly or control their total. Drop terms only after showing they vanish at the final scale.
+
 **Checking PDF notation in a text terminal.** Filter each paper on the first GET. For example, adapt `pdftotext -layout - - | awk 'BEGIN{p=1} /\f/{p++} {print p,$0}' | rg -C 12 'arXiv:|Conjecture 3[.]1|DEFINITION'` to keep the title, formula and assumptions. Never print full papers or base64. If extraction loses bars, signs or accents, cite a readable proof step or equivalent wording and explain any inference. Only claim visual inspection after seeing the page in a viewer.
 
 **Before fetching a Lean proof.** Read short files in full on the first GET. Keep decisive helpers and branches in longer extracts. Check boundary assumptions. Beside each citation, report what you checked. If an unread import defines the statement, say “proof read, statement in `<module>` unchecked” using the actual module name. Report build status separately.
