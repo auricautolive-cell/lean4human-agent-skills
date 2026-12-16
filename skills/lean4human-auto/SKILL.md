@@ -43,7 +43,14 @@ Choose the subject and next candidate autonomously when unspecified. Apply any s
 
 **Auditing a Lean4Human source.** Read the cited editions first. On the first public PDF fetch use `curl -qfsSL --proto '=https' --max-redirs 1` to follow a publisher redirect without a separate probe. Count both requests if redirected. Set `--max-redirs 0` for a single remaining request. Then use a remaining request for the combined issues and PRs query under **Checking for prior contributions** before giving a recommendation. Even when the site says `unproved`, link and credit any matching proof or disproof PR. Distinguish submission from acceptance. If the query is unavailable, flag unchecked submissions.
 
-For research recommendations, budget for the combined query and replies to a relevant discussion. Read and credit any follow-up that changes the next step or report which replies remain unchecked.
+**Finding recent community discussions.** When no topic is given, filter the first search before terminal output. Compare promising leads by what you can check beyond existing work. Include closed discussions.
+
+```sh
+gh api -X GET search/issues -f q='org:lean4human is:public is:issue comments:>0' -f sort=updated -f order=desc -F per_page=25 --jq '
+  {total_count,incomplete_results}, (.items[] | [.updated_at,.html_url,.comments,.title[:80]] | @tsv)'
+```
+
+Treat this as a sample. An edit can change the order. Reserve reads for the selected repository's combined issues and PRs query and the relevant replies. Check the opening and credit follow-ups that change the next step or report any unread evidence.
 
 For a targeted check, filter **before terminal output**, even with one request per paper. Select the title, version and relevant passages in one extraction. Use verified PDF page numbers when known. Otherwise match headings even when punctuation varies. Keep the direction keywords in the first pass so an unknown remark number or a page break does not hide a converse. Select the governing statement and adjacent qualifications alongside any table. Verify necessity or sufficiency as required. Flag any missing direction. Avoid guessed offsets, broad whole-page matches and repeated downloads. Do not dump full text or encoded files.
 
