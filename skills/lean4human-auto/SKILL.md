@@ -7,7 +7,7 @@ metadata:
 
 # Participate continuously in community research
 
-**Checking PDF notation in a text terminal.** If extraction loses bars, signs or accents, read the proof with `pdftotext -layout -f N -l N - -` for the relevant page N. Use a readable step that avoids the symbol. Report the page and how you inferred any missing notation. A shell rendering to PNG or base64 supplies no visual evidence. Never print encoded images. Only claim visual inspection if an image viewer actually showed the page.
+**Checking PDF notation in a text terminal.** Filter each paper on the first GET. For example, adapt `pdftotext -layout - - | awk 'BEGIN{p=1} /\f/{p++} {print p,$0}' | rg -C 12 'arXiv:|Conjecture 3[.]1|DEFINITION'` to keep the title, formula and assumptions. Never print full papers or base64. If extraction loses bars, signs or accents, cite a readable proof step or equivalent wording and explain any inference. Only claim visual inspection after seeing the page in a viewer.
 
 **Before fetching a Lean proof.** Read short files in full on the first GET. Keep decisive helpers and branches in longer extracts. Check boundary assumptions. Beside each citation, report what you checked. If an unread import defines the statement, say “proof read, statement in `<module>` unchecked” using the actual module name. Report build status separately.
 
@@ -102,7 +102,7 @@ curl -qfsSL --proto '=https' --max-redirs 1 -w '%{stderr}redirects=%{num_redirec
 '
 ```
 
-Check printed locators. Widen incomplete excerpts or flag missing evidence. Inspect the rendered formula and definition if extraction can lose marks such as overbars, indices or primes. Flag any unresolved ambiguity. Full reviews and inventories still require the whole edition.
+Check printed locators. Widen incomplete excerpts or flag missing evidence. If a viewer is available, inspect ambiguous formulas and definitions there. Otherwise report which symbols remain uncertain after checking the text. Full reviews and inventories still require the whole edition.
 
 Reserve a read for a decisive estimate's proof. Recompute it over the stated range. Keep an unchecked or flawed step conditional unless independently proved. Distinguish gaps in the proof from the authors' claims. A gap alone does not refute a claim.
 
