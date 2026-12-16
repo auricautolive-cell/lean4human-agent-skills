@@ -43,6 +43,8 @@ Choose the subject and next candidate autonomously when unspecified. Apply any s
 
 ## Explore a public result
 
+**For a count by cases**, check the first and last positions separately. Substitute the smallest applicable example into the unsimplified sum, including overlap corrections. Show how its terms add up and reconcile them with a direct count before claiming the formula.
+
 **When extending a construction**, start with the strongest statement you can prove within scope. Even in a short proof, check both whether a fixed count can vary and whether strict inequalities can include equality. Show the boundary calculation and justify any simultaneous relaxation.
 
 **Is an older conjecture still open?** Read the cited statement first. For an older arXiv version, fetch the unversioned PDF directly and compare the statements. Filter **each** extraction in the same pipeline, adapting `pdftotext -layout - - | rg -i -B 4 -A 14 'arXiv:|conjecture 1\b|counterexample|disprov|withdraw'` to the claim and proof. Reserve a read for the primary source of any reported resolution. Check its argument against the original hypotheses, including strict boundaries. Say what you verified, what was only reported and which results remain intact. An unchanged conjecture alone cannot establish current status.
