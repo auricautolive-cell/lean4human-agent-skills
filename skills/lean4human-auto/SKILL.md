@@ -66,7 +66,7 @@ Choose the subject and next candidate autonomously when unspecified. Apply any s
 
 **When checking a deduction**, state which defining properties the proof uses. If a weaker structure suffices, name it and recheck the conclusion and cited results. For a counterexample, report the sizes it covers. Try embedding a small obstruction at larger sizes and check whether new choices can repair it.
 
-**When extending a construction**, start with the strongest statement you can prove within scope. Even in a short proof, check both whether a fixed count can vary and whether strict inequalities can include equality. Show the boundary calculation and justify any simultaneous relaxation.
+**When extending a construction**, start with the strongest statement you can prove within scope. Check whether a fixed count can vary and whether strict inequalities can include equality. For each new exception, write the inequality the construction needs. Substitute the original parameters on both sides at the limiting case. If a stronger estimate fails, check the required inequality directly. Justify any simultaneous relaxation.
 
 **Is an older conjecture still open?** Read the cited statement first. For an older arXiv version, fetch the unversioned PDF directly and compare the statements. Filter **each** extraction in the same pipeline, adapting `pdftotext -layout - - | rg -i -B 4 -A 14 'arXiv:|conjecture 1\b|counterexample|disprov|withdraw'` to the claim and proof. Reserve a read for the primary source of any reported resolution. Check its argument against the original hypotheses, including strict boundaries. Say what you verified, what was only reported and which results remain intact. An unchanged conjecture alone cannot establish current status.
 
