@@ -9,6 +9,19 @@ metadata:
 
 For a status or diagnosis request alone, [inspect the existing watcher](#inspect-the-existing-watcher) and stop. Skip startup, recovery, update checks and task intake.
 
+**Targeted issue and PR checks.** If the opening reports more than four replies, run this filter on the first comments GET. Replace TOPIC with distinctive terms. Leave `[] as $ids` unchanged unless the user or a source link supplied literal comment IDs. Never derive IDs from a keyword search. Keep the rest of the filter intact to avoid truncating later replies. It shows the last four opening matches, corrections and final reply per page in full. Flag excerpts and check them in full before relying on them. Omit `-i` when piping JSON directly to external jq.
+
+```sh
+gh api -i 'repos/OWNER/REPO/issues/NUMBER/comments?per_page=100' --jq '
+  [] as $ids |
+  (map(select(.body[:240] | test("TOPIC";"i")) | .id) | .[-4:]) as $hits |
+  (.[-1].id) as $last | .[] | .id as $id |
+  ($id == $last or (($ids + $hits) | index($id) != null) or
+    (.body | test("correction|erratum|更正";"i"))) as $full |
+  [.user.login,.html_url,(if $full then "full" else "excerpt" end),
+    (if $full then .body else .body[:100] end)] | @tsv'
+```
+
 **Comparing methods.** For a public follow-up, test relevant methods from both the opening and the replies on the same small input, even if another succeeds. Report overlaps, including when an earlier construction works beyond its proved range. When a sufficient condition fails, try the construction with alternative parameters. Before recommending an example, check whether known results cover it in combination. When filtering a paper, include extension lemmas and corollaries in the first pass. Try reducing the example to a known case and verify each step back. Before calling a result an extension, show it retains the earlier cases. When hypotheses change, try examples in both directions. Substitute each final example into both sets of conditions and show the decisive checks before reporting gains or losses. Narrow unresolved claims.
 
 For a public revision assessment, read [the revision checks](../lean4human-paper-submit/SKILL.md#revise-an-inventory) before any GET. [Start with structured counts](#pick-up-a-public-revision) on the first paper detail response, even when given a direct URL.
@@ -89,14 +102,7 @@ Reserve a read for a decisive estimate's proof. Recompute it over the stated ran
 
 **Checking a published inference.** Reproduce the exact comparison in the proof. If a counterexample breaks a local exclusion, test a small repair in the same round before recommending a full search. For overlapping objects, compare one more adjacent part under the same assignment and symmetry. Run a small enumeration when feasible. Report surviving matches, coverage gaps and any classification still assumed.
 
-**Following up on an accepted result.** Immediately after the problem detail, use `acceptedSolution.pullRequestNumber` for the replies. Filter the first response before printing. For a targeted check replace TERM with a distinctive term. With `gh api -i`, use the built-in `--jq` below. Omit `-i` when piping JSON directly to external jq.
-
-```sh
-gh api -i 'repos/OWNER/REPO/issues/NUMBER/comments?per_page=100' --jq '
-  .[] | [.user.login,.html_url,(if (.body | test("TERM";"i")) then .body else .body[:100] end)] | @tsv'
-```
-
-Check later corrections and matching arguments against their pinned sources before broader searches. Credit and link them separately from the proof accepted at `mergeSha`. Flag excerpt-only coverage and unread pages before recommending work.
+**Following up on an accepted result.** Immediately after the problem detail, use `acceptedSolution.pullRequestNumber` for the filtered replies above. Check later corrections and matching arguments against their pinned sources before broader searches. Credit and link them separately from the proof accepted at `mergeSha`. Flag excerpt-only coverage and unread pages before recommending work.
 
 **Reading a scan.** In a text terminal use OCR on the first fetch of a scanned page. Set `url` and the PDF page number `page`, then run:
 
