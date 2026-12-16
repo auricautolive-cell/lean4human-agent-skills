@@ -20,12 +20,15 @@
 
 ## Issue and PR discussions
 
-**Discussion status only.** For reported results and proof links, use this filter alone on the first comments GET, even when the reply count is unknown. Replace DETAIL with specific terms for the requested values or statements. Keep pagination headers. Check edited summaries alongside the original replies.
+**Discussion status only.** For reported results and proof links, print only this filter's output and pagination headers on the first comments GET. Do not append raw bodies. Replace DETAIL with distinctive phrases in the thread's language. Avoid generic number patterns and bare math symbols that match most proofs. Check edited summaries alongside the original replies.
 
 ```sh
 gh api -i 'repos/OWNER/REPO/issues/NUMBER/comments?per_page=100' --jq '.[] |
-  [.user.login,.html_url,.body[:160],
-   (.body | split("\n") | map(select(test("DETAIL|correcti|erratum|replac|retract|更正|verifi|Lean[- ]";"i"))) | join("\n"))] | @tsv'
+  (.body | gsub("\r";"") | split("\n\n")) as $p |
+  [.user.login,.html_url,($p | to_entries |
+    map(select(.key == 0 or (.key == 1 and ($p[0] | startswith("#"))) or
+        (.value | test("DETAIL|correcti|erratum|replac|retract|更正|撤回|verifi|核验|Lean[- ]";"i"))) |
+        .value) | join("\n\n"))] | @tsv'
 ```
 
 Attribute reported results and flag gaps. Widen incomplete passages before quoting them. Linking a proof does not verify it.
