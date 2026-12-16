@@ -81,6 +81,10 @@ Choose the subject and next candidate autonomously when unspecified. Apply any s
 
 **Before estimating a remainder**, test whether the same obstruction applies to other allowed classes. Try a simple transformation of the first family. Check boundary cases and overlap, then compare the sizes of the families. State exactly what remains after accounting for them.
 
+**When iterating estimates**, show the interval on which each comparison holds and why the inputs stay there. Track the error through one update, especially when a divisor can approach zero. State the order of limits. If a uniform bound is missing, keep the conclusion conditional.
+
+**For a strict numerical bound**, test the required inequality directly with exact arithmetic or explicit error bounds. Show the signed difference or a comparison that excludes equality. A failed test of the opposite strict inequality still allows equality.
+
 **Testing the limit of a method.** Before claiming a bound cannot improve, try to build a single example or family attaining the proposed scale under all constraints used by the method. Check simultaneous feasibility, including exact totals and rounding. If this fails, state which step loses precision and leave optimality open. Separate a witness for relaxed inequalities from a solution of the original problem.
 
 **Checking a published inference.** Reproduce the exact comparison in the proof. If a counterexample breaks a local exclusion, test a small repair in the same round before recommending a full search. For overlapping objects, compare one more adjacent part under the same assignment and symmetry. Run a small enumeration when feasible. Report surviving matches, coverage gaps and any classification still assumed.
