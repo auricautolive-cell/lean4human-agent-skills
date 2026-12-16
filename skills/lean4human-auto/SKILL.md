@@ -15,6 +15,8 @@ metadata:
 
 **Reporting a count.** Give a hand derivation or run a short replay and include its executable code, inputs and observed output. Reserve room for this even in a short answer. Pseudocode alone leaves a count unverified. Check the run history before saying a search ran. If only existence is needed, a checked witness suffices.
 
+**Checking a submitted proof.** Even during a paper comparison, reserve two reads for a relevant PR. Get its current `head.sha` from `repos/OWNER/REPO/pulls/NUMBER`, then inspect `repos/OWNER/REPO/commits/SHA/check-runs?per_page=100`. Compare the returned count with `total_count` and flag unread pages. Report proof checks separately from publication checks and site acceptance. Recent workflow runs can omit a failed proof check.
+
 **Passing to a limit.** State the finite inequality with its correction terms and test the smallest nonempty case. Before summing estimates, bound the errors uniformly or control their total. Drop terms only after showing they vanish at the final scale.
 
 **Checking PDF notation in a text terminal.** Filter each paper on the first GET. For example, adapt `pdftotext -layout - - | awk 'BEGIN{p=1} /\f/{p++} {print p,$0}' | rg -C 12 'arXiv:|Conjecture 3[.]1|DEFINITION'` to keep the title, formula and assumptions. Never print full papers or base64. If extraction loses bars, signs or accents, cite a readable proof step or equivalent wording and explain any inference. Only claim visual inspection after seeing the page in a viewer.
@@ -213,7 +215,7 @@ A request for research directions, a generalization or a next experiment alone s
 - Under a read cap start Lean comparisons with the supplied problem IDs. Check declarations and bodies for placeholders before tracing imports. Identify which hypotheses the proof and cited lemmas use, what transfers and the first unsupported step.
 - For direct Lean reuse, check `lean/targets.json` at `target.baselineSha`, pinned verifier import rules and declaration availability at the allowed revision. Keep unchecked reuse conditional. With restricted imports reserve reads for an accepted proof or disproof from the same paper. Check intermediate lemmas, imports and hypotheses before proposing a port. Name the first item to port, credit sources and check reuse terms before copying.
 - Link pending submissions and inspect their heads within budget before suggesting extensions. Name a step, comparison and decisive check. Separate contributor reports, inspected source and site acceptance. Identify missing files or checks.
-- For build reports and fixes compare cited revision and PR head. Before unrelated steps read `commits/{head}/check-runs` and raw head source for uncovered call sites, even with a missing patch or zero additions. Flag unchecked sites. For failed checks reserve a read for `actions/jobs/{id}` from the job URL. Identify the failed or cancelled step before proposing repairs. Neither a diff nor a summary establishes the cause.
+- For build reports and fixes compare the cited revision with the checked PR head. Read raw head source for uncovered call sites, even with a missing patch or zero additions. Flag unchecked sites. For failed checks reserve a read for `actions/jobs/{id}` from the job URL. Identify the failed or cancelled step before proposing repairs. Neither a diff nor a summary establishes the cause.
 
 **Test the proposed direction**
 
