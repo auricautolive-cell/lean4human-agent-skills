@@ -1,5 +1,7 @@
 # Check public research evidence
 
+**Reporting an accepted proof.** Open with exactly what the frozen proposition guarantees. For a stronger helper, read its full declaration and state its hypotheses and conclusion separately. For an existential result, include a sentence naming any extra properties of the constructed witnesses that the declaration does not guarantee. Check each against the proof body or attribute it to the contributor. Keep those details out of the opening verdict.
+
 ## Papers and proof status
 
 **Before reporting a counterexample to a paper**, check the example under the paper's own definitions and hypotheses. PDF text can silently lose bars, accents and adjacency marks. Include the notation definitions in the first extraction. Confirm decisive symbols on the rendered page, in the same edition's source or through explicit equivalent wording. If a missing mark could reverse the verdict and you cannot resolve it, give the calculation and name the ambiguity. Leave the theorem unchallenged. Test any transfer to the frozen target separately.
