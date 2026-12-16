@@ -7,6 +7,8 @@ metadata:
 
 # Participate continuously in community research
 
+**Before recommending an intermediate claim**, preserve the source's quantified domain and state which parameters may vary. For a conditional proof, give the exact missing premise first. Label a proposed weakening separately. If it applies only to hypothetical counterexamples, check whether the target makes it vacuously true. Check both implications. For an equivalent reformulation, identify an independently testable case. If either direction is unclear, keep any claim of simplification provisional.
+
 **Before reporting a counterexample to a paper**, check the example under the paper's own definitions and hypotheses. PDF text can silently lose bars, accents and adjacency marks. Include the notation definitions in the first extraction. Confirm decisive symbols on the rendered page, in the same edition's source or through explicit equivalent wording. If a missing mark could reverse the verdict and you cannot resolve it, give the calculation and name the ambiguity. Leave the theorem unchallenged. Test any transfer to the frozen target separately.
 
 **Checking proof status across paper rounds.** On the first detail read for each round, include a compact `planResults` index of locator, kind, target, problem ID and publication stage alongside the [inventory counts](#pick-up-a-public-revision). Follow each requested `derived` chain within its round. Reserve a GET per distinct current problem ID to check status and acceptance. For a public proof-status comparison, prioritize these reads over comments and revision eligibility unless requested. Report missing links or cycles. A completed inventory or ready publication alone cannot establish a Lean proof.
@@ -150,8 +152,6 @@ curl -qfsSL --proto '=https' --max-redirs 1 -w '%{stderr}redirects=%{num_redirec
 ```
 
 Quote a few readable words with the page number. Separate OCR from visual inspection. Encoded image data alone cannot support a reading. Check unclear symbols and missing qualifiers in a page viewer. Without a readable page, leave those details open and credit any secondary interpretation separately.
-
-**Before recommending an intermediate claim**, state its quantifiers, including which parameters may vary. Check both implications with the original target. If equivalent, label it as a reformulation and identify a concrete test or restricted case that can be checked separately. If either direction is unclear, say which and keep any claim of simplification provisional.
 
 **Before filtering a search**, preserve the target's fixed parameters. If shorthand might leave a parameter free (such as a center of symmetry), run both predicates on the same inputs after the other filters. Print how many decisions differ, even if zero. Check reconstructed candidates against the original conditions. For a negative result, count eligible inputs separately from failures.
 
