@@ -27,7 +27,20 @@ Use excerpts to locate missing evidence and flag any unchecked wording. Follow e
 
 **Checking PDF notation in a text terminal.** When limited to one GET, buffer the PDF in memory. First print the edition, notation definitions and matching lines with nearby qualifications from `pdftotext -layout`. Then use the same bytes to check the relevant page separately so a layout error preserves the text. For example, compare glyph positions with nearby strokes in `pdftocairo -svg -f N -l N - -`. Print only the relevant coordinates. Explain what locates the mark or cite the equivalent proof step. Only claim visual inspection after seeing the page in a viewer. Never dump full text, raw SVG or encoded images.
 
-**Checking a frozen target.** Use the entire `L4H-...` repository name including its descriptive suffix in `GET /api/v1/problems/{problemId}`. Verify the returned ID. Fetch the raw file at `target.baselineSha` and `target.sourcePath`. Pipe it through `perl -MDigest::SHA=sha256_hex -0777 -ne 'print sha256_hex($_),"\n",$_'` so the digest and declaration both reach stdout. Compare with `target.digest` and inspect the actual definitions. Filter long files after hashing. A digest alone establishes byte identity only.
+**Checking a frozen target.** Use the entire `L4H-...` repository name including its descriptive suffix in `GET /api/v1/problems/{problemId}`. Verify the returned ID. Set `url` to the raw file at `target.baselineSha` and `target.sourcePath`. Check download success and nonempty content before printing the digest or declaration.
+
+```sh
+perl -MDigest::SHA=sha256_hex -e '
+  open my $fh, "-|", "curl", "-qfsS", "--", $ARGV[0] or die $!;
+  local $/;
+  my $src = <$fh>;
+  close $fh or exit(($? >> 8) || 1);
+  die "Empty target\n" unless length $src;
+  print sha256_hex($src), "\n", $src;
+' "$url"
+```
+
+Compare with `target.digest` and inspect the actual definitions. Filter long files after hashing and preserve failures with `set -o pipefail`. A digest alone establishes byte identity only. If the original construction is unavailable, report what an independent witness establishes and leave reuse of the original open.
 
 **Before fetching a Lean proof.** Read short files in full. For longer files, filter the first GET before terminal output. Keep imports, namespace, variables, the complete cited proof, decisive helpers and branches. When fetching an imported module, select the definitions used by the statement by name, including attributes and multiline bodies. Compare their quantifiers and boundary cases with the target. Hash the original bytes before filtering when a digest is required. Beside each citation, report what you checked. If a definition is missing or truncated, name it and its module and keep the transfer conditional. Report build status separately.
 
