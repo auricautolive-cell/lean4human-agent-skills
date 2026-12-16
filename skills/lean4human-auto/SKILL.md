@@ -133,6 +133,8 @@ Quote a few readable words with the page number. Separate OCR from visual inspec
 
 **Comparing a discussion with an accepted construction.** Use the full supplied problem ID unchanged at `GET /api/v1/problems/{problemId}`. Reserve reads for the issue replies and the proof at the accepted revision. In the first source read, select the definitions and their values by declaration or pattern across the file. A fixed prefix can miss the construction. Check the proposed equivalence on both actual inputs, allowing any relabeling the question permits.
 
+**Reading a pinned Lean proof.** Read short files in full on the first fetch. For long files, include the decisive proof branches and helper bodies when filtering. Check how the proof uses the boundary assumptions before transferring it. When citing a proof whose statement is defined in an unread import, name that module and say the statement was not independently checked. Flag any unread branches needed for the comparison.
+
 **Checking a proof receipt or pending PR.** For an accepted Lean4Human result start with `acceptedSolution.mergeSha` from the problem detail. For a pending PR use its head SHA. Reserve the next read for the proof behind a short entry point.
 
 ```sh
