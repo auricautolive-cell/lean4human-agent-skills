@@ -6,7 +6,20 @@
 
 **Before using a paper's result or reporting a counterexample**, check its definitions and hypotheses. PDF text can silently lose bars, accents and adjacency marks. Plan the notation check below before the first GET. Keep encoded images out of shell output, including when passing data to an image viewer. Verify decisive symbols against the same edition's page, source or explicit equivalent wording before stating a lemma. If unresolved, state the assumed reading up front, show how the alternative changes the argument and keep the conclusion conditional. Check counterexamples under the paper's definitions. Leave the theorem unchallenged while the reading is uncertain. Test transfer to the frozen target separately.
 
-**Checking proof status across paper rounds.** On the first detail read for each round, include a compact `planResults` index of locator, kind, target, problem ID and publication stage alongside the [inventory counts](../SKILL.md#pick-up-a-public-revision). Follow each requested `derived` chain within its round. Reserve a GET per distinct current problem ID to check status and acceptance. For a public proof-status comparison, prioritize these reads over comments and revision eligibility unless requested. Report missing links or cycles. A completed inventory or ready publication alone cannot establish a Lean proof.
+**Checking proof status across paper rounds.** Filter each round's first detail GET in the same command, before terminal output. Keep the full locator index even for a narrow question. Round JSON can contain long embedded drafts. For example, replace `TOPIC` with the requested terms and pipe the response through:
+
+```sh
+jq -c --arg re 'TOPIC' '
+  [.points[]? | select([.locator,.quote,.statement] | join(" ") | test($re;"i"))
+    | {locator,quote,statement}] as $hits |
+  {id,title,status,sourceUrl,sourceSha256,pointCount,
+   counts: ([.points[]?.disposition.kind] | group_by(.) | map([.[0],length])),
+   plan: [.planResults[]? | [.locator,.kind,.target,.problemId,.publicationStage]],
+   passages: $hits,
+   excerpts: (if ($hits|length)==0 then [.points[]? | [.locator,.statement[:120]]] else [] end)}'
+```
+
+Use excerpts to locate missing evidence and flag any unchecked wording. Follow each requested `derived` chain within its round. Reserve a GET per distinct current problem ID to check status and acceptance. For a public proof-status comparison, prioritize these reads over comments and revision eligibility unless requested. Report missing links or cycles. A completed inventory or ready publication alone cannot establish a Lean proof.
 
 **Checking a submitted proof.** Even during a paper comparison, reserve two reads for a relevant PR. Get its current `head.sha` from `repos/OWNER/REPO/pulls/NUMBER`, then inspect `repos/OWNER/REPO/commits/SHA/check-runs?per_page=100`. Compare the returned count with `total_count` and flag unread pages. Report proof checks separately from publication checks and site acceptance. Recent workflow runs can omit a failed proof check.
 
