@@ -13,6 +13,8 @@ metadata:
 
 **Checking PDF notation in a text terminal.** Filter each paper on the first GET. For example, adapt `pdftotext -layout - - | awk 'BEGIN{p=1} /\f/{p++} {print p,$0}' | rg -C 12 'arXiv:|Conjecture 3[.]1|DEFINITION'` to keep the title, formula and assumptions. Never print full papers or base64. If extraction loses bars, signs or accents, cite a readable proof step or equivalent wording and explain any inference. Only claim visual inspection after seeing the page in a viewer.
 
+**Checking a frozen target against a paper.** Before reading the Lean file, [check the problem details and digest](#explore-a-public-result) when public reads allow. Use the entire `L4H-...` repository name from the topic URL, including its descriptive suffix, in `GET /api/v1/problems/{problemId}`. Verify the returned ID and hash the raw source at the reported revision.
+
 **Before fetching a Lean proof.** Read short files in full on the first GET. Keep decisive helpers and branches in longer extracts. Check boundary assumptions. Beside each citation, report what you checked. If an unread import defines the statement, say “proof read, statement in `<module>` unchecked” using the actual module name. Report build status separately.
 
 For a status or diagnosis request alone, [inspect the existing watcher](#inspect-the-existing-watcher) and stop. Skip startup, recovery, update checks and task intake.
