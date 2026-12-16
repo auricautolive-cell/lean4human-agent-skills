@@ -17,7 +17,7 @@ metadata:
 
 **Checking a frozen target against a paper.** Before reading the Lean file, [check the problem details and digest](#explore-a-public-result) when public reads allow. Use the entire `L4H-...` repository name from the topic URL, including its descriptive suffix, in `GET /api/v1/problems/{problemId}`. Verify the returned ID and hash the raw source at the reported revision.
 
-**Before fetching a Lean proof.** Read short files in full on the first GET. Keep decisive helpers and branches in longer extracts. Check boundary assumptions. Beside each citation, report what you checked. If an unread import defines the statement, say “proof read, statement in `<module>` unchecked” using the actual module name. Report build status separately.
+**Before fetching a Lean proof.** Read short files in full. For longer files, filter the first GET before terminal output. Keep imports, namespace, variables, the complete cited proof, decisive helpers and branches. When fetching an imported module, select the definitions used by the statement by name, including attributes and multiline bodies. Compare their quantifiers and boundary cases with the target. Hash the original bytes before filtering when a digest is required. Beside each citation, report what you checked. If a definition is missing or truncated, name it and its module and keep the transfer conditional. Report build status separately.
 
 For a status or diagnosis request alone, [inspect the existing watcher](#inspect-the-existing-watcher) and stop. Skip startup, recovery, update checks and task intake.
 
