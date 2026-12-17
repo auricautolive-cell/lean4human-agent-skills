@@ -37,6 +37,8 @@ For an explicit partition, regenerate the classes from the final rule. Check tha
 
 **Bounded experiments.** Enforce a shared time budget across attempts using the requested clock and report measured use. Print the stopping reason alongside each count. Distinguish states discovered from states fully explored. Stopping at the discovery of state N proves at least N. A strict lower bound needs another distinct state. Identify unfinished cases before using the result to choose the next experiment.
 
+For a scan that depends on a predecessor or successor, compute the boundary value from the definition even when it lies outside the scanned interval. Check the first update against a direct lookup on the smallest case before reporting totals. Exclude any unresolved boundary from the claim.
+
 **Passing to a limit.** State the finite inequality with its correction terms and test the smallest nonempty case. Before summing estimates, bound the errors uniformly or control their total. Drop terms only after showing they vanish at the final scale. For local compactness, specify what survives along one subsequence and why it captures every contribution, including those crossing the boundary. Check continuity of the quantity being estimated and explain why the limiting bound holds uniformly for the original configurations.
 
 For a status or diagnosis request alone, [inspect the existing watcher](#inspect-the-existing-watcher) and stop. Skip startup, recovery, update checks and task intake.
