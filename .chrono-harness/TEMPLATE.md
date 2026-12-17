@@ -37,7 +37,7 @@ Commit the answers and generated files for other checkouts and CI. Each selected
 
 ## Rules, pull requests and local reports
 
-Select upstream rules by ID in `.chrono-harness/rules.json`. Read them and the host additions in [CLAUDE.md](../CLAUDE.md). Use `mise exec -- chrono-pr pr-reminders` for local reminders and `mise exec -- chrono-pr pr-status --pr NUMBER --head-sha SHA` to query GitHub. The repository and default branch come from origin and the platform event or remote HEAD. Configure required checks and deadlines in `.chrono-harness/pr-policy.json`.
+Select upstream rules by ID in `.chrono-harness/rules.json`. Read them and the host additions in [CLAUDE.md](../CLAUDE.md). Use `mise exec -- chrono-pr pr-status --pr NUMBER --head-sha SHA` to query GitHub. PR commands include relevant local reminders. The repository and default branch come from origin and the platform event or remote HEAD. Configure required checks and deadlines in `.chrono-harness/pr-policy.json`.
 
 Create a GitHub issue to use the roadmap. The milestone workflow follows the default branch. Set a version in `.chrono-harness/release.json` to group issues by release.
 
