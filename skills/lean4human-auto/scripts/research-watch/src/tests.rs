@@ -66,10 +66,24 @@ fn diagnostics_are_strictly_read_only_even_during_an_active_session() {
     assert_eq!(ready["run"]["active"], true);
     assert_eq!(ready["run"]["last_ready"]["phase"], "websocket_ready");
     assert!(ready["run"]["last_ready"]["at"].is_u64());
-    config.observe(Phase::Disconnected);
+    config.disconnected(
+        diagnostics::DisconnectKind::Unknown,
+        Duration::from_secs(900),
+    );
     assert_eq!(read()["run"]["last_failure"]["phase"], "disconnected");
+    let event = &read()["run"]["last_disconnect"];
+    assert_eq!(event["kind"], "unknown");
+    assert_eq!(event["duration_secs"], 900);
+    assert_eq!(event["recovered_at"], Value::Null);
     assert_eq!(read()["run"]["phase"], "disconnected");
     assert_eq!(read()["run"]["last_ready"], ready["run"]["last_ready"]);
+    config.observe(Phase::WebsocketReady);
+    assert_eq!(read()["run"]["last_failure"], Value::Null);
+    assert!(read()["run"]["last_disconnect"]["recovered_at"].is_u64());
+    config.disconnected(
+        diagnostics::DisconnectKind::PeerClose,
+        Duration::from_secs(12),
+    );
     drop(config);
     assert_eq!(read()["run"]["active"], false);
     assert_eq!(read()["run"]["phase"], "disconnected");
@@ -81,12 +95,58 @@ fn diagnostics_are_strictly_read_only_even_during_an_active_session() {
     for file in ["run.json", "events.json", "coordinator.lock"] {
         fs::remove_file(dir.join(file)).unwrap();
     }
-    fs::remove_dir(&dir).unwrap();
+    fs::remove_dir_all(&dir).unwrap();
     assert!(run(&parse(&[]).unwrap(), &mut |_| panic!(
         "diagnostics attempted a command"
     ))
     .is_ok());
     assert!(!dir.exists());
+}
+
+#[test]
+fn restart_appends_private_history_and_diagnosis_is_read_only() {
+    use std::os::unix::fs::PermissionsExt;
+    let mut config = claim_fixture("daily-log");
+    let dir = config.state.clone();
+    config.start_diagnostics();
+    config.disconnected(
+        diagnostics::DisconnectKind::TransportError,
+        Duration::from_secs(32),
+    );
+    config.start_diagnostics();
+    let history = || {
+        let mut logs: Vec<_> = fs::read_dir(&dir)
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .filter(|p| p.extension().is_some_and(|ext| ext == "jsonl"))
+            .collect();
+        logs.sort();
+        logs.iter()
+            .map(|log| {
+                assert_eq!(
+                    fs::metadata(log).unwrap().permissions().mode() & 0o777,
+                    0o600
+                );
+                fs::read_to_string(log).unwrap()
+            })
+            .collect::<String>()
+    };
+    let before = history();
+    let rows: Vec<Value> = before
+        .lines()
+        .map(|s| serde_json::from_str(s).unwrap())
+        .collect();
+    assert_eq!(rows.len(), 3);
+    assert_eq!(rows[0]["phase"], "starting");
+    assert_eq!(
+        rows[1],
+        json!({"phase":"disconnected","at":rows[1]["at"],"kind":"transport_error","duration_secs":32})
+    );
+    assert_eq!(rows[2]["phase"], "starting");
+    assert_eq!(diagnostics::report(&dir)["run"]["active"], true);
+    assert_eq!(history(), before);
+    drop(config);
+    fs::remove_dir_all(dir).unwrap();
 }
 
 #[test]

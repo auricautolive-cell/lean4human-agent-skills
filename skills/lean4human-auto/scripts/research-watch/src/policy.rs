@@ -2,6 +2,13 @@
 use vstd::prelude::*;
 
 #[cfg_attr(verus_keep_ghost, verus_spec(result =>
+    ensures result == (day + 1 < today)
+))]
+pub fn expired_log(day: u64, today: u64) -> bool {
+    day < today && today - day > 1
+}
+
+#[cfg_attr(verus_keep_ghost, verus_spec(result =>
     ensures result == (ready && review && !in_flight && !replayed)
 ))]
 pub fn may_claim(ready: bool, review: bool, in_flight: bool, replayed: bool) -> bool {

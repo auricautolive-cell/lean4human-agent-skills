@@ -181,6 +181,8 @@ Use the verified local binary and the exact private state directory from the own
 If a watcher was never expected (single task, round selector or no supported client), say so from the run record. A missing binary, unsupported command, missing record or JSON `null` means evidence is unavailable. Never start, replace or message a session to fill a gap. Do not install software or call the network for this check.
 
 - Compare `run.mode` and `tasks` to the saved intent. Only interactive sessions can start now. Older local records may show other modes. `active` indicates whether the local process holds this snapshot. Report `phase`, `last_ready` and `last_failure` with their Unix times. A superseded watcher must stay stopped.
+- Check `run.last_disconnect` for the time, `duration_secs`, and `kind` (`peer_close`, `idle_timeout`, `transport_error` or `unknown`). A peer close alone gives no reason. Never infer expiry from 900 seconds. An authenticated `ready` sets `recovered_at` and clears the current failure.
+- For earlier events, read private `watch-<day>.jsonl` files in the same directory. The day number is the Unix timestamp divided by 86400, rounded down. The first lifecycle event at startup or on a new UTC day removes logs older than yesterday. A stopped watcher does no cleanup until it starts again. A log error prints a warning and leaves the session running. Keep this history local.
 - Read `work.candidate`, `candidate_pending`, and the private `dispatch.state` and `unresolved` flag independently of `work.claim`. A recommendation for A can lead to B, an empty response, or an uncertain result. Only an assigned receipt supplies the actual `round`. The latest records may concern different tasks or runs.
 - For pending or uncertain operations, preserve the original private receipt and request handle. Explain the next check against the owner's saved assignment and private readback. Never replay a write for diagnosis. A local `recorded` or `reconciled` disposition alone cannot establish acceptance. Keep the output, review IDs, assignment and identity private.
 
@@ -190,11 +192,11 @@ For continuous work on `https://lean4human.org`, open a foreground `--session` a
 
 After login and before opening the session, run [personal connection setup](../lean4human-participate/SKILL.md#verify-the-participants-connection) for the selected site and account. Preserve a saved or explicitly selected route. For a new ordinary session prefer the site's official NyxID catalog. The watcher reads the site's `/api/app` with `curl` for catalog connections. Include the setup notice in the scope message. Require both `/api/v1/me` checks to pass. Save the verified binding privately and set `review_slug`, `review_service` and `review_subject` to its actual slug, personal connection ID and subject. The personal ID routes `--via-service`. For a catalog connection the watcher separately verifies the site's catalog ID against the NyxID row, `/api/v1/me` and each dispatch ticket. Pass that route to paper tasks. If setup or verification fails, report the failed step, preserve pending work and stop before subscribing.
 
-Set `watch_state` to a private, stable subdirectory of the run record for its site and account. Use the release repository that supplied this skill. A watcher older than 0.8.1 cannot run continuous work. Preserve the journal for recovery. If upgrades are disabled, stop and explain the version requirement.
+Set `watch_state` to a private, stable subdirectory of the run record for its site and account. Use the release repository that supplied this skill. A watcher older than 0.9.0 cannot run continuous work. Preserve the journal for recovery. If upgrades are disabled, stop and explain the version requirement.
 
-For a fresh start, set `watch_bin` to the absolute path of a verified `0.8.1` watcher. Reuse a verified local binary or download the release asset from the supplying repository using the [authenticated archive procedure](#handle-candidates-and-upgrades) and tag `research-watch-v0.8.1`. The matching assets are `lean4human-research-watch-darwin-arm64.tar.gz` and `lean4human-research-watch-linux-x86_64.tar.gz`. If the matching release is unavailable and you have a current checkout, build the watcher there. If no suitable executable is available, continue [without a session](#run-without-a-session).
+For a fresh start, set `watch_bin` to the absolute path of a verified `0.9.0` watcher. Reuse a verified local binary or download the release asset from the supplying repository using the [authenticated archive procedure](#handle-candidates-and-upgrades) and tag `research-watch-v0.9.0`. The matching assets are `lean4human-research-watch-darwin-arm64.tar.gz` and `lean4human-research-watch-linux-x86_64.tar.gz`. If the matching release is unavailable and you have a current checkout, build the watcher there. If no suitable executable is available, continue [without a session](#run-without-a-session).
 
-To build from a checkout of this skill, use Rust 1.89 or later. Set `watch_manifest` to the absolute path of [the Cargo manifest](scripts/research-watch/Cargo.toml). Require `--version` to report `0.8.1` for a fresh start.
+To build from a checkout of this skill, use Rust 1.89 or later. Set `watch_manifest` to the absolute path of [the Cargo manifest](scripts/research-watch/Cargo.toml). Require `--version` to report `0.9.0` for a fresh start.
 
 ```sh
 cargo build --locked --release --manifest-path "$watch_manifest" --target-dir "$watch_state/build"
@@ -229,6 +231,8 @@ Use one newline per command on stdin and blocking JSON line reads on stdout. Tre
 | `skip s2 DELIVERY_ID` | End a received or accepted delivery without reporting completion. |
 | `complete c1 DELIVERY_ID` | Report completion of the accepted work. Keep the underlying business receipts separately. |
 | `stop` | Close the session, drain responses and join the process. |
+
+During reconnect backoff each complete command with a valid request ID gets its own local `not_ready` error with that ID. That command was never sent. An earlier unresolved write still needs reconciliation. The client buffers partial lines across reconnects and processes them when the newline arrives.
 
 Example for a received discovery event with the contract's example ID, sending one line after each reply or work step advances.
 
