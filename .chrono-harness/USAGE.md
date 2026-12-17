@@ -39,15 +39,7 @@ uvx --from copier==9.19.1 copier update --vcs-ref :current: --answers-file .chro
 
 [Template setup, file registration, Verus and dependency updates](TEMPLATE.md) · [简体中文](TEMPLATE.zh-CN.md)
 
-## When Verus starts but Z3 does not
-
-The template supports the Z3 solver bundled with the pinned Verus package. `verus --version` can succeed even when the system cannot load Z3. On Linux x86_64, the Z3 shipped with Verus `0.2026.12.06.d8ac11a` needs glibc and libstdc++ providing `GLIBC_2.38` and `GLIBCXX_3.4.32`, respectively. Check the runtime on both your machine and the CI runner.
-
-Read the original `stderr` from your project's failed Verus operation. If the loader reports missing libraries for Z3, use a compatible OS image with those libraries. The template has no custom solver path option. Keep environment isolation and the pinned package intact.
-
-Rerun the same check on the same source and confirm that the proof actually ran, succeeded and verified the expected items. A skipped operation or zero verified items cannot confirm recovery.
-
-
+The host keeps the paired Rust 1.95.0 and Verus 0.2026.04.24.f8e1704 toolchains in its pinned recipe. CI reads Cargo from the Rust installation when collecting baseline inputs.
 
 <a id="rust-contracts"></a>
 
