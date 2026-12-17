@@ -58,7 +58,10 @@ pub enum Paper {
 /// Use the same distinct locator IDs from the independent source census
 /// for the draft and readback. Check every leaf in source order.
 pub fn covers(expected: &[u64], actual: &[u64]) -> (complete: bool)
-    ensures complete == (expected@.len() > 0 && (expected@ =~= actual@)),
+    ensures complete == (
+        expected.len() > 0 && expected.len() == actual.len()
+        && (forall|i: int| 0 <= i < expected.len() ==> expected[i] == actual[i])
+    ),
 {
     if expected.is_empty() || expected.len() != actual.len() {
         return false;
@@ -111,7 +114,9 @@ pub fn next(intent: Intent, record: Record, evidence: Evidence) -> (action: Next
             record == Record::Candidate && intent != Intent::Recommend
             && (evidence.paper == Paper::Absent || evidence.paper == Paper::Revision)
             && evidence.eligible_candidate && evidence.verified_account
-            && evidence.expected@.len() > 0 && evidence.expected@ == evidence.inventory@
+            && evidence.expected.len() > 0 && evidence.expected.len() == evidence.inventory.len()
+            && (forall|i: int| 0 <= i < evidence.expected.len()
+                ==> evidence.expected[i] == evidence.inventory[i])
             && evidence.resolved && evidence.write_in_scope
         ),
         intent == Intent::Recommend ==> action != Next::SubmitInventory && action != Next::StartProof,
