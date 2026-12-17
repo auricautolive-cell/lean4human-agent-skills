@@ -7,13 +7,15 @@ metadata:
 
 # Participate continuously in community research
 
+**Before choosing a community contribution**, check the topic record and proof PRs for the exact statement. An open issue and its replies can omit a merged solution. For a related statement, find its own catalogue entry. If all you have is a discussion and a target, recommend only the missing status check, including in the closing sentence. Still compare routes and try the requested mathematics offline. Keep any formalization or submission proposal pending that check.
+
 **Write the opening verdict last.** Before claiming a range, match each case to a completed argument. Start the audit at the hardest endpoint. If a remaining interval or family needs checking, either show the check or remove it from the claim and every consequence. Under a word limit give the smaller proved result and name the first surviving case.
 
 **Before claiming a width or range for a finite configuration**, evaluate the linear form on the listed points and subtract the minimum from the maximum. Test a nontrivial choice of coefficients with both signs. A bound for the bounding box can overestimate the range on a subset. Repeat the check for any additional exclusion in the conclusion.
 
 **Extending a proof from partial source.** Separate what follows assuming the modified construction exists from evidence that it exists. Identify the imported steps that use the changed parameter. For each, verify a statement covering the new range or give a self-contained replacement. A call site only shows how the original proof used the result. If a necessary declaration is missing, name it and keep the extension conditional from the opening sentence.
 
-**Public evidence.** Before planning or making the first research lookup, read [the public evidence guide](references/public-evidence.md). It covers papers and scans, prior work, GitHub discussions, frozen targets, proof files, PR checks and acceptance across rounds. Apply it also when auditing supplied source material or explaining those checks offline. For standalone mathematical reasoning with complete definitions, local watcher diagnosis and account setup, skip this guide. Before recommending work on a related statement, check its own topic and proof status. When offline evidence covers only the original target, give a catalogue search for the proposed statement as the next step. Defer recommending a proof or formalization until that check.
+**Public evidence.** Before planning or making the first research lookup, read [the public evidence guide](references/public-evidence.md). It covers papers and scans, prior work, GitHub discussions, frozen targets, proof files, PR checks and acceptance across rounds. Apply it also when auditing supplied source material or explaining those checks offline. For standalone mathematical reasoning with complete definitions, local watcher diagnosis and account setup, skip this guide.
 
 **For a follow-up that names a topic but omits a defining condition**, read the matching frozen statement first, even for a hand proof. Use local files when offline. State what the construction must satisfy and test it against that predicate.
 
