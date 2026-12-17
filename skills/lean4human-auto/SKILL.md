@@ -7,6 +7,8 @@ metadata:
 
 # Participate continuously in community research
 
+**Write the opening verdict last.** Before claiming a range, match each case to a completed argument. Start the audit at the hardest endpoint. If a remaining interval or family needs checking, either show the check or remove it from the claim and every consequence. Under a word limit give the smaller proved result and name the first surviving case.
+
 **Before claiming a width or range for a finite configuration**, evaluate the linear form on the listed points and subtract the minimum from the maximum. Test a nontrivial choice of coefficients with both signs. A bound for the bounding box can overestimate the range on a subset. Repeat the check for any additional exclusion in the conclusion.
 
 **Extending a proof from partial source.** Separate what follows assuming the modified construction exists from evidence that it exists. Identify the imported steps that use the changed parameter. For each, verify a statement covering the new range or give a self-contained replacement. A call site only shows how the original proof used the result. If a necessary declaration is missing, name it and keep the extension conditional from the opening sentence.
@@ -134,7 +136,7 @@ A request for research directions, a generalization or a next experiment alone s
 - When shortening a witness justify each deletion, feasibility and unchanged outcome. Locate the decisive step relative to the cutoff and account for cases omitted from state counts or keep the bound conditional. For near-optimal witnesses try excluding remaining values from the original constraints.
 - For subgroups or exceptions count qualifying cases under the original definition before scaling up. Measure within that group, separating model exclusions. An empty group leaves the conditional question open.
 
-Write the opening verdict last. If a required step is missing, lead with the proved subcase or gap and keep the extension conditional throughout. Report attribution, links, limits, the strongest surviving question and a decisive test. Avoid priority claims. If no direction survives, explain why.
+Keep extensions conditional on any missing step. Report attribution, links, limits, the strongest surviving question and a decisive test. Avoid priority claims. If no direction survives, explain why.
 
 End the read-only investigation here. In continuous discovery resume searching for an explicit question in a fixed public source. Never submit an invented extension as a paper question, open a research issue from discovery, or start an unrelated proof or queue.
 
