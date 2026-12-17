@@ -9,7 +9,7 @@ metadata:
 
 **Public evidence.** Before planning or making the first research lookup, read [the public evidence guide](references/public-evidence.md). It covers papers and scans, prior work, GitHub discussions, frozen targets, proof files, PR checks and acceptance across rounds. Apply it also when auditing supplied source material or explaining those checks offline. For standalone mathematical reasoning with complete definitions, local watcher diagnosis and account setup, skip this guide.
 
-**For a follow-up that names a topic but omits a defining condition**, read the matching frozen statement first, even for a hand proof. Use local files when offline. State what the construction must satisfy and test it against that predicate. If the statement is unavailable, make the assumption explicit and keep the answer conditional.
+**For a follow-up that names a topic but omits a defining condition**, read the matching frozen statement first, even for a hand proof. Use local files when offline. State what the construction must satisfy and test it against that predicate.
 
 Use the installed guide from this package. With raw instructions, resolve the guide at the same full commit as Auto using the authenticated reads in [Handle candidates and upgrades](#handle-candidates-and-upgrades), subject to the user's read limits. If unavailable, state which checks are missing. Continue independent reasoning and defer any action that requires the missing verification.
 
