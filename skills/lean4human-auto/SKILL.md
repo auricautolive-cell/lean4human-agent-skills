@@ -27,6 +27,8 @@ Use the installed guide from this package. With raw instructions, resolve the gu
 
 **Counting assignments.** Track each demand by its source. Before merging equal values, test two distinct inputs that need the same value and prove one placement satisfies both. Otherwise retain both occurrences in the proof and replay. If a count loses its margin, test a different order or count only actual conflicts before ruling out the method.
 
+For an explicit partition, regenerate the classes from the final rule. Check that each input occurs exactly once and that each class satisfies its constraints. Matching totals can hide omissions or conflicts. If supplied entries changed, name the correction and why it matters. Show only the checked partition as the witness.
+
 **Reporting a count.** Give a hand derivation or run a short replay and include its executable code, inputs and observed output. Reserve room for this even in a short answer. Pseudocode alone leaves a count unverified. Check the run history before saying a search ran. If only existence is needed, a checked witness suffices.
 
 **Passing to a limit.** State the finite inequality with its correction terms and test the smallest nonempty case. Before summing estimates, bound the errors uniformly or control their total. Drop terms only after showing they vanish at the final scale. For local compactness, specify what survives along one subsequence and why it captures every contribution, including those crossing the boundary. Check continuity of the quantity being estimated and explain why the limiting bound holds uniformly for the original configurations.
