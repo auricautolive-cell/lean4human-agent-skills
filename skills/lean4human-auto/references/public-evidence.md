@@ -6,6 +6,8 @@
 
 ## Papers and proof status
 
+**Reviewing a shortcut to a paper's proof.** Search the paper for the construction itself. Read the lemmas that build it, even if the cited result only refers to an intermediate theorem. Cite the original construction and its hypotheses. If a hypothesis fails in the shortcut, identify it and verify the replacement argument. Flag any step whose source you could not check.
+
 **Before using a paper's result or reporting a counterexample**, check its definitions and hypotheses. PDF text can silently lose bars, accents and adjacency marks. Plan the notation check below before the first GET. Keep encoded images out of shell output, including when passing data to an image viewer. Verify decisive symbols against the same edition's page, source or explicit equivalent wording before stating a lemma. If unresolved, state the assumed reading up front, show how the alternative changes the argument and keep the conclusion conditional. Check counterexamples under the paper's definitions. Leave the theorem unchallenged while the reading is uncertain. Test transfer to the frozen target separately.
 
 **Checking proof status across paper rounds.** Filter each round's first detail GET in the same command, before terminal output. Keep the full locator index even for a narrow question. Round JSON can contain long embedded drafts. For example, replace `TOPIC` with the requested terms and pipe the response through:
