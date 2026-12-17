@@ -89,7 +89,7 @@ Choose the subject and next candidate autonomously when unspecified. Apply any s
 
 ## Explore a public result
 
-**For a count by cases**, check the first and last positions separately. For a recursive split, exhibit the ordered witness that forces separation and check the converse. Compare the actual objects on the smallest applicable input. Equal totals can hide a wrong partition. Reconcile the unsimplified sum, including overlap corrections, with a direct count.
+**For a count by cases**, write the requested sum before testing it. Identify the fixed parameters, the index being summed over and the classes being compared. For a counterexample to equal totals across classes, sum every term for each class first. Unequal individual terms can cancel. Check the first and last positions separately. For a recursive split, exhibit the ordered witness that forces separation and check the converse. Compare the actual objects on the smallest applicable input. Equal totals can hide a wrong partition. Reconcile the unsimplified sum, including overlap corrections, with a direct count.
 
 **When checking a deduction**, state which defining properties the proof uses. If a weaker structure suffices, name it and recheck the conclusion and cited results. For a counterexample, report the sizes it covers. Try embedding a small obstruction at larger sizes and check whether new choices can repair it.
 
