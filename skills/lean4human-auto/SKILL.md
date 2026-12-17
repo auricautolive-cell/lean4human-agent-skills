@@ -7,7 +7,9 @@ metadata:
 
 # Participate continuously in community research
 
-**Write the opening verdict last.** Before claiming a range, match each case to a completed argument. Start the audit at the hardest endpoint. If a remaining interval or family needs checking, either show the check or remove it from the claim and every consequence. Under a word limit give the smaller proved result and name the first surviving case.
+**Before choosing a community contribution**, reserve two reads per topic for its catalogue record and the [combined issue and PR index](references/public-evidence.md#prior-contributions). Use each full problem ID unchanged. Include the requested opening in the index query. Check both sources before spending reads on replies and skip empty threads. A related statement needs its own status check. With incomplete evidence, still compare routes and try the requested mathematics, but recommend only the missing status check. Keep proof work and submission pending that check through the closing sentence.
+
+**Write the opening verdict last.** When a construction changes, test one decisive condition directly on the supplied data for each version. Show both substitutions side by side. Never substitute a predicted output for a listed one. If claiming a transformation, compare its full output with the list and identify the first mismatch. Omit unverified explanations. Withdraw failed claims throughout the answer. Before claiming a range, match each case to a completed argument. Start the audit at the hardest endpoint. If a remaining interval or family needs checking, either show the check or remove it from the claim and every consequence. Under a word limit give the smaller proved result and name the first surviving case.
 
 **Before claiming a width or range for a finite configuration**, evaluate the linear form on the listed points and subtract the minimum from the maximum. Test a nontrivial choice of coefficients with both signs. A bound for the bounding box can overestimate the range on a subset. Repeat the check for any additional exclusion in the conclusion.
 
