@@ -148,11 +148,13 @@ Quote a few readable words with the page number. Separate OCR from visual inspec
 
 ## Prior contributions
 
-**Checking for prior contributions.** Run this combined issues and PRs check separately from large source reads. Keep pagination headers and use the PR field to distinguish submissions from discussions.
+**Checking for prior contributions.** For each repository, put the requested issue or PR numbers in `$wanted` on the first query (for example, `[2,5]`). Leave it empty for discovery. Read those openings in full alongside the index, then fetch replies directly. Keep pagination headers and check for truncation before relying on an opening.
 
 ```sh
-gh api -i 'repos/OWNER/REPO/issues?state=all&per_page=100' --jq '.[] |
-  [(.pull_request != null),.state,.user.login,.html_url,.comments,.title,.body[:160]] | @tsv'
+gh api -i 'repos/OWNER/REPO/issues?state=all&per_page=100' --jq '
+  [] as $wanted | .[] | .number as $n |
+  [(.pull_request != null),.state,.user.login,.html_url,.comments,.title,
+   (if ($wanted | index($n)) != null then .body else .body[:160] end)] | @tsv'
 ```
 
 Before recommending work on a matching issue with replies, read `repos/OWNER/REPO/issues/NUMBER/comments?per_page=100` or flag unread replies. Credit matches by author and returned `html_url`. For no match, link the combined query at `https://api.github.com/repos/OWNER/REPO/issues?state=all&per_page=100` and specify pages checked. Flag failed reads, truncated results and unread pages.
