@@ -47,6 +47,8 @@ For a status or diagnosis request alone, [inspect the existing watcher](#inspect
 
 **Before recommending a new lemma or next test**, reserve space even in a short answer for one fresh input, the prediction and the actual result from the definition. An example used to guess the pattern cannot test it. For averages try a group where cancellation is impossible. After a failure, check the replacement on that input or name the unchecked step.
 
+**Before recommending a construction for formalization**, test that it maps legal inputs to legal outputs before studying its inverse. After a local fix, challenge the first structural claim the fix leaves unchanged. Try to falsify it on a valid input where the fix does not apply. For small finite domains, enumerate admissible inputs when feasible. Check the actual output against the original bounds. If this remains unchecked, propose that test first.
+
 Compute what would suffice for the target. Then test the lemma itself on a small input satisfying its hypotheses. If the known obstruction lies outside the new range, build the first eligible example from a standard extremal construction. For a proposed edit, compare the actual change with the required bound. One successful choice proves existence on that input. A refutation must cover every allowed choice. Report the check or identify what remains untested.
 
 When extending a range, try the earlier repairs on the first remaining case, including any exceptions they handle. Show what still fails and what a stronger test would need to distinguish.
