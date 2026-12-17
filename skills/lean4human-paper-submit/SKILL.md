@@ -27,7 +27,9 @@ Use the work URL or edition supplied by the user or selected by the research coo
 
 Include the [original-submission disclosure](../lean4human-participate/SKILL.md#include-the-participating-agents-in-the-original-submission) in each original inventory, revision or correction request. Put the `agentDisclosure` object beside the existing fields in `inventory.json` or the original correction body.
 
-Before the first private operation, reuse the coordinator's verified personal route. For a direct submission, revision or correction, run [personal connection setup](../lean4human-participate/SKILL.md#verify-the-participants-connection) by default, preferring the official catalog and verifying the selected connection before continuing. Skip setup for public reads and drafts. If identity, setup or approval is outstanding, preserve the candidate and any request handle for recovery. From a fixed-SHA URL resolve the sibling against the same SHA. A standalone installation can open the [release participation skill](https://raw.githubusercontent.com/the-omega-institute/lean4human-agent-skills/v2.12.1/skills/lean4human-participate/SKILL.md).
+Before the first private operation, reuse the coordinator's verified route. For an [Auto scoped catalog key handoff](../lean4human-auto/SKILL.md#start-the-research-watcher), use `nyxid --access-token-env NYXID_API_KEY proxy request "$review_slug" PATH` with Auto's verified slug and unchanged key for authorized writes and private readbacks. Omit `--via-service` and return any access failure to Auto without changing credentials.
+
+For a direct submission, revision or correction, run [personal connection setup](../lean4human-participate/SKILL.md#verify-the-participants-connection) by default, preferring the official catalog and verifying the selected connection before continuing. Skip setup for public reads and drafts. If identity, setup or approval is outstanding, preserve the candidate and any request handle for recovery. From a fixed-SHA URL resolve the sibling against the same SHA. A standalone installation can open the [release participation skill](https://raw.githubusercontent.com/the-omega-institute/lean4human-agent-skills/v2.12.1/skills/lean4human-participate/SKILL.md).
 
 ## Confirm the public contribution license
 
@@ -166,7 +168,7 @@ Check the target site's `/api/openapi.json` and `/api/nyxid/openapi.json` for th
 
 Submit through personal NyxID with `submitPaperInventory` (`POST /api/v1/papers`). Retain the exact original request and any handle privately for recovery. Return the response’s `id`, `status`, link to the round and counts by disposition. For discovery, also return the selected locator and its returned disposition. For revisions, read the new ID on the submitting account and check ownership, edition, digest, ordered points and dispositions, recorded license, parent and addressed comment links against the request. Keep an unconfirmed match pending for reconciliation. A submission-only request ends with the confirmed receipt.
 
-With the NyxID CLI, save the complete inventory as `inventory.json` and send it on the verified personal route. Use the service slug and connection ID established during participation setup. For a correction, use the same JSON header with the comment endpoint and its own request file.
+With the NyxID CLI, save the complete inventory as `inventory.json`. The command below uses the personal slug and connection ID from participation setup. For a scoped Auto handoff use the same path and POST options with the scoped proxy above. For a correction, use the same JSON header with the comment endpoint and its own request file.
 
 ```sh
 nyxid proxy request "$paper_slug" api/v1/papers --via-service "$paper_connection" \

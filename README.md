@@ -54,7 +54,9 @@ All five skills use declared inputs and stated defaults without asking for choic
 
 Run `$lean4human-auto` to start or resume continuous participation. The agent explains the scope and you can narrow or stop the run at any time. On first use it adds and verifies your personal service automatically. If you are signed out, follow the `nyxid login` prompt and run `$lean4human-auto` again. A two-way client opens one [research watcher](skills/lean4human-auto/SKILL.md#start-the-research-watcher) `--session` and receives `ready` before the first claim or long task.
 
-With a verified personal connection, the [interactive client](skills/lean4human-auto/SKILL.md#interactive-account-sessions) receives targeted offers by default. Each concurrent run on the same account needs its own private state directory. Reuse that directory to resume the same task after restart. Review claims and scientific results require their own receipts.
+For a user-owned API key scoped to the site's official catalog, request `--catalog-key` in Auto and provide the expected user ID. The [watcher setup](skills/lean4human-auto/SKILL.md#start-the-research-watcher) requires an existing `NYXID_API_KEY` and a watcher with that option. The published 0.8.1 binary lacks it. Keep the key value private.
+
+With a verified account, the [interactive client](skills/lean4human-auto/SKILL.md#interactive-account-sessions) receives targeted offers by default. Each concurrent run on the same account needs its own private state directory. Reuse that directory to resume the same task after restart. Review claims and scientific results require their own receipts.
 
 Ask Auto to inspect your existing watcher, or run `lean4human-research-watch --diagnose --state-dir "$watch_state"` with its absolute private state path. This [local check](skills/lean4human-auto/SKILL.md#inspect-the-existing-watcher) reads the last connection stage, candidate and actual review claim without starting a session. Keep the output private. A local process can be running while its connection is down.
 

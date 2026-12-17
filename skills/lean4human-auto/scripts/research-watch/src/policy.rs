@@ -39,6 +39,26 @@ pub fn id_byte(b: u8) -> bool {
 }
 
 #[cfg_attr(verus_keep_ghost, verus_spec(result =>
+    ensures result == (session && !personal && subject && slug && key)
+))]
+pub fn catalog_options(
+    session: bool,
+    personal: bool,
+    subject: bool,
+    slug: bool,
+    key: bool,
+) -> bool {
+    session && !personal && subject && slug && key
+}
+
+#[cfg_attr(verus_keep_ghost, verus_spec(result =>
+    ensures result == (same_slug && valid_service && matches_connection)
+))]
+pub fn advertised_service(same_slug: bool, valid_service: bool, matches_connection: bool) -> bool {
+    same_slug && valid_service && matches_connection
+}
+
+#[cfg_attr(verus_keep_ghost, verus_spec(result =>
     ensures result == (same_subject && same_service)
 ))]
 pub fn verified_route(same_subject: bool, same_service: bool) -> bool {
