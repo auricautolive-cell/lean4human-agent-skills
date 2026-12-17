@@ -27,6 +27,8 @@ const CONNECT_TIMEOUT: Duration = Duration::from_secs(20);
 const IDLE_TIMEOUT: Duration = Duration::from_secs(60);
 const LOGIN_HELP: &str = "Could not verify NyxID. If signed out, run `nyxid login`. Otherwise check your CLI and network.";
 const SESSION_HELP: &str = "Subscriptions require --session and a verified personal connection. Run `nyxid login` if signed out.";
+const KEY_ENV: &str = "NYXID_API_KEY";
+const CATALOG_HELP: &str = "--catalog-key requires --session, --nyxid-subject, --nyxid-slug and a nonempty NYXID_API_KEY. Omit --nyxid-service.";
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
@@ -39,13 +41,14 @@ enum Task {
     Proof,
 }
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Default)]
 struct Config {
     diagnose: bool,
     monitor: Option<std::sync::Arc<std::sync::Mutex<diagnostics::Monitor>>>,
     tasks: BTreeSet<Task>,
     state: PathBuf,
     slug: Option<String>,
+    catalog_key: Option<std::sync::Arc<str>>,
     service: Option<String>,
     signed_service: Option<String>,
     subject: Option<String>,
@@ -58,10 +61,19 @@ struct Config {
 }
 
 impl Config {
-    // verus-boundary bf6c9e3edc9012b8ba7068bbf46dc7ce5b12e83a265bde02752f60bd26f01a23 Decode CLI arguments and report incompatible session and account options.
+    // verus-boundary 2cb7a5bf03b47fe0e3f2fb94d01505278c0f4e87ff4b8b7de7fd8560c173d352 Decode CLI arguments and report incompatible session and account options.
     fn parse(args: impl IntoIterator<Item = String>) -> Result<Self> {
+        Self::parse_with(args, |name| env::var(name).ok())
+    }
+
+    // verus-boundary a727a1a5ac2abef946c9fa679deb43e706074e7d129d4fa56ba3a546c65c1a20 Decode CLI options and capture the named credential once for all proxy calls.
+    fn parse_with(
+        args: impl IntoIterator<Item = String>,
+        read_env: impl FnOnce(&str) -> Option<String>,
+    ) -> Result<Self> {
         let mut config = Self::default();
         let args: Vec<_> = args.into_iter().collect();
+        let catalog = args.iter().any(|arg| arg == "--catalog-key");
         if args.iter().any(|arg| arg == "--diagnose") {
             let path = match args.as_slice() {
                 [first, second, path] if first == "--diagnose" && second == "--state-dir" => path,
@@ -80,6 +92,7 @@ impl Config {
         while let Some(flag) = args.next() {
             let mut value = || {
                 args.next()
+                    .filter(|v| !catalog || !v.starts_with("--"))
                     .ok_or_else(|| format!("{flag} requires a value"))
             };
             match flag.as_str() {
@@ -94,6 +107,7 @@ impl Config {
                     config.tasks.insert(task);
                 }
                 "--state-dir" => config.state = value()?.into(),
+                "--catalog-key" => {}
                 "--nyxid-slug" => {
                     let slug = value()?;
                     if !valid_id(&slug) || slug.starts_with('-') {
@@ -103,6 +117,7 @@ impl Config {
                 }
                 "--nyxid-service" => config.service = Some(value()?),
                 "--nyxid-subject" => config.subject = Some(value()?),
+                "--once" | "--http" if catalog => return Err(CATALOG_HELP.into()),
                 "--once" | "--http" => return Err(SESSION_HELP.into()),
                 "--session" => config.session = true,
                 "--interactive" => require_session = true,
@@ -126,14 +141,16 @@ impl Config {
         if !config.state.is_absolute() {
             return Err("--state-dir requires an absolute path".into());
         }
-        let personal =
-            config.service.is_some() || config.subject.is_some() || config.slug.is_some();
+        let account = catalog
+            || config.service.is_some()
+            || config.subject.is_some()
+            || config.slug.is_some();
         let release = config.skills_version.is_some() || config.release_repo.is_some();
         if config.ack.is_some() {
             if require_session
                 || config.session
                 || !config.tasks.is_empty()
-                || personal
+                || account
                 || release
                 || config.family.is_some()
                 || config.staging
@@ -142,7 +159,22 @@ impl Config {
             }
             return Ok(config);
         }
-        if !config.session {
+        if catalog {
+            let key = read_env(KEY_ENV).filter(|v| !v.trim().is_empty());
+            if !policy::catalog_options(
+                config.session,
+                config.service.is_some(),
+                config
+                    .subject
+                    .as_deref()
+                    .is_some_and(|s| !s.trim().is_empty()),
+                config.slug.is_some(),
+                key.is_some(),
+            ) {
+                return Err(CATALOG_HELP.into());
+            }
+            config.catalog_key = key.map(Into::into);
+        } else if !config.session {
             return Err(SESSION_HELP.into());
         }
         if config.staging {
@@ -234,14 +266,64 @@ fn require_login(
     Ok(())
 }
 
-// verus-boundary 0f77b2e69aa2003699b4f17e1aa3a9808a161662509e1e6b2942e3868ae58e3f Read the selected account connection and its site's published identity before using the proxy.
+// verus-boundary 7f24384be99b2ae0dcb1fc178630cc55e213f987d7e2e46b6e9e525b541338d0 Read the catalog slug and signing ID directly from the selected HTTPS site.
+fn site_service(
+    origin: &str,
+    slug: &str,
+    expected: Option<&str>,
+    execute: &mut impl FnMut(&mut Command) -> io::Result<Output>,
+) -> Result<String> {
+    let app = read_json(
+        Command::new("curl").env_remove(KEY_ENV).args([
+            "--disable",
+            "--fail",
+            "--silent",
+            "--max-time",
+            "20",
+            &format!("{origin}/api/app"),
+        ]),
+        "Lean4Human site configuration",
+        execute,
+    )?;
+    let service = &app["agentService"];
+    let id = service["id"].as_str().unwrap_or_default();
+    if !policy::advertised_service(
+        service["catalogSlug"] == slug,
+        valid_id(id),
+        expected.is_none_or(|selected| selected == id),
+    ) {
+        return Err("site does not advertise this NyxID catalog connection".into());
+    }
+    Ok(id.to_owned())
+}
+
+// verus-boundary 734c687df53ced018ffca8ac2de79e8b34ca45921284970458e0477e666f416b Read the selected account connection and its site's published identity before using the proxy.
+fn authorize(
+    config: &mut Config,
+    execute: &mut impl FnMut(&mut Command) -> io::Result<Output>,
+) -> Result<()> {
+    if config.catalog_key.is_none() {
+        require_login(config, execute)?;
+    }
+    verify_connection(config, execute)
+}
+
+// verus-boundary ac0915d7f2503ce883d0399ef93b7a85a20330d3063d65377a746a7250757547 Resolve the selected route and compare the signing ID and subject through its proxy.
 fn verify_connection(
     config: &mut Config,
     execute: &mut impl FnMut(&mut Command) -> io::Result<Output>,
 ) -> Result<()> {
+    let origin = format!("https://{}", if config.staging { STAGING } else { HOST });
+    if config.catalog_key.is_some() {
+        let slug = config.slug.as_deref().ok_or(CATALOG_HELP)?;
+        let id = site_service(&origin, slug, None, execute)?;
+        // Personal IDs, slugs and signing IDs cannot contain a colon.
+        config.service = Some(format!("catalog:{slug}:{id}"));
+        config.signed_service = Some(id);
+        return verify_identity(config, execute);
+    }
     let service = config.service.as_deref().ok_or("missing NyxID service")?;
     let slug = config.slug.as_deref().unwrap_or("lean4human");
-    let origin = format!("https://{}", if config.staging { STAGING } else { HOST });
     let mut show = |kind: &str, id: &str| {
         read_json(
             Command::new("nyxid")
@@ -273,7 +355,7 @@ fn verify_connection(
             if endpoint != origin && endpoint != legacy_origin {
                 return Err("NyxID custom connection targets another site".into());
             }
-            service
+            service.to_owned()
         }
         Some("catalog") => {
             let catalog_slug = connection["catalog_service_slug"]
@@ -294,27 +376,11 @@ fn verify_connection(
             {
                 return Err("NyxID catalog targets another site".into());
             }
-            let app = read_json(
-                Command::new("curl").args([
-                    "--disable",
-                    "--fail",
-                    "--silent",
-                    "--max-time",
-                    "20",
-                    &format!("{origin}/api/app"),
-                ]),
-                "Lean4Human site configuration",
-                execute,
-            )?;
-            if app["agentService"]["id"] != id || app["agentService"]["catalogSlug"] != catalog_slug
-            {
-                return Err("site does not advertise this NyxID catalog connection".into());
-            }
-            id
+            site_service(&origin, catalog_slug, Some(id), execute)?
         }
         _ => return Err("unrecognized NyxID connection or catalog binding".into()),
     };
-    config.signed_service = Some(expected.to_owned());
+    config.signed_service = Some(expected);
     verify_identity(config, execute)
 }
 
@@ -331,22 +397,24 @@ fn personal_json(
     )
 }
 
-// verus-boundary e712d4f138e55c5a030261f06d98f2880b26a02479b13d13a3545c43323f39c0 Map the configured service and HTTP route to NyxID process arguments.
+// verus-boundary e995dd63d4570851f60fc22fb9eea671cb77d574450230ee1ab3c64ecc6b121f Map the configured service and HTTP route to NyxID process arguments.
 fn personal_request(config: &Config, path: &str, method: &str) -> Result<Command> {
     let service = config.service.as_deref().ok_or("missing NyxID service")?;
     let mut request = Command::new("nyxid");
-    request.env("NYXID_NO_UPDATE_CHECK", "1").args([
-        "proxy",
-        "request",
-        config.slug.as_deref().unwrap_or("lean4human"),
-        path,
-        "--method",
-        method,
-        "--via-service",
-        service,
-        "--output",
-        "json",
-    ]);
+    request.env("NYXID_NO_UPDATE_CHECK", "1");
+    let slug = if let Some(key) = &config.catalog_key {
+        request
+            .env(KEY_ENV, key.as_ref())
+            .args(["--access-token-env", KEY_ENV]);
+        config.slug.as_deref().ok_or(CATALOG_HELP)?
+    } else {
+        config.slug.as_deref().unwrap_or("lean4human")
+    };
+    request.args(["proxy", "request", slug, path, "--method", method]);
+    if config.catalog_key.is_none() {
+        request.args(["--via-service", service]);
+    }
+    request.args(["--output", "json"]);
     Ok(request)
 }
 
@@ -504,7 +572,7 @@ fn acknowledge(dir: &Path, history: &mut History, event_id: &str) -> Result<()> 
     save(dir, history)
 }
 
-// verus-boundary d40b7f8283ffec02af1a75e7eea1a1370280c6452dc0124832da8f292085b4d6 Lock the state directory and coordinate repeat reads with durable event delivery.
+// verus-boundary faae7727aff580b8692645a69508737b7e587c3716f57c52334582baa6aaeb78 Lock the state directory and coordinate repeat reads with durable event delivery.
 fn run(
     config: &Config,
     execute: &mut impl FnMut(&mut Command) -> io::Result<Output>,
@@ -514,8 +582,7 @@ fn run(
     }
     let mut current = config.clone();
     if config.ack.is_none() {
-        require_login(config, execute)?;
-        verify_connection(&mut current, execute)?;
+        authorize(&mut current, execute)?;
     }
     fs::DirBuilder::new()
         .recursive(true)
@@ -554,7 +621,7 @@ fn run_locked(config: &Config) -> Result<()> {
     dispatch::run(config, history)
 }
 
-// verus-boundary 0d2106c4beec34fb50f9e46d5d5fc3d9ee012b8e0a42dcf099f1c4f74179d52f Read command arguments and print help, version or watcher results.
+// verus-boundary 31d77e800276900618dfff4b5cd876e0dce117e004633a23cb98dcce443823eb Read command arguments and print help, version or watcher results.
 fn main() -> Result<()> {
     let args: Vec<_> = env::args().skip(1).collect();
     if args == ["--version"] {
@@ -563,8 +630,10 @@ fn main() -> Result<()> {
     }
     if args == ["--help"] {
         println!(
-            "lean4human-research-watch --session --state-dir ABSOLUTE_PATH --nyxid-service ID --nyxid-subject ID [--nyxid-slug SLUG]
-  Sign in with `nyxid login` and verify your personal Lean4Human connection.
+            "lean4human-research-watch --session --state-dir ABSOLUTE_PATH --nyxid-subject ID
+  Choose one route:
+    --nyxid-service ID [--nyxid-slug SLUG]  Verify your personal connection. If signed out, run `nyxid login`.
+    --catalog-key --nyxid-slug SLUG         Use NYXID_API_KEY for the site's official catalog service.
   [--task review|revision|discovery|proof] repeat to select sources, omit to receive all four.
   [--family gpt|claude|gemini|deepseek|other|undisclosed] [--skills-version MAJOR.MINOR.PATCH] [--release-repo OWNER/REPO]
   --staging requires a staging connection and uses separate state. Review claims are disabled there.
