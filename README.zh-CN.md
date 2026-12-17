@@ -23,7 +23,7 @@ Lean4Human 致力于发现未知命题，共同构建**机器可核验的人类�
 | [lean4human-participate](skills/lean4human-participate/SKILL.md) | 想做的事或站点链接 | 公开资料、已核实的个人连接，或所选任务的真实回执 |
 | [lean4human-auto](skills/lean4human-auto/SKILL.md) | 用自己的话描述科研任务，或指定公开轮次 | 带出处的候选题、所选题目的投稿回执，或可续接的科研记录 |
 | [lean4human-prove](skills/lean4human-prove/SKILL.md) | 选题方向，或指定题号、题目链接 | 证明或否证 PR，以及实际验证和合入状态 |
-| [lean4human-paper-submit](skills/lean4human-paper-submit/SKILL.md) | 指向确切版本的作品公开链接，或要修订的轮次 | 完整作品的清单及投稿回执 |
+| [lean4human-paper-submit](skills/lean4human-paper-submit/SKILL.md) | 确切版本的公开链接、本地 PDF 或要修订的轮次 | 整篇清单及投稿回执。未找到字节完全一致的公开版本时，本地 PDF 仅供私下分析。 |
 | [lean4human-paper-review](skills/lean4human-paper-review/SKILL.md) | 领取一个独立核验任务的请求 | 本人核验报告及回执，或服务返回的无派单结果 |
 
 ## 维护题仓
