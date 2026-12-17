@@ -2,7 +2,7 @@
 name: lean4human-auto
 description: Explore follow-up questions from public results or keep participating in Lean4Human research. Claim and return independent paper reviews, revise eligible public inventories, find open questions in formalizable works, submit their fixed editions and prove or disprove admitted targets. Resume from saved receipts without prompting. An explicit round selector limits the assignment to one paper.
 metadata:
-  version: "2.12.1"
+  version: "2.13.0"
 ---
 
 # Participate continuously in community research

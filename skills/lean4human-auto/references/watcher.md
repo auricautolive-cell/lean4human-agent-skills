@@ -40,7 +40,7 @@ For the personal CLI use the connection ID.
 
 ```sh
 "$watch_bin" --session --interactive \
-  --state-dir "$watch_state" --skills-version 2.12.1 \
+  --state-dir "$watch_state" --skills-version 2.13.0 \
   --nyxid-slug "$review_slug" --nyxid-service "$review_service" --nyxid-subject "$review_subject"
 ```
 
@@ -48,7 +48,7 @@ For the scoped key replace `--nyxid-service ID` with `--catalog-key`. Both the o
 
 ```sh
 "$watch_bin" --session --interactive \
-  --state-dir "$watch_state" --skills-version 2.12.1 \
+  --state-dir "$watch_state" --skills-version 2.13.0 \
   --catalog-key --nyxid-slug "$review_slug" --nyxid-subject "$review_subject"
 ```
 
