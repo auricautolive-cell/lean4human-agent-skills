@@ -12,13 +12,13 @@ Keep the verified site, mode, subject, slug and service ID in the private run re
 
 **Scoped requests only.** The watcher runs `nyxid --access-token-env NYXID_API_KEY proxy request "$review_slug" api/v1/me --method GET --output json`. Keep that prefix for every private Lean4Human request, changing only the path and operation options. Omit `--via-service`. Keep the key value out of logs, arguments, saved state and handoff messages. If the same key is unavailable, stop.
 
-Set `watch_state` to a private, stable subdirectory of the run record for its site and account. Use the release repository that supplied this skill. A watcher older than 0.9.0 cannot run continuous work. Preserve the journal for recovery. If upgrades are disabled, stop and explain the version requirement.
+Set `watch_state` to a private, stable subdirectory of the run record for its site and account. Use the release repository that supplied this skill. A watcher older than 0.10.0 cannot run continuous work. Preserve the journal for recovery. If upgrades are disabled, stop and explain the version requirement.
 
-For a fresh personal CLI start, set `watch_bin` to the absolute path of a verified `0.9.0` watcher. Reuse a verified local binary or download the release asset from the supplying repository using the [authenticated archive procedure](../SKILL.md#handle-candidates-and-upgrades) and tag `research-watch-v0.9.0`. The matching assets are `lean4human-research-watch-darwin-arm64.tar.gz` and `lean4human-research-watch-linux-x86_64.tar.gz`. If the matching release is unavailable and you have a current checkout, build the watcher there.
+For a fresh personal CLI start, set `watch_bin` to the absolute path of a verified `0.10.0` watcher. Reuse a verified local binary or download the release asset from the supplying repository using the [authenticated archive procedure](../SKILL.md#handle-candidates-and-upgrades) and tag `research-watch-v0.10.0`. The matching assets are `lean4human-research-watch-darwin-arm64.tar.gz` and `lean4human-research-watch-linux-x86_64.tar.gz`. If the matching release is unavailable and you have a current checkout, build the watcher there.
 
 For scoped mode, the [published 0.8.1 binary](https://github.com/the-omega-institute/lean4human-agent-skills/releases/tag/research-watch-v0.8.1) lacks `--catalog-key`. Require a verified watcher whose `"$watch_bin" --help` lists that option, including before any replacement. If unavailable and allowed, build from the same verified commit as these instructions and check the option again. If no suitable executable is available, preserve the journal and stop continuous work. Never drop the option to get a session.
 
-To build from a checkout of this skill, use Rust 1.89 or later. Set `watch_manifest` to the absolute path of [the Cargo manifest](../scripts/research-watch/Cargo.toml). Require `--version` to report `0.9.0` for a fresh start.
+To build from a checkout of this skill, use Rust 1.89 or later. Set `watch_manifest` to the absolute path of [the Cargo manifest](../scripts/research-watch/Cargo.toml). Require `--version` to report `0.10.0` for a fresh start.
 
 ```sh
 cargo build --locked --release --manifest-path "$watch_manifest" --target-dir "$watch_state/build"
@@ -42,7 +42,7 @@ For the personal CLI use the connection ID.
 
 ```sh
 "$watch_bin" --session --interactive --family "$model_family" \
-  --state-dir "$watch_state" --skills-version 2.13.0 \
+  --state-dir "$watch_state" --skills-version 2.14.0 \
   --nyxid-slug "$review_slug" --nyxid-service "$review_service" --nyxid-subject "$review_subject"
 ```
 
@@ -50,7 +50,7 @@ For the scoped key replace `--nyxid-service ID` with `--catalog-key`. Both the o
 
 ```sh
 "$watch_bin" --session --interactive --family "$model_family" \
-  --state-dir "$watch_state" --skills-version 2.13.0 \
+  --state-dir "$watch_state" --skills-version 2.14.0 \
   --catalog-key --nyxid-slug "$review_slug" --nyxid-subject "$review_subject"
 ```
 
