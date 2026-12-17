@@ -27,7 +27,16 @@ Use excerpts to locate missing evidence and flag any unchecked wording. Follow e
 
 **Locating the failed step.** When both `Mathesis paper proof` and `Paper contribution checks` fail, inspect the failed `Paper contribution checks` job first at `repos/OWNER/REPO/actions/jobs/ID`. The former can be a summary with no steps. Ignore skipped namesakes. Match the head SHA, run and attempt. If steps are empty, look for the executing job on that head. Use its logs or receipts to identify the first diagnostic before recommending a fix. A failed check alone leaves the mathematical claim undecided.
 
-**Reading a multi-file submission.** Before requesting individual proof files, get the file index and entry patch together using the filter below under **Checking a proof receipt or pending PR**. Use the indexed paths at the checked revision to fetch imported declarations. Lean import names alone do not determine repository paths.
+**Reading an accepted proof or pending PR.** Use `acceptedSolution.mergeSha` from the problem detail for an accepted result or the head SHA for a pending PR. Even for a single anonymous GET, pipe the first commit response directly into the filter below. Raw JSON can include every proof module. Print the file index and entry patch first. For `pulls/NUMBER/files` use `.[]` instead of `.files[]`.
+
+```sh
+gh api 'repos/OWNER/REPO/commits/SHA' | jq -r --arg entry 'lean/proofs/proposition/Solution.lean' '
+  .files[] | (.patch // "") as $p |
+  ([.filename,.status,.additions,($p | split("\n") | map(select(startswith("+"))) | length)] | @tsv),
+  (select(.filename == $entry) | $p)'
+```
+
+Set `entry` to the target's path. For anonymous reads replace the command before the pipe with `curl -qfsS 'https://api.github.com/repos/OWNER/REPO/commits/SHA'`. Preserve failures with `set -o pipefail`. For a saved response or a tight read budget, reuse the same bytes and select each needed patch by exact indexed path. Keep patch bodies out of the index. Only a complete added-file patch shows the whole file. For missing or partial patches, reserve reads for the defining files at the checked SHA. Import names alone do not determine repository paths. Name any unchecked dependencies.
 
 **Checking PDF notation in a text terminal.** When limited to one GET, buffer the PDF in memory. First print the edition, notation definitions and matching lines with nearby qualifications from `pdftotext -layout`. Then use the same bytes to check the relevant page separately so a layout error preserves the text. For example, compare glyph positions with nearby strokes in `pdftocairo -svg -f N -l N - -`. Print only the relevant coordinates. Explain what locates the mark or cite the equivalent proof step. Only claim visual inspection after seeing the page in a viewer. Never dump full text, raw SVG or encoded images.
 
@@ -128,16 +137,6 @@ Quote a few readable words with the page number. Separate OCR from visual inspec
 **Comparing a paper with a frozen target.** On the first problem detail read use `jq '{problemId,status,statement,assumptions,leanStatement,target,sourceUrl:.repository.sourceUrl}'`. Reserve a read for the raw file as above. Never hash a transcription as evidence of file identity. Compare the public wording, pinned declaration and paper separately. Prove any needed equivalence or limit the transfer to the matching version. Flag missing or mismatched evidence.
 
 **Comparing a discussion with an accepted construction.** Use the full supplied problem ID unchanged at `GET /api/v1/problems/{problemId}`. Reserve reads for the issue replies and the proof at the accepted revision. In the first source read, select the definitions and their values by declaration or pattern across the file. A fixed prefix can miss the construction. Check the proposed equivalence on both actual inputs, allowing any relabeling the question permits.
-
-**Checking a proof receipt or pending PR.** For an accepted Lean4Human result start with `acceptedSolution.mergeSha` from the problem detail. For a pending PR use its head SHA. On the first file listing print the file index and only the entry patch. For `pulls/NUMBER/files` use `.[]` instead of `.files[]` below. Reserve the next read for the proof behind a short entry point.
-
-```sh
-gh api 'repos/OWNER/REPO/commits/SHA' | jq -r '.files[] | (.patch // "") as $p |
-  ([.filename,.status,.additions,($p | split("\n") | map(select(startswith("+"))) | length)] | @tsv),
-  (select(.filename | endswith("/Solution.lean")) | $p)'
-```
-
-Filter the first commit response as above, adapting the entry selector to the target. Only a complete added-file patch shows the whole file. If the entry delegates to another theorem, match its imports against the file index. Read the defining module at that SHA using the returned path, which may include subdirectories absent from the import. Never guess a sibling path. Name any unchecked dependencies.
 
 ## Prior contributions
 
