@@ -27,7 +27,7 @@ jq -c --arg re 'TOPIC' '
    excerpts: (if ($hits|length)==0 then [.points[]? | [.locator,.statement[:120]]] else [] end)}'
 ```
 
-Use excerpts to locate missing evidence and flag any unchecked wording. Follow each requested `derived` chain within its round. Reserve a GET per distinct current problem ID to check status and acceptance. For a public proof-status comparison, prioritize these reads over comments and revision eligibility unless requested. Report missing links or cycles. A completed inventory or ready publication alone cannot establish a Lean proof.
+Use excerpts to locate missing evidence and flag any unchecked wording. Follow each requested `derived` chain within its round. Use one detail GET per distinct current problem ID. On that first read include `status`, `acceptedSolution` and `[.proofs[]? | {pullRequestNumber,proofSha,runUrl}]` alongside any requested statement. Match runs to the accepted PR by number. Keep proof and merge commits distinct and flag ambiguous matches. For a public proof-status comparison, prioritize these reads over comments and revision eligibility unless requested. Report missing links or cycles. A completed inventory or ready publication alone cannot establish a Lean proof.
 
 **Checking a submitted proof.** Even during a paper comparison, reserve two reads for a relevant PR. Get its current `head.sha` from `repos/OWNER/REPO/pulls/NUMBER`, then inspect `repos/OWNER/REPO/commits/SHA/check-runs?per_page=100`. Compare the returned count with `total_count` and flag unread pages. Report proof checks separately from publication checks and site acceptance. Recent workflow runs can omit a failed proof check.
 
