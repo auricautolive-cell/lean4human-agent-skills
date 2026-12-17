@@ -2,6 +2,13 @@
 use vstd::prelude::*;
 
 #[cfg_attr(verus_keep_ghost, verus_spec(result =>
+    ensures result == (day + 1 < today)
+))]
+pub fn expired_log(day: u64, today: u64) -> bool {
+    day < today && today - day > 1
+}
+
+#[cfg_attr(verus_keep_ghost, verus_spec(result =>
     ensures result == (ready && review && !in_flight && !replayed)
 ))]
 pub fn may_claim(ready: bool, review: bool, in_flight: bool, replayed: bool) -> bool {
@@ -29,6 +36,26 @@ pub fn valid_id(length: usize, all_valid: bool) -> bool {
 pub fn id_byte(b: u8) -> bool {
     // ASCII digits, uppercase and lowercase letters, and hyphen.
     (48 <= b && b <= 57) || (65 <= b && b <= 90) || (97 <= b && b <= 122) || b == 45
+}
+
+#[cfg_attr(verus_keep_ghost, verus_spec(result =>
+    ensures result == (session && !personal && subject && slug && key)
+))]
+pub fn catalog_options(
+    session: bool,
+    personal: bool,
+    subject: bool,
+    slug: bool,
+    key: bool,
+) -> bool {
+    session && !personal && subject && slug && key
+}
+
+#[cfg_attr(verus_keep_ghost, verus_spec(result =>
+    ensures result == (same_slug && valid_service && matches_connection)
+))]
+pub fn advertised_service(same_slug: bool, valid_service: bool, matches_connection: bool) -> bool {
+    same_slug && valid_service && matches_connection
 }
 
 #[cfg_attr(verus_keep_ghost, verus_spec(result =>

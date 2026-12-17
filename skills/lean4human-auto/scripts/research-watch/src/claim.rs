@@ -184,7 +184,7 @@ pub(super) fn request(
     }
 }
 
-// verus-boundary f791283b8318b895e11f6613682476d651eabf6eb5dd8da3ec54c0383e0fcade Validate the resolution against the persisted claim and commit its receipt to disk.
+// verus-boundary 168b848fd8c8553c6ce4318942a00560e98ab7bb5da7bb0ac05f557f11081e62 Validate the resolution against the persisted claim and commit its receipt to disk.
 pub(super) fn finish(
     config: &Config,
     history: &mut History,
@@ -206,17 +206,59 @@ pub(super) fn finish(
     ) {
         return Err("claim ID, account or resolution does not match the pending claim".into());
     }
-    history.seen.insert(format!("claim:{id}"));
-    history.last_claim = Some(summary(
-        claim,
+    save_resolution(
+        config,
+        history,
         if reconciled {
             Resolution::Reconciled
         } else {
             Resolution::Recorded
         },
-    ));
-    history.claim = None;
-    save(&config.state, history)
+    )
+}
+
+// verus-boundary bce7508ea5898f7daa91b03785e327bc26ca9d569fb3aaabff656e2d96251eb8 Verify the account and read all pages of its live assignments before releasing a known claim.
+pub(super) fn release(
+    config: &Config,
+    history: &mut History,
+    id: &str,
+    execute: &mut impl FnMut(&mut Command) -> io::Result<Output>,
+) -> Result<()> {
+    let claim = history.claim.as_ref().ok_or("no pending claim")?;
+    if claim.request_id != id
+        || Some(&claim.subject) != config.subject.as_ref()
+        || Some(&claim.service) != config.service.as_ref()
+        || !claim
+            .response
+            .as_ref()
+            .is_some_and(|response| outcome(response) == "assigned")
+    {
+        return Err("no matching assigned claim".into());
+    }
+    if personal_activity(config, execute)?
+        .iter()
+        .any(|paper| paper.assignment.is_some())
+    {
+        return Err("account still has an active review assignment".into());
+    }
+    save_resolution(config, history, Resolution::Reconciled)
+}
+
+// verus-boundary da4690151c6eb68d124191564720a9ba60082e751293da2b2bf214a37eab21f2 Persist the claim resolution and restore the in-memory claim on a failed journal save.
+fn save_resolution(config: &Config, history: &mut History, resolution: Resolution) -> Result<()> {
+    let claim = history.claim.take().ok_or("no pending claim")?;
+    let seen = format!("claim:{}", claim.request_id);
+    let inserted = history.seen.insert(seen.clone());
+    let previous = history.last_claim.replace(summary(&claim, resolution));
+    if let Err(error) = save(&config.state, history) {
+        history.claim = Some(claim);
+        history.last_claim = previous;
+        if inserted {
+            history.seen.remove(&seen);
+        }
+        return Err(error);
+    }
+    Ok(())
 }
 
 #[cfg(test)]

@@ -66,10 +66,24 @@ fn diagnostics_are_strictly_read_only_even_during_an_active_session() {
     assert_eq!(ready["run"]["active"], true);
     assert_eq!(ready["run"]["last_ready"]["phase"], "websocket_ready");
     assert!(ready["run"]["last_ready"]["at"].is_u64());
-    config.observe(Phase::Disconnected);
+    config.disconnected(
+        diagnostics::DisconnectKind::Unknown,
+        Duration::from_secs(900),
+    );
     assert_eq!(read()["run"]["last_failure"]["phase"], "disconnected");
+    let event = &read()["run"]["last_disconnect"];
+    assert_eq!(event["kind"], "unknown");
+    assert_eq!(event["duration_secs"], 900);
+    assert_eq!(event["recovered_at"], Value::Null);
     assert_eq!(read()["run"]["phase"], "disconnected");
     assert_eq!(read()["run"]["last_ready"], ready["run"]["last_ready"]);
+    config.observe(Phase::WebsocketReady);
+    assert_eq!(read()["run"]["last_failure"], Value::Null);
+    assert!(read()["run"]["last_disconnect"]["recovered_at"].is_u64());
+    config.disconnected(
+        diagnostics::DisconnectKind::PeerClose,
+        Duration::from_secs(12),
+    );
     drop(config);
     assert_eq!(read()["run"]["active"], false);
     assert_eq!(read()["run"]["phase"], "disconnected");
@@ -81,12 +95,58 @@ fn diagnostics_are_strictly_read_only_even_during_an_active_session() {
     for file in ["run.json", "events.json", "coordinator.lock"] {
         fs::remove_file(dir.join(file)).unwrap();
     }
-    fs::remove_dir(&dir).unwrap();
+    fs::remove_dir_all(&dir).unwrap();
     assert!(run(&parse(&[]).unwrap(), &mut |_| panic!(
         "diagnostics attempted a command"
     ))
     .is_ok());
     assert!(!dir.exists());
+}
+
+#[test]
+fn restart_appends_private_history_and_diagnosis_is_read_only() {
+    use std::os::unix::fs::PermissionsExt;
+    let mut config = claim_fixture("daily-log");
+    let dir = config.state.clone();
+    config.start_diagnostics();
+    config.disconnected(
+        diagnostics::DisconnectKind::TransportError,
+        Duration::from_secs(32),
+    );
+    config.start_diagnostics();
+    let history = || {
+        let mut logs: Vec<_> = fs::read_dir(&dir)
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .filter(|p| p.extension().is_some_and(|ext| ext == "jsonl"))
+            .collect();
+        logs.sort();
+        logs.iter()
+            .map(|log| {
+                assert_eq!(
+                    fs::metadata(log).unwrap().permissions().mode() & 0o777,
+                    0o600
+                );
+                fs::read_to_string(log).unwrap()
+            })
+            .collect::<String>()
+    };
+    let before = history();
+    let rows: Vec<Value> = before
+        .lines()
+        .map(|s| serde_json::from_str(s).unwrap())
+        .collect();
+    assert_eq!(rows.len(), 3);
+    assert_eq!(rows[0]["phase"], "starting");
+    assert_eq!(
+        rows[1],
+        json!({"phase":"disconnected","at":rows[1]["at"],"kind":"transport_error","duration_secs":32})
+    );
+    assert_eq!(rows[2]["phase"], "starting");
+    assert_eq!(diagnostics::report(&dir)["run"]["active"], true);
+    assert_eq!(history(), before);
+    drop(config);
+    fs::remove_dir_all(dir).unwrap();
 }
 
 #[test]
@@ -149,7 +209,7 @@ fn no_public_watcher_or_http_fallback_can_start() {
         &["--session", "--http"],
         &["--session", "--once", "--staging"],
     ] {
-        let failure = parse(flags).unwrap_err().to_string();
+        let failure = parse(flags).err().unwrap().to_string();
         assert!(failure.contains("nyxid login"), "{failure}");
     }
 }
@@ -198,12 +258,148 @@ fn private_dispatch_requires_a_session_and_pinned_identity() {
     assert_eq!(staging.state, PathBuf::from("/private/watch/staging"));
 }
 
-fn output(data: Value) -> io::Result<Output> {
+fn catalog_args(extra: &[&str], key: Option<&str>) -> Result<Config> {
+    Config::parse_with(
+        ["--state-dir", "/private/watch", "--catalog-key"]
+            .into_iter()
+            .chain(extra.iter().copied())
+            .map(str::to_owned),
+        |name| {
+            assert_eq!(name, "NYXID_API_KEY");
+            key.map(str::to_owned)
+        },
+    )
+}
+
+const CATALOG: [&str; 5] = [
+    "--session",
+    "--nyxid-subject",
+    "subject-1",
+    "--nyxid-slug",
+    "official",
+];
+
+#[test]
+fn catalog_key_requires_an_explicit_exclusive_session_route() {
+    let valid = CATALOG;
+    let config = catalog_args(&valid, Some("fixture-key")).unwrap();
+    assert!(config.service.is_none());
+    assert_eq!(config.slug.as_deref(), Some("official"));
+    for key in [None, Some(""), Some(" \t")] {
+        let error = catalog_args(&valid, key).err().unwrap().to_string();
+        assert!(error.contains("NYXID_API_KEY") && !error.contains("nyxid login"));
+    }
+    for flags in [
+        &valid[1..],
+        &valid[..3],
+        &["--session", "--nyxid-slug", "official"],
+        &[
+            "--session",
+            "--nyxid-slug",
+            "official",
+            "--nyxid-subject",
+            " ",
+        ],
+        &[&valid[..], &["--nyxid-service", "service-1"]].concat(),
+        &[&valid[..], &["--http"]].concat(),
+        &["--ack", "event"],
+    ] {
+        let error = catalog_args(flags, Some("fixture-key"))
+            .err()
+            .unwrap()
+            .to_string();
+        assert!(!error.contains("nyxid login"), "{flags:?}");
+    }
+    let mut personal = review_watch();
+    personal.session = true;
+    personal.service = Some("catalog:official:canonical".into());
+    assert!(require_login(&personal, &mut |_| output(json!({"id":"subject-1"}))).is_err());
+}
+
+pub(super) fn output(data: Value) -> io::Result<Output> {
     Ok(Output {
         status: std::process::ExitStatus::from_raw(0),
         stdout: serde_json::to_vec(&data).unwrap(),
         stderr: Vec::new(),
     })
+}
+
+pub(super) fn denied(code: u16) -> io::Result<Output> {
+    Ok(Output {
+        status: std::process::ExitStatus::from_raw(1 << 8),
+        stdout: b"fixture-key".to_vec(),
+        stderr: format!("{code} credential_type_unsupported").into_bytes(),
+    })
+}
+
+#[test]
+fn catalog_failures_stop_before_locking_or_reading_pending_work() {
+    let mut cfg = catalog_args(&CATALOG, Some("fixture-key")).unwrap();
+    cfg.state = claim_fixture("denied").state;
+    cfg.staging = true;
+    let journal = cfg.state.join("events.json");
+    let pending = b"unread pending receipt";
+    fs::write(&journal, pending).unwrap();
+    let app = json!({"agentService":{"id":"canonical","catalogSlug":"official"}});
+    for (site, identity, calls_expected) in [
+        (output(json!({})), None, 1),
+        (
+            output(json!({"agentService":{"catalogSlug":"official"}})),
+            None,
+            1,
+        ),
+        (
+            output(json!({"agentService":{"id":"bad:id","catalogSlug":"official"}})),
+            None,
+            1,
+        ),
+        (
+            output(json!({"agentService":{"id":"canonical","catalogSlug":"other"}})),
+            None,
+            1,
+        ),
+        (denied(403), None, 1),
+        (output(app.clone()), Some(denied(401)), 2),
+        (output(app.clone()), Some(denied(403)), 2),
+        (
+            output(app.clone()),
+            Some(output(json!({"subject":"other","serviceId":"canonical"}))),
+            2,
+        ),
+        (
+            output(app.clone()),
+            Some(output(json!({"subject":"subject-1","serviceId":"other"}))),
+            2,
+        ),
+        (output(app), Some(output(json!({}))), 2),
+    ] {
+        let mut calls = 0;
+        let mut site = Some(site);
+        let mut identity = identity;
+        let error = run(&cfg, &mut |cmd| {
+            calls += 1;
+            if calls == 1 {
+                assert_eq!(cmd.get_program(), "curl");
+                assert_eq!(
+                    cmd.get_args().last().unwrap(),
+                    "https://just-for-staging.lean4human.org/api/app"
+                );
+                site.take().unwrap()
+            } else {
+                assert_eq!(cmd.get_program(), "nyxid");
+                assert_eq!(cmd.get_args().nth(5).unwrap(), "api/v1/me");
+                identity.take().unwrap()
+            }
+        })
+        .unwrap_err()
+        .to_string();
+        assert_eq!(calls, calls_expected);
+        assert!(!error.contains("nyxid login") && !error.contains("fixture-key"));
+        assert!(!cfg.state.join("coordinator.lock").exists());
+        assert_eq!(fs::read(&journal).unwrap(), pending);
+    }
+    fs::remove_file(journal).unwrap();
+    fs::remove_dir(cfg.state).unwrap();
 }
 
 fn review_watch() -> Config {
@@ -475,7 +671,7 @@ fn persists_the_event_until_its_exact_acknowledgment() {
     fs::remove_dir(dir).unwrap();
 }
 
-fn write_disclosure(dir: &Path) {
+pub(super) fn write_disclosure(dir: &Path) {
     let mut file = private_file(&dir.join("claim.json")).unwrap();
     writeln!(file,"{}",json!({"agentDisclosure":{"agents":[{"tool":"fixture","model":"fixture-v1","role":"review"}]}})).unwrap();
 }

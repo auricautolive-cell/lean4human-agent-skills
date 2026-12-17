@@ -1,5 +1,6 @@
 //! Account-bound task notifications. Formal review claims still go through claim.rs.
 use super::*;
+use diagnostics::DisconnectKind;
 use serde_json::json;
 use std::collections::BTreeMap;
 use std::os::{
@@ -131,6 +132,37 @@ struct Client<'a> {
 }
 
 impl<'a> Client<'a> {
+    // verus-boundary 40aaf0e9979bfc7fb1beb10b67425505296a679f9aade0b8a92a905a2e45a54c Obtain a one-use ticket for the saved session on every socket open.
+    fn connect<T>(
+        &self,
+        host: &'static str,
+        out: &mut impl Write,
+        execute: &mut impl FnMut(&mut Command) -> io::Result<Output>,
+        open: impl FnOnce(&'static str, &str) -> Result<T>,
+    ) -> Result<T> {
+        self.config.observe(Phase::Authorizing);
+        let token = match ticket(self.config, &self.journal().session, execute) {
+            Ok(token) => token,
+            Err(_) => {
+                self.config.observe(Phase::IdentityUnavailable);
+                emit(&error(None, "identity_unavailable"), out)?;
+                if self.config.catalog_key.is_some() {
+                    return Err("Cannot verify dispatch access. Check NYXID_API_KEY, the site, catalog service and account.".into());
+                }
+                return Err("Cannot verify the personal dispatch credential. Check the site, service and account. If signed out, run `nyxid login`.".into());
+            }
+        };
+        self.config.observe(Phase::Connecting);
+        match open(host, &token) {
+            Ok(socket) => Ok(socket),
+            Err(_) => {
+                self.config.observe(Phase::UpgradeFailed);
+                emit(&error(None, "upgrade_failed"), out)?;
+                Err("Private WebSocket unavailable. Check the signed connection and host before resuming.".into())
+            }
+        }
+    }
+
     // verus-boundary 300e0a2b96f9cfac05ce4811c03d6b2fd4fe68342f79185ed6458494b30bc270 Borrow the account-bound journal opened by bind for protocol recovery.
     fn journal(&self) -> &Journal {
         self.history.dispatch.as_ref().unwrap()
@@ -155,7 +187,7 @@ impl<'a> Client<'a> {
         ))
     }
 
-    // verus-boundary 6bf79a12710486a16677eddff2a3651ab3026469223320895b2cfc478ab4a2be Parse coordinator commands, persist outgoing transitions and relay explicit claims.
+    // verus-boundary b2f3cd05814ccabb99465cc54d0ab69c396cfc0f9728d833a11898f1c4c76262 Parse coordinator commands, persist outgoing transitions and relay explicit claims.
     fn control(
         &mut self,
         line: &str,
@@ -257,6 +289,16 @@ impl<'a> Client<'a> {
                 }
                 emit(
                     &json!({"type":"claim","request_id":id,"status":action}),
+                    out,
+                )?;
+                return Ok(None);
+            }
+            ["release", _] => {
+                if claim::release(self.config, &mut self.history, id, execute).is_err() {
+                    return invalid("invalid_state");
+                }
+                emit(
+                    &json!({"type":"claim","request_id":id,"status":"released"}),
                     out,
                 )?;
                 return Ok(None);
@@ -431,7 +473,64 @@ impl<'a> Client<'a> {
         Ok(reply)
     }
 
-    // verus-boundary ed9292b382c6d73dd392d042127d3cc52e28744eceee7bd51820312f8317d204 Multiplex coordinator input and dispatch datagrams until stop or disconnect.
+    // verus-boundary d0da4d2cdcef9485ab35f11411508eb11f5a69bba69ab07afba5cf4b3b4354f4 Frame bounded stdin lines and route each response to stdout or the private socket.
+    fn read_input(
+        &mut self,
+        input: &mut File,
+        output: &mut impl Write,
+        channel: Option<&UnixDatagram>,
+    ) -> Result<bool> {
+        let mut buf = [0; 512];
+        let n = input.read(&mut buf)?;
+        if n == 0 {
+            return Ok(true);
+        }
+        for &byte in &buf[..n] {
+            if byte == b'\n' {
+                let bytes = std::mem::take(&mut self.pending_line);
+                let line = if bytes.len() > 512 {
+                    ""
+                } else {
+                    std::str::from_utf8(&bytes).unwrap_or("").trim()
+                };
+                if line == "stop" {
+                    return Ok(true);
+                }
+                if let Some(msg) = self.control(line, output, &mut Command::output)? {
+                    if let Some(channel) = channel.filter(|_| msg["type"] != "error") {
+                        channel.send(&serde_json::to_vec(&msg)?)?;
+                    } else {
+                        emit(&msg, &mut *output)?;
+                    }
+                }
+            } else if self.pending_line.len() <= 512 {
+                self.pending_line.push(byte);
+            }
+        }
+        Ok(false)
+    }
+
+    // verus-boundary 843058b7a0748d2cb9fee661b8389fa08eec072158293b0e0559ad9b2b868337 Poll stdin until the reconnect deadline and reject complete commands locally.
+    fn wait_to_reconnect(
+        &mut self,
+        input: &mut File,
+        output: &mut impl Write,
+        deadline: Instant,
+    ) -> Result<bool> {
+        self.ready = false;
+        // input_ready truncates the remaining time to whole milliseconds.
+        let poll_deadline = deadline + Duration::from_millis(1);
+        while Instant::now() < deadline
+            && session::input_ready(input.as_raw_fd(), -1, poll_deadline)?
+        {
+            if self.read_input(input, output, None)? {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
+    // verus-boundary c76a3dc78e48cac710aeff471630276e1b182883c3aadc782359d0c7b1e55601 Multiplex coordinator input and dispatch datagrams until stop or disconnect.
     fn converse(
         &mut self,
         channel: &UnixDatagram,
@@ -451,32 +550,8 @@ impl<'a> Client<'a> {
                 deadline = deadline.min(u.deadline());
             }
             if session::input_ready(input.as_raw_fd(), channel.as_raw_fd(), deadline)? {
-                let mut buf = [0; 512];
-                let n = input.read(&mut buf)?;
-                if n == 0 {
+                if self.read_input(input, output, Some(channel))? {
                     return Ok(true);
-                }
-                for &byte in &buf[..n] {
-                    if byte == b'\n' {
-                        let bytes = std::mem::take(&mut self.pending_line);
-                        let line = if bytes.len() > 512 {
-                            ""
-                        } else {
-                            std::str::from_utf8(&bytes).unwrap_or("").trim()
-                        };
-                        if line == "stop" {
-                            return Ok(true);
-                        }
-                        if let Some(msg) = self.control(line, output, &mut Command::output)? {
-                            if msg["type"] == "error" {
-                                emit(&msg, &mut *output)?;
-                            } else {
-                                send(&msg)?;
-                            }
-                        }
-                    } else if self.pending_line.len() <= 512 {
-                        self.pending_line.push(byte)
-                    }
                 }
             } else {
                 let mut buf = [0; 1024];
@@ -498,55 +573,67 @@ impl<'a> Client<'a> {
 
 // Keep the WebSocket and heartbeat independent of slow checks and explicit NyxID claims.
 // One local datagram carries exactly one bounded text frame. Empty signals shutdown.
-// verus-boundary 1a9ff8a5dcef6abaab79628b99526c2e622acefeaf1021337c96ea51a94f190b Forward WebSocket traffic and heartbeats on a dedicated thread.
-fn pump<S: Read + Write>(mut ws: WebSocket<S>, fd: i32, channel: &UnixDatagram) {
-    let mut deadline = Instant::now() + IDLE_TIMEOUT;
-    loop {
+// verus-boundary abc42634228c9077c738fc87c748bb25375e6e9fd8db9334ac3db58818926070 Forward WebSocket traffic and heartbeats on a dedicated thread.
+fn pump<S: Read + Write>(
+    mut ws: WebSocket<S>,
+    fd: i32,
+    channel: &UnixDatagram,
+    idle: Duration,
+) -> DisconnectKind {
+    use DisconnectKind::*;
+    let mut deadline = Instant::now() + idle;
+    let kind = loop {
         match ws.read() {
+            Ok(Message::Close(_)) => break PeerClose,
             Ok(Message::Text(text)) => {
-                if channel.send(text.as_bytes()).is_err() {
-                    break;
+                if text.is_empty() {
+                    break Unknown;
                 }
-                deadline = Instant::now() + IDLE_TIMEOUT;
+                if channel.send(text.as_bytes()).is_err() {
+                    break TransportError;
+                }
+                deadline = Instant::now() + idle;
             }
             Ok(Message::Ping(_) | Message::Pong(_)) => {
                 if ws.flush().is_err() {
-                    break;
+                    break TransportError;
                 }
-                deadline = Instant::now() + IDLE_TIMEOUT;
+                deadline = Instant::now() + idle;
             }
             Err(tungstenite::Error::Io(e)) if e.kind() == io::ErrorKind::WouldBlock => {
                 if Instant::now() >= deadline {
-                    break;
+                    break IdleTimeout;
                 }
                 match session::input_ready(channel.as_raw_fd(), fd, deadline) {
                     Ok(true) => {
                         let mut bytes = [0; 1024];
                         let Ok(n) = channel.recv(&mut bytes) else {
-                            break;
+                            break TransportError;
                         };
                         if n == 0 {
-                            break;
+                            break Unknown;
                         }
                         let Ok(msg) = std::str::from_utf8(&bytes[..n]) else {
-                            break;
+                            break Unknown;
                         };
                         if ws.send(Message::text(msg.to_owned())).is_err() {
-                            break;
+                            break TransportError;
                         }
                     }
                     Ok(false) => continue,
-                    Err(_) => break,
+                    Err(_) => break TransportError,
                 }
             }
-            _ => break,
+            Err(tungstenite::Error::Io(_) | tungstenite::Error::Tls(_)) => break TransportError,
+            _ => break Unknown,
         }
-    }
+    };
     let _ = channel.send(&[]);
     let _ = ws.close(None);
+    kind
 }
 
-// verus-boundary f35b860ba00ccf07a53433ccc17e280dfe9418a77dc9a4ad5aabcb55f20e2388 Connect the private dispatch socket and coordinate reconnection and shutdown.
+// verus-boundary 9cde64c48efefdf3d83499ceb2a7f09687401508e95b53525382d0030bd3123a Connect the private dispatch socket and coordinate reconnection and shutdown.
 pub(super) fn run(config: &Config, mut history: History) -> Result<()> {
     let host = if config.staging { STAGING } else { HOST };
     bind(config, &mut history, host)?;
@@ -575,50 +662,34 @@ pub(super) fn run(config: &Config, mut history: History) -> Result<()> {
     };
     let mut delay = Duration::from_secs(2);
     loop {
-        config.observe(Phase::Authorizing);
-        let token = match ticket(config, &client.journal().session, &mut Command::output) {
-            Ok(token) => token,
-            Err(_) => {
-                config.observe(Phase::IdentityUnavailable);
-                emit(&error(None, "identity_unavailable"), &mut out)?;
-                return Err("Cannot verify the personal dispatch credential. Check the site, service and account. If signed out, run `nyxid login`.".into());
-            }
-        };
-        config.observe(Phase::Connecting);
-        let opened = open_socket(host, &token);
-        drop(token);
+        let socket = client.connect(host, &mut out, &mut Command::output, open_socket)?;
         let started = Instant::now();
-        match opened {
-            Ok(socket) => {
-                let MaybeTlsStream::Rustls(stream) = socket.get_ref() else {
-                    unreachable!()
-                };
-                let tcp = stream.get_ref();
-                let fd = tcp.as_raw_fd();
-                tcp.set_nonblocking(true)?;
-                let (local, remote) = UnixDatagram::pair()?;
-                local.set_nonblocking(true)?;
-                remote.set_write_timeout(Some(Duration::from_secs(5)))?;
-                let stop = thread::scope(|scope| {
-                    scope.spawn(move || pump(socket, fd, &remote));
-                    let result = client.converse(&local, &mut input, &mut out, &mut updates);
-                    let _ = local.send(&[]);
-                    result
-                })?;
-                if stop {
-                    return Ok(());
-                }
-                if started.elapsed() >= IDLE_TIMEOUT {
-                    delay = Duration::from_secs(2)
-                }
-            }
-            Err(_) => {
-                config.observe(Phase::UpgradeFailed);
-                emit(&error(None, "upgrade_failed"), &mut out)?;
-                return Err("Private WebSocket unavailable. Check the signed connection and host before resuming.".into());
-            }
+        let MaybeTlsStream::Rustls(stream) = socket.get_ref() else {
+            unreachable!()
+        };
+        let tcp = stream.get_ref();
+        let fd = tcp.as_raw_fd();
+        tcp.set_nonblocking(true)?;
+        let (local, remote) = UnixDatagram::pair()?;
+        local.set_nonblocking(true)?;
+        remote.set_write_timeout(Some(Duration::from_secs(5)))?;
+        let (result, ended) = thread::scope(|scope| {
+            let worker = scope.spawn(move || {
+                let kind = pump(socket, fd, &remote, IDLE_TIMEOUT);
+                (kind, started.elapsed())
+            });
+            let result = client.converse(&local, &mut input, &mut out, &mut updates);
+            let _ = local.send(&[]);
+            (result, worker.join())
+        });
+        let (kind, duration) = ended.map_err(|_| "dispatch worker failed")?;
+        if result? {
+            return Ok(());
         }
-        config.observe(Phase::Disconnected);
+        config.disconnected(kind, duration);
+        if duration >= IDLE_TIMEOUT {
+            delay = Duration::from_secs(2)
+        }
         emit(
             &error(
                 client
@@ -630,13 +701,8 @@ pub(super) fn run(config: &Config, mut history: History) -> Result<()> {
             ),
             &mut out,
         )?;
-        if session::input_ready(input.as_raw_fd(), -1, Instant::now() + delay)? {
-            let mut buf = [0; 512];
-            let n = input.read(&mut buf)?;
-            if n == 0 || buf[..n].split(|b| *b == b'\n').any(|l| l == b"stop") {
-                return Ok(());
-            }
-            emit(&error(None, "not_ready"), &mut out)?;
+        if client.wait_to_reconnect(&mut input, &mut out, Instant::now() + delay)? {
+            return Ok(());
         }
         delay = (delay * 2).min(IDLE_TIMEOUT);
     }
@@ -645,6 +711,7 @@ pub(super) fn run(config: &Config, mut history: History) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::tests::{denied, output, write_disclosure};
     use std::os::unix::process::ExitStatusExt;
 
     const ID: &str = "19aace74-e34c-417e-905b-f3c480778d58";
@@ -688,9 +755,9 @@ mod tests {
     fn load(cfg: &Config) -> History {
         serde_json::from_reader(File::open(cfg.state.join("events.json")).unwrap()).unwrap()
     }
-    fn start(cfg: &Config, mut history: History) -> Client<'_> {
+    fn bound(cfg: &Config, mut history: History) -> Client<'_> {
         bind(cfg, &mut history, HOST).unwrap();
-        let mut c = Client {
+        Client {
             config: cfg,
             history,
             tasks: cfg.tasks.clone(),
@@ -698,7 +765,10 @@ mod tests {
             ready: false,
             pending_line: Vec::new(),
             queries: BTreeMap::new(),
-        };
+        }
+    }
+    fn start(cfg: &Config, history: History) -> Client<'_> {
+        let mut c = bound(cfg, history);
         let h = c.hello().unwrap();
         c.frame(
             json!({"type":"ready","requestId":h["requestId"],"version":2,"session":h["session"],"tasks":["discovery"]}),
@@ -722,6 +792,460 @@ mod tests {
         })
         .unwrap()
         .unwrap()
+    }
+
+    fn check_proxy(cmd: &Command, catalog: bool, path: &str, post: Option<&Path>) {
+        assert_eq!(cmd.get_program(), "nyxid");
+        let mut expected = Vec::new();
+        let key = cmd.get_envs().find(|(k, _)| *k == "NYXID_API_KEY");
+        if catalog {
+            assert_eq!(key.unwrap().1.unwrap(), "fixture-key");
+            expected.extend(["--access-token-env", "NYXID_API_KEY"]);
+        } else {
+            assert!(key.is_none());
+        }
+        expected.extend([
+            "proxy",
+            "request",
+            if catalog { "official" } else { "alias" },
+            path,
+            "--method",
+            if post.is_some() { "POST" } else { "GET" },
+        ]);
+        if !catalog {
+            expected.extend(["--via-service", "personal"]);
+        }
+        expected.extend(["--output", "json"]);
+        let file;
+        if let Some(dir) = post {
+            file = format!("@{}", dir.join("claim.json").display());
+            expected.extend([
+                "--header",
+                "Content-Type: application/json",
+                "--data",
+                &file,
+            ]);
+        }
+        assert_eq!(cmd.get_args().collect::<Vec<_>>(), expected);
+    }
+
+    fn routed_watch(catalog: bool) -> Config {
+        let mut args = vec![
+            "--session",
+            "--state-dir",
+            "/private/watch",
+            "--task",
+            "review",
+            "--nyxid-subject",
+            "alice",
+            "--nyxid-slug",
+        ];
+        if catalog {
+            args.extend(["official", "--catalog-key"]);
+        } else {
+            args.extend(["alias", "--nyxid-service", "personal"]);
+        }
+        let mut cfg = Config::parse_with(args.into_iter().map(str::to_owned), |name| {
+            assert!(catalog);
+            assert_eq!(name, "NYXID_API_KEY");
+            Some("fixture-key".into())
+        })
+        .unwrap();
+        cfg.state = fixture().state;
+        let mut calls = 0;
+        authorize(&mut cfg, &mut |cmd| {
+            calls += 1;
+            let args = cmd.get_args().collect::<Vec<_>>();
+            match (catalog, calls) {
+                (false, 1) => {
+                    assert_eq!(args, ["whoami", "--output", "json"]);
+                    output(json!({"id":"alice"}))
+                }
+                (false, 2) => {
+                    assert_eq!(args, ["service", "show", "personal", "--output", "json"]);
+                    output(json!({"id":"personal","slug":"alias","source":"catalog","connected":true,"is_active":true,
+                        "catalog_service_slug":"official","catalog_service_id":"service"}))
+                }
+                (false, 3) => {
+                    assert_eq!(args, ["catalog", "show", "official", "--output", "json"]);
+                    output(json!({"slug":"official","base_url":"https://lean4human.org"}))
+                }
+                (false, 4) | (true, 1) => {
+                    assert_eq!(cmd.get_program(), "curl");
+                    assert_eq!(args.last().unwrap(), &"https://lean4human.org/api/app");
+                    assert!(cmd.get_envs().any(|(k, v)| k == "NYXID_API_KEY" && v.is_none()));
+                    output(json!({"agentService":{"id":"service","catalogSlug":"official"}}))
+                }
+                (false, 5) | (true, 2) => {
+                    check_proxy(cmd, catalog, "api/v1/me", None);
+                    output(json!({"subject":"alice","serviceId":"service"}))
+                }
+                _ => panic!("unexpected startup request"),
+            }
+        }).unwrap();
+        assert_eq!(calls, if catalog { 2 } else { 5 });
+        cfg
+    }
+
+    #[test]
+    fn both_routes_pin_authority_across_ready_reconnect_activity_and_claim() {
+        for catalog in [false, true] {
+            let mut cfg = routed_watch(catalog);
+            let binding = if catalog {
+                "catalog:official:service"
+            } else {
+                "personal"
+            };
+            assert_eq!(cfg.service.as_deref(), Some(binding));
+            assert_eq!(cfg.signed_service.as_deref(), Some("service"));
+            let mut c = bound(&cfg, History::default());
+            let session = c.journal().session.clone();
+            let mut out = Vec::new();
+            let mut reads = 0;
+            let mut previous = None;
+            for token in [ID, "25e68a84-1f4b-4f6b-9706-e43542b1c316"] {
+                c.connect(HOST, &mut out, &mut |cmd| {
+                    reads += 1;
+                    check_proxy(cmd, catalog, &format!("api/v1/research/access?session={session}"), None);
+                    output(json!({"version":2,"session":session,"subject":"alice","serviceId":"service","expiresIn":30,"ticket":token}))
+                }, |host, actual| {
+                    assert_eq!((host, actual), (HOST, token));
+                    Ok(())
+                }).unwrap();
+                let hello = c.hello().unwrap();
+                assert!(!c.ready);
+                assert_eq!(hello["session"], session);
+                assert_ne!(previous.as_ref(), Some(&hello["requestId"]));
+                previous = Some(hello["requestId"].clone());
+                c.frame(
+                    json!({"type":"ready","requestId":hello["requestId"],"version":2,
+                    "session":session,"tasks":["review"]}),
+                    &mut out,
+                )
+                .unwrap();
+                assert!(c.ready);
+                assert!(!fs::read_to_string(cfg.state.join("events.json"))
+                    .unwrap()
+                    .contains(token));
+            }
+            assert_eq!(reads, 2);
+            write_disclosure(&cfg.state);
+            let mut accepted = offer("accepted");
+            accepted["delivery"]["candidate"] =
+                json!({"id":"A","task":"review","event_id":"review:A:pending"});
+            c.frame(accepted, &mut out).unwrap();
+            let mut calls = 0;
+            c.control("claim receipt", &mut out, &mut |cmd| {
+                calls += 1;
+                match calls {
+                    1 => {
+                        check_proxy(cmd, catalog, "api/v1/me", None);
+                        output(json!({"subject":"alice","serviceId":"service"}))
+                    }
+                    2 => {
+                        check_proxy(cmd, catalog, "api/v1/account/agent-activity", None);
+                        output(json!({"papers":[]}))
+                    }
+                    3 => {
+                        check_proxy(cmd, catalog, "api/v1/papers/review-task", Some(&cfg.state));
+                        let saved = serde_json::to_value(load(&cfg)).unwrap();
+                        assert_eq!(saved["claim"]["service"], binding);
+                        assert!(saved["claim"]["response"].is_null());
+                        output(json!({"paper":{"id":"B"},"assignmentId":"assigned"}))
+                    }
+                    _ => panic!("duplicate claim"),
+                }
+            })
+            .unwrap();
+            assert_eq!(calls, 3);
+            assert!(String::from_utf8(out)
+                .unwrap()
+                .contains("\"status\":\"assigned\""));
+            let mut saved = load(&cfg);
+            assert_eq!(saved.dispatch.as_ref().unwrap().service, binding);
+            assert!(!serde_json::to_string(&saved)
+                .unwrap()
+                .contains("fixture-key"));
+            bind(&cfg, &mut saved, HOST).unwrap();
+            for wrong in [
+                "personal",
+                "catalog:official:service",
+                "catalog:other:service",
+                "catalog:official:other",
+            ] {
+                if binding != wrong {
+                    cfg.service = Some(wrong.into());
+                    assert!(bind(&cfg, &mut saved, HOST).is_err());
+                    assert!(claim::finish(&cfg, &mut saved, "receipt", false).is_err());
+                }
+            }
+            assert_eq!(saved, load(&cfg));
+            fs::remove_file(cfg.state.join("claim.json")).unwrap();
+            cleanup(&cfg);
+        }
+    }
+
+    #[test]
+    fn catalog_access_denial_or_mismatch_cannot_open_a_socket_or_replace_pending_work() {
+        let cfg = routed_watch(true);
+        let mut c = bound(&cfg, History::default());
+        c.remember(Some(json!({"requestId":"pending"}))).unwrap();
+        let snapshot = load(&cfg);
+        let session = &c.journal().session;
+        let access = json!({"version":2,"session":session,"subject":"alice","serviceId":"service","expiresIn":30,"ticket":ID});
+        let mut failures = vec![denied(401), denied(403)];
+        for (key, value) in [
+            ("session", json!(ID)),
+            ("subject", json!("other")),
+            ("serviceId", json!("personal")),
+            ("ticket", Value::Null),
+        ] {
+            let mut bad = access.clone();
+            bad[key] = value;
+            failures.push(output(bad));
+        }
+        for response in failures {
+            let mut response = Some(response);
+            let mut out = Vec::new();
+            let err = c
+                .connect::<()>(
+                    HOST,
+                    &mut out,
+                    &mut |cmd| {
+                        check_proxy(
+                            cmd,
+                            true,
+                            &format!("api/v1/research/access?session={session}"),
+                            None,
+                        );
+                        response.take().unwrap()
+                    },
+                    |_, _| panic!("socket opened without a valid ticket"),
+                )
+                .unwrap_err()
+                .to_string();
+            assert!(response.is_none());
+            assert!(!err.contains("nyxid login") && !err.contains("fixture-key"));
+            assert_eq!(
+                serde_json::from_slice::<Value>(&out).unwrap(),
+                error(None, "identity_unavailable")
+            );
+            assert_eq!(snapshot, load(&cfg));
+        }
+        let mut broken = load(&cfg);
+        broken.dispatch.as_mut().unwrap().session = "invalid".into();
+        assert!(bind(&cfg, &mut broken, HOST).is_err());
+        assert!(bind(&cfg, &mut load(&cfg), STAGING).is_err());
+        cleanup(&cfg);
+    }
+
+    #[test]
+    fn catalog_claim_denials_block_reads_and_keep_a_lost_write_pending() {
+        let cfg = routed_watch(true);
+        write_disclosure(&cfg.state);
+        let mut c = bound(&cfg, History::default());
+        for (stop, expected) in [(1, "blocked"), (2, "blocked"), (3, "uncertain")] {
+            let mut calls = 0;
+            let status = claim::request(&cfg, &mut c.history, true, "receipt", &mut |cmd| {
+                calls += 1;
+                let path = [
+                    "api/v1/me",
+                    "api/v1/account/agent-activity",
+                    "api/v1/papers/review-task",
+                ][calls - 1];
+                check_proxy(cmd, true, path, (calls == 3).then_some(cfg.state.as_path()));
+                if calls == stop {
+                    return denied(403);
+                }
+                output(if calls == 1 {
+                    json!({"subject":"alice","serviceId":"service"})
+                } else {
+                    json!({"papers":[]})
+                })
+            })
+            .unwrap();
+            assert_eq!((status, calls), (expected, stop));
+            assert_eq!(load(&cfg).claim.is_some(), stop == 3);
+        }
+        let mut resumed = bound(&cfg, load(&cfg));
+        assert_eq!(
+            claim::request(&cfg, &mut resumed.history, true, "again", &mut |_| panic!(
+                "replayed write"
+            ))
+            .unwrap(),
+            "blocked"
+        );
+        assert!(claim::finish(&cfg, &mut resumed.history, "receipt", false).is_err());
+        claim::finish(&cfg, &mut resumed.history, "receipt", true).unwrap();
+        fs::remove_file(cfg.state.join("claim.json")).unwrap();
+        cleanup(&cfg);
+    }
+
+    fn coordinator_input() -> (File, std::os::unix::net::UnixStream) {
+        let (input, writer) = std::os::unix::net::UnixStream::pair().unwrap();
+        (File::from(std::os::fd::OwnedFd::from(input)), writer)
+    }
+
+    fn dispatch_request(peer: &UnixDatagram) -> Value {
+        let mut buf = [0; 1024];
+        let len = peer.recv(&mut buf).unwrap();
+        serde_json::from_slice(&buf[..len]).unwrap()
+    }
+
+    fn mock_dispatch_ready(peer: &UnixDatagram, events: &mut impl io::BufRead, session: &str) {
+        let hello = dispatch_request(peer);
+        assert_eq!(hello["type"], "subscribe");
+        assert_eq!(hello["session"], session);
+        let ready = json!({"type":"ready","requestId":hello["requestId"],"version":2,
+            "session":hello["session"],"tasks":hello["tasks"]});
+        peer.send(&serde_json::to_vec(&ready).unwrap()).unwrap();
+        let mut line = String::new();
+        events.read_line(&mut line).unwrap();
+        assert_eq!(serde_json::from_str::<Value>(&line).unwrap(), ready);
+    }
+
+    #[test]
+    fn backoff_rejects_each_complete_line_and_keeps_its_deadline() {
+        let cfg = fixture();
+        let mut client = start(&cfg, History::default());
+        let (mut input, mut writer) = coordinator_input();
+        let mut chunk = b"status probe1\nstatus probe2\n".to_vec();
+        chunk.resize(512 - b"status sp".len(), b' ');
+        chunk.extend_from_slice(b"status split\n");
+        writer.write_all(&chunk).unwrap();
+
+        let mut output = Vec::new();
+        let deadline = Instant::now() + Duration::from_millis(100);
+        let stopped = client
+            .wait_to_reconnect(&mut input, &mut output, deadline)
+            .unwrap();
+        cleanup(&cfg);
+
+        let events: Vec<Value> = serde_json::Deserializer::from_slice(&output)
+            .into_iter()
+            .collect::<serde_json::Result<_>>()
+            .unwrap();
+        assert_eq!(
+            events,
+            ["probe1", "probe2", "split"]
+                .map(|id| json!({"type":"error","requestId":id,"code":"not_ready"}))
+        );
+        assert!(!stopped);
+        assert!(Instant::now() >= deadline);
+    }
+
+    #[test]
+    fn reconnect_preserves_partial_input_and_the_sent_unresolved_request() {
+        use std::os::unix::net::UnixStream;
+
+        let cfg = fixture();
+        let mut client = start(&cfg, History::default());
+        client.frame(offer("received"), &mut Vec::new()).unwrap();
+        let session = client.journal().session.clone();
+        let timeout = Some(Duration::from_secs(2));
+        let (mut input, mut writer) = coordinator_input();
+        let (mut output, observer) = UnixStream::pair().unwrap();
+        observer.set_read_timeout(timeout).unwrap();
+        let mut events = io::BufReader::new(observer);
+        let (channel, peer) = UnixDatagram::pair().unwrap();
+        peer.set_read_timeout(timeout).unwrap();
+        let (mut writer, mut events, pending) = thread::scope(|scope| {
+            let session = &session;
+            let server = scope.spawn(move || {
+                mock_dispatch_ready(&peer, &mut events, session);
+                write!(writer, "accept sent {ID}\nstatus before-").unwrap();
+                let pending = dispatch_request(&peer);
+                peer.send(&[]).unwrap();
+                (writer, events, pending)
+            });
+            let stopped = client
+                .converse(&channel, &mut input, &mut output, &mut None)
+                .unwrap();
+            let server_result = server.join().unwrap();
+            assert!(!stopped);
+            server_result
+        });
+        assert_eq!(
+            pending,
+            json!({"type":"accept","requestId":"sent","deliveryId":ID})
+        );
+        assert_eq!(
+            load(&cfg).dispatch.unwrap().unresolved,
+            Some(pending.clone())
+        );
+
+        let mut local_output = Vec::new();
+        write!(writer, "disconnect\nskip offline {ID}\nstatus after-").unwrap();
+        assert!(!client
+            .wait_to_reconnect(
+                &mut input,
+                &mut local_output,
+                Instant::now() + Duration::from_millis(100),
+            )
+            .unwrap());
+        let rejected: Vec<Value> = serde_json::Deserializer::from_slice(&local_output)
+            .into_iter()
+            .collect::<serde_json::Result<_>>()
+            .unwrap();
+        assert_eq!(
+            rejected,
+            ["before-disconnect", "offline"]
+                .map(|id| json!({"type":"error","requestId":id,"code":"not_ready"}))
+        );
+        assert_eq!(
+            load(&cfg).dispatch.unwrap().unresolved,
+            Some(pending.clone())
+        );
+
+        let (channel, peer) = UnixDatagram::pair().unwrap();
+        peer.set_read_timeout(timeout).unwrap();
+        thread::scope(|scope| {
+            let server = scope.spawn(move || {
+                mock_dispatch_ready(&peer, &mut events, &session);
+                writer.write_all(b"reconnect\nstop\n").unwrap();
+                assert_eq!(
+                    dispatch_request(&peer),
+                    json!({"type":"status","requestId":"after-reconnect"})
+                );
+            });
+            assert!(client
+                .converse(&channel, &mut input, &mut output, &mut None)
+                .unwrap());
+            server.join().unwrap();
+        });
+        assert_eq!(load(&cfg).dispatch.unwrap().unresolved, Some(pending));
+        cleanup(&cfg);
+    }
+
+    #[test]
+    fn backoff_exits_on_a_complete_stop_or_eof() {
+        let cfg = fixture();
+        let mut client = start(&cfg, History::default());
+        let (mut input, mut writer) = coordinator_input();
+        let mut output = Vec::new();
+        writer.write_all(b" st").unwrap();
+        assert!(!client
+            .wait_to_reconnect(
+                &mut input,
+                &mut output,
+                Instant::now() + Duration::from_millis(100),
+            )
+            .unwrap());
+        assert!(output.is_empty());
+        writer.write_all(b"op\r\nstatus ignored\n").unwrap();
+        assert!(client
+            .wait_to_reconnect(&mut input, &mut output, Instant::now() + IDLE_TIMEOUT)
+            .unwrap());
+        assert!(output.is_empty());
+
+        let (mut input, mut writer) = coordinator_input();
+        writer.write_all(b"status incomplete").unwrap();
+        drop(writer);
+        assert!(client
+            .wait_to_reconnect(&mut input, &mut output, Instant::now() + IDLE_TIMEOUT)
+            .unwrap());
+        assert!(output.is_empty());
+        cleanup(&cfg);
     }
 
     #[test]
@@ -937,6 +1461,121 @@ mod tests {
         assert_eq!(fs::read(cfg.state.join("events.json")).unwrap(), snapshot);
         fs::remove_file(cfg.state.join("run.json")).unwrap();
         fs::remove_file(cfg.state.join("claim.json")).unwrap();
+        fs::remove_dir_all(&cfg.state).unwrap();
+    }
+
+    #[test]
+    fn releases_closed_review_without_changing_the_dispatch_protocol() {
+        let cfg = fixture();
+        let mut c = start(&cfg, History::default());
+        let mut out = vec![];
+        let subscribe = command(&mut c, "subscribe review-only review");
+        c.frame(
+            json!({"type":"ready","version":2,"session":subscribe["session"],
+                "requestId":"review-only","tasks":subscribe["tasks"]}),
+            &mut out,
+        )
+        .unwrap();
+        let mut offered = offer("offered");
+        offered["delivery"]["candidate"] =
+            json!({"id":"A","task":"review","event_id":"review:A:pending"});
+        let received = c.frame(offered.clone(), &mut out).unwrap().unwrap();
+        let mut receipt = reply(&received, "received");
+        receipt["delivery"]["candidate"] = offered["delivery"]["candidate"].clone();
+        c.frame(receipt, &mut out).unwrap();
+        let accepted = command(&mut c, &format!("accept begin {ID}"));
+        let mut receipt = reply(&accepted, "accepted");
+        receipt["delivery"]["candidate"] = offered["delivery"]["candidate"].clone();
+        c.frame(receipt, &mut out).unwrap();
+        let snapshot = serde_json::to_value(&c.history).unwrap();
+
+        for (response, active, fail, releases, expected_reads) in [
+            (Value::Null, false, false, false, 0),
+            (
+                json!({"paper":{"id":"B"},"assignmentId":"ticket"}),
+                true,
+                false,
+                false,
+                2,
+            ),
+            (
+                json!({"paper":{"id":"B"},"assignmentId":"ticket"}),
+                false,
+                true,
+                false,
+                2,
+            ),
+            (
+                json!({"paper":{"id":"B"},"assignmentId":"ticket"}),
+                false,
+                false,
+                true,
+                2,
+            ),
+        ] {
+            let mut state = snapshot.clone();
+            state["claim"] = json!({
+                "request_id":"original","subject":"alice","service":"service",
+                "event_id":"review:A:pending","response":response
+            });
+            c.history = serde_json::from_value(state).unwrap();
+            save(&cfg.state, &c.history).unwrap();
+            let mut reads = Vec::new();
+            let reply = c
+                .control("release original", &mut out, &mut |cmd| {
+                    assert_eq!(cmd.get_program(), "nyxid");
+                    let args = cmd.get_args().collect::<Vec<_>>();
+                    assert_eq!(
+                        &args[4..],
+                        [
+                            "--method",
+                            "GET",
+                            "--via-service",
+                            "service",
+                            "--output",
+                            "json"
+                        ]
+                    );
+                    let path = args[3].to_str().unwrap();
+                    reads.push(path.to_owned());
+                    let response = match path {
+                        "api/v1/me" => json!({"subject":"alice","serviceId":"service"}),
+                        "api/v1/account/agent-activity" if fail => {
+                            return Err(io::Error::other("activity unavailable"))
+                        }
+                        "api/v1/account/agent-activity" if active => json!({
+                            "papers":[{"id":"B","assignment":{"assignmentId":"ticket"}}]
+                        }),
+                        "api/v1/account/agent-activity" => json!({"papers":[]}),
+                        _ => panic!("unexpected external command"),
+                    };
+                    Ok(Output {
+                        status: std::process::ExitStatus::from_raw(0),
+                        stdout: serde_json::to_vec(&response).unwrap(),
+                        stderr: vec![],
+                    })
+                })
+                .unwrap();
+            assert_eq!(reads.len(), expected_reads);
+            assert_eq!(load(&cfg).claim.is_none(), releases);
+            if releases {
+                assert!(reply.is_none());
+                c.history = load(&cfg);
+                assert_eq!(
+                    serde_json::to_value(&c.history).unwrap()["last_claim"]["resolution"],
+                    "reconciled"
+                );
+                let skip = command(&mut c, &format!("skip finish {ID}"));
+                assert_eq!(skip["type"], "skip");
+                assert_eq!(skip["deliveryId"], ID);
+                assert_eq!(load(&cfg).dispatch.unwrap().unresolved, Some(skip));
+            } else {
+                assert_eq!(reply.unwrap()["code"], "invalid_state");
+            }
+        }
+        assert!(String::from_utf8(out)
+            .unwrap()
+            .contains("\"status\":\"released\""));
         cleanup(&cfg);
     }
 
@@ -1019,7 +1658,7 @@ mod tests {
         let ws = WebSocket::from_raw_socket(a, Role::Client, None);
         let mut peer = WebSocket::from_raw_socket(b, Role::Server, None);
         thread::scope(|scope| {
-            scope.spawn(move || pump(ws, fd, &remote));
+            scope.spawn(move || pump(ws, fd, &remote, IDLE_TIMEOUT));
             local.send(b"request").unwrap();
             assert_eq!(peer.read().unwrap(), Message::text("request"));
             peer.send(Message::text("reply")).unwrap();
@@ -1030,6 +1669,46 @@ mod tests {
             assert_eq!(&buf[..n], b"reply");
             local.send(&[]).unwrap();
         });
+    }
+
+    #[test]
+    fn socket_endings_keep_local_evidence_only() {
+        use tungstenite::protocol::Role;
+        struct Input(io::Result<Vec<u8>>);
+        impl Read for Input {
+            fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+                match &self.0 {
+                    Ok(frame) => frame.as_slice().read(buf),
+                    Err(e) => Err(e.kind().into()),
+                }
+            }
+        }
+        impl Write for Input {
+            fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+                Ok(buf.len())
+            }
+            fn flush(&mut self) -> io::Result<()> {
+                Ok(())
+            }
+        }
+        for (input, expected) in [
+            (Ok(vec![0x88, 2, 3, 232]), DisconnectKind::PeerClose),
+            (
+                Err(io::ErrorKind::WouldBlock.into()),
+                DisconnectKind::IdleTimeout,
+            ),
+            (
+                Err(io::ErrorKind::ConnectionReset.into()),
+                DisconnectKind::TransportError,
+            ),
+            (Ok(vec![]), DisconnectKind::Unknown),
+        ] {
+            let (local, remote) = UnixDatagram::pair().unwrap();
+            let ws = WebSocket::from_raw_socket(Input(input), Role::Client, None);
+            assert_eq!(pump(ws, -1, &remote, Duration::ZERO), expected);
+            local.set_nonblocking(true).unwrap();
+            assert_eq!(local.recv(&mut [0; 8]).unwrap(), 0);
+        }
     }
 
     #[test]
