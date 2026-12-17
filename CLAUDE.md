@@ -216,6 +216,8 @@ Clean promptly and preserve work. Use the host’s registered lifecycle entry to
 
 ## Project instructions
 
-Use `dev` as the default development, integration and acceptance branch. Open development PRs against `dev`. Reserve `main` for releases from accepted `dev` commits. After production publication, read back the actual commit, release assets and applicable results. Attach evidence to each requirement and close completed issues, including their parent when all criteria pass. Keep unfinished items open.
+Use English by default for repository documentation, code comments, diagnostics, commits, issues, PRs, reviews and GitHub Releases. Keep explicit translations, original quotations, legal texts, protocol values and multilingual product examples intact. Respond to users in their language.
+
+Target `dev` for development, integration and acceptance. Reserve `main` for releases from accepted `dev` commits. Follow the [release procedure](spec/skills.md#publishing-and-reconciling-a-release), including the checked merge back into `dev`. Attach evidence to each requirement and close completed issues, including their parent when all criteria pass. Keep unfinished items open.
 
 The [research-watch bidirectional contract v2](https://github.com/the-omega-institute/lean4human/blob/02b46516a4a8c41ca179d08393bf3256e0c3fc95/docs/research-dispatch.zh.md) is frozen. Obtain explicit user authorization before changing the contract between client and server. Internal implementation, storage and scheduling can evolve without that additional approval. Keep NyxID read-only.

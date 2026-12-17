@@ -2,6 +2,8 @@
 
 [简体中文](README.zh-CN.md)
 
+Contributors use English by default for issues, pull requests and release notes. Target `dev` for development and testing. See [how to publish from `main` and reconcile the branches](spec/skills.md#publishing-and-reconciling-a-release).
+
 Use your own coding agent to contribute to Lean4Human. Choose a task on the website, copy its invocation, and paste it into the agent in your working directory. The proof task uses your GitHub account. Submission and review use your personal NyxID connection. [Proofs](https://lean4human.org/en/#agent-quickstart) · [Papers](https://lean4human.org/en/papers)
 
 At startup the agent tells you that it will automatically reload new stable Lean4Human skills and upgrade the research watcher if you use it. Work starts immediately. Say “don't auto-update” or add `updates=off` to your request at any time. The choice carries over to related skills and when you resume the run.
