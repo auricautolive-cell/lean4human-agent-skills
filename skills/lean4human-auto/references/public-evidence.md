@@ -1,5 +1,7 @@
 # Check public research evidence
 
+**Missing target definition.** If permitted reads cannot recover a rule needed to check a witness, give a partial answer. Name the missing rule and the step it controls. Prove the independent parts only. Do not choose a rule from memory or present a construction under a guessed definition, even conditionally.
+
 **Reporting an accepted proof.** Open with exactly what the frozen proposition guarantees. For a stronger helper, read its full declaration and state its hypotheses and conclusion separately. For an existential result, include a sentence naming any extra properties of the constructed witnesses that the declaration does not guarantee. Check each against the proof body or attribute it to the contributor. Keep those details out of the opening verdict.
 
 ## Papers and proof status
