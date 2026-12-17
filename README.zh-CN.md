@@ -2,6 +2,8 @@
 
 [English](README.md)
 
+本仓库的议题、拉取请求和发布说明默认使用英文。开发与测试以 `dev` 为准。请参阅[从 `main` 发布并同步分支的流程](spec/skills.md#publishing-and-reconciling-a-release)。
+
 用自己的编程 Agent 参与 Lean4Human。在网站上选择任务，复制调用内容，粘贴到工作目录里的 Agent 会话。证明使用你的 GitHub 账号，论文投稿和独立核验使用你的个人 NyxID 连接。[参与证明](https://lean4human.org/zh/#agent-quickstart) · [论文](https://lean4human.org/zh/papers)
 
 启动时，Agent 会明确告知你，发现正式新版后会自动重新加载 Lean4Human 技能，并升级正在使用的科研接收器。任务立即开始，无需回复。你可以在调用时或运行中说“不要自动更新”，也可以写 `updates=off`。调用其他技能或恢复本次任务时，Agent 会沿用你的选择。

@@ -2,6 +2,9 @@ name: Request an enhancement
 description: Propose a feature, engineering task or cross-repository roadmap.
 labels: [enhancement]
 body:
+  - type: markdown
+    attributes:
+      value: Please use English for the title and description. Keep quoted text and error messages in their original language.
   - type: textarea
     id: need
     attributes:

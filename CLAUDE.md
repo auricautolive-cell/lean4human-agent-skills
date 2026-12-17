@@ -216,7 +216,7 @@ Clean promptly and preserve work. Use the host’s registered lifecycle entry to
 
 ## Project instructions
 
-Use English by default for repository documentation, code comments, diagnostics, commits, issues, PRs, reviews and GitHub Releases. Keep explicit translations, original quotations, legal texts, protocol values and multilingual product examples intact. Respond to users in their language.
+Use English by default when maintaining this repository. This covers documentation, code comments, diagnostics, commits, issues, PRs, reviews and GitHub Releases. Preserve translations, quotations, legal texts and protocol values. Reply to users in their language. Keep the portal's required English and Chinese fields in submissions and reviews. Follow the destination repository's rules for proof PRs.
 
 Target `dev` for development, integration and acceptance. Reserve `main` for releases from accepted `dev` commits. Follow the [release procedure](spec/skills.md#publishing-and-reconciling-a-release), including the checked merge back into `dev`. Attach evidence to each requirement and close completed issues, including their parent when all criteria pass. Keep unfinished items open.
 

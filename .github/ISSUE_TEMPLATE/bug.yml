@@ -2,6 +2,9 @@ name: Report a bug
 description: Report behavior that differs from what you expected.
 labels: [bug]
 body:
+  - type: markdown
+    attributes:
+      value: Please use English for the title and description. Keep quoted text and error messages in their original language.
   - type: textarea
     id: observed
     attributes:

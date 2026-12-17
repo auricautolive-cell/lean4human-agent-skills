@@ -2,6 +2,9 @@ name: Improve documentation
 description: Correct or extend a guide, example or reference.
 labels: [documentation]
 body:
+  - type: markdown
+    attributes:
+      value: Please use English for the title and description. Keep quoted text and error messages in their original language.
   - type: textarea
     id: location
     attributes:

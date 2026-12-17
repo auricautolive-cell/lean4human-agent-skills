@@ -2,6 +2,9 @@ name: Ask a question
 description: Ask about usage, behavior or a design decision.
 labels: [question]
 body:
+  - type: markdown
+    attributes:
+      value: Please use English for the title and description. Keep quoted text and error messages in their original language.
   - type: textarea
     id: question
     attributes:
