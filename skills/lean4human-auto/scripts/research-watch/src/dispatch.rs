@@ -111,9 +111,12 @@ fn bind(config: &Config, history: &mut History, host: &str) -> Result<()> {
     Ok(())
 }
 
-// verus-boundary 7503b8794acb58ad20ea5fa2a2da82f20c85e7fed0aedac41460ddcfa2dcb9eb Serialize the negotiated task subscription as a dispatch frame.
-fn subscribe(config: &Config, id: &str, request: &str, tasks: &BTreeSet<Task>) -> Value {
-    json!({"type":"subscribe","requestId":request,"version":2,"session":id,"family":config.family.as_deref().unwrap_or("undisclosed"),"tasks":tasks})
+// verus-boundary 6cb8313198f85a548e0b973e46bae2bce3f2235685052b6b555e063775dd4772 Serialize the negotiated task subscription as a dispatch frame.
+fn subscribe(config: &Config, id: &str, request: &str, tasks: &BTreeSet<Task>) -> Result<Value> {
+    let family = config.family.as_deref().ok_or(FAMILY_HELP)?;
+    Ok(
+        json!({"type":"subscribe","requestId":request,"version":2,"session":id,"family":family,"tasks":tasks}),
+    )
 }
 
 // verus-boundary 250b75fe305a57d5f2227a4e9b4954fea81ae23994b28ce261846589ed3ddd79 Encode a dispatch protocol error with its optional correlation ID.
@@ -172,22 +175,17 @@ impl<'a> Client<'a> {
         self.history.dispatch.as_mut().unwrap().unresolved = request;
         save(&self.config.state, &self.history)
     }
-    // verus-boundary 170f3d4071e647f1dfe090afe0a70c4990fb9f18a93d46cfc81660b152039d00 Serialize a new request ID for the saved session on each connection.
+    // verus-boundary 61948d7ad95446318ff227b5bd15d7f76aa3c7c213ee6d7841a501b90f95637c Serialize a new request ID for the saved session on each connection.
     fn hello(&mut self) -> Result<Value> {
         self.config.observe(Phase::Subscribing);
         self.ready = false;
         self.queries.clear();
         let id = session::session_id()?;
         self.subscribing = Some((id.clone(), self.tasks.clone()));
-        Ok(subscribe(
-            self.config,
-            &self.journal().session,
-            &id,
-            &self.tasks,
-        ))
+        subscribe(self.config, &self.journal().session, &id, &self.tasks)
     }
 
-    // verus-boundary b2f3cd05814ccabb99465cc54d0ab69c396cfc0f9728d833a11898f1c4c76262 Parse coordinator commands, persist outgoing transitions and relay explicit claims.
+    // verus-boundary 5bbb4b55aaaa788d511f3679a5cb6682dafd0722d3177890d11cdf4bf40e4ce9 Parse coordinator commands, persist outgoing transitions and relay explicit claims.
     fn control(
         &mut self,
         line: &str,
@@ -234,7 +232,7 @@ impl<'a> Client<'a> {
                         return invalid("invalid_request");
                     }
                 }
-                let msg = subscribe(self.config, &self.journal().session, id, &tasks);
+                let msg = subscribe(self.config, &self.journal().session, id, &tasks)?;
                 self.subscribing = Some((id.into(), tasks));
                 msg
             }
@@ -733,6 +731,7 @@ mod tests {
     fn fixture() -> Config {
         let mut config = Config {
             session: true,
+            family: Some("Custom Family".into()),
             subject: Some("alice".into()),
             service: Some("service".into()),
             signed_service: Some("service".into()),
@@ -832,6 +831,8 @@ mod tests {
     fn routed_watch(catalog: bool) -> Config {
         let mut args = vec![
             "--session",
+            "--family",
+            "Custom Family",
             "--state-dir",
             "/private/watch",
             "--task",
@@ -1095,6 +1096,7 @@ mod tests {
     fn mock_dispatch_ready(peer: &UnixDatagram, events: &mut impl io::BufRead, session: &str) {
         let hello = dispatch_request(peer);
         assert_eq!(hello["type"], "subscribe");
+        assert_eq!(hello["family"], "Custom Family");
         assert_eq!(hello["session"], session);
         let ready = json!({"type":"ready","requestId":hello["requestId"],"version":2,
             "session":hello["session"],"tasks":hello["tasks"]});
