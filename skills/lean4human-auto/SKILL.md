@@ -17,7 +17,9 @@ metadata:
 
 Use the installed guide from this package. With raw instructions, resolve the guide at the same full commit as Auto using the authenticated reads in [Handle candidates and upgrades](#handle-candidates-and-upgrades), subject to the user's read limits. If unavailable, state which checks are missing. Continue independent reasoning and defer any action that requires the missing verification.
 
-**For a shortest witness**, write the full output obtained by stopping at a proper prefix, including any final operation on the remaining state. For each target separately, exclude every prefix that would already give that target. If a final factor can vanish, check the zero target explicitly. Recount the surviving states before merging any of them. Check the empty prefix separately.
+**Reasoning about prefixes.** Before excluding every prefix, check the shortest allowed one. Show that each predecessor you use exists and account for positions fixed by the starting conditions before applying an interior bound.
+
+For a shortest witness, write the full output obtained by stopping at a proper prefix, including any final operation on the remaining state. For each target separately, exclude every prefix that would already give that target. If a final factor can vanish, check the zero target explicitly. Recount the surviving states before merging any of them. Check the empty prefix separately.
 
 **When reviewing search pruning**, distinguish a collision between different inputs from a wrong answer in one run. To show that merging states loses a solution, start from one input, track the remaining budget and visit order, and check that the retained alternatives all fail while a discarded one succeeds. Otherwise report which equivalence failed and leave the effect on the search open.
 
