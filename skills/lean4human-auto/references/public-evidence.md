@@ -1,5 +1,7 @@
 # Check public research evidence
 
+**Attribution during proof review.** Match each credited claim to the author and locator of the passage that states it. Keep the question, answers, comments and later refinements separate. If an extracted author or locator is blank, inspect the original record keys and retry the selection, especially in offline snapshots. Resolve conflicts against the primary passage. If unavailable, attribute the report to its immediate source and leave original credit unverified.
+
 **Before the first GitHub GET**, attach the relevant filter to the retrieval command, including for anonymous curl. Print a compact issue index. For long discussions use the comments filter below, with the supplied comment IDs. Never print raw JSON or pipe it to cat.
 
 **Missing target definition.** If permitted reads cannot recover a rule needed to check a witness, give a partial answer. Name the missing rule and the step it controls. Prove the independent parts only. Do not choose a rule from memory or present a construction under a guessed definition, even conditionally.
