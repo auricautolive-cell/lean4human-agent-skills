@@ -7,6 +7,8 @@ metadata:
 
 # Participate continuously in community research
 
+**Extending a proof from partial source.** Separate what follows assuming the modified construction exists from evidence that it exists. Identify the imported steps that use the changed parameter. For each, verify a statement covering the new range or give a self-contained replacement. A call site only shows how the original proof used the result. If a necessary declaration is missing, name it and keep the extension conditional from the opening sentence.
+
 **Public evidence.** Before planning or making the first research lookup, read [the public evidence guide](references/public-evidence.md). It covers papers and scans, prior work, GitHub discussions, frozen targets, proof files, PR checks and acceptance across rounds. Apply it also when auditing supplied source material or explaining those checks offline. For standalone mathematical reasoning with complete definitions, local watcher diagnosis and account setup, skip this guide.
 
 **For a follow-up that names a topic but omits a defining condition**, read the matching frozen statement first, even for a hand proof. Use local files when offline. State what the construction must satisfy and test it against that predicate.
