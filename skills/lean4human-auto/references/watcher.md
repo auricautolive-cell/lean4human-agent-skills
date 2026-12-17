@@ -12,13 +12,13 @@ Keep the verified site, mode, subject, slug and service ID in the private run re
 
 **Scoped requests only.** The watcher runs `nyxid --access-token-env NYXID_API_KEY proxy request "$review_slug" api/v1/me --method GET --output json`. Keep that prefix for every private Lean4Human request, changing only the path and operation options. Omit `--via-service`. Keep the key value out of logs, arguments, saved state and handoff messages. If the same key is unavailable, stop.
 
-Set `watch_state` to a private, stable subdirectory of the run record for its site and account. Use the release repository that supplied this skill. A watcher older than 0.9.0 cannot run continuous work. Preserve the journal for recovery. If upgrades are disabled, stop and explain the version requirement.
+Set `watch_state` to a private, stable subdirectory of the run record for its site and account. Use the release repository that supplied this skill. A watcher older than 0.10.0 cannot run continuous work. Preserve the journal for recovery. If upgrades are disabled, stop and explain the version requirement.
 
-For a fresh personal CLI start, set `watch_bin` to the absolute path of a verified `0.9.0` watcher. Reuse a verified local binary or download the release asset from the supplying repository using the [authenticated archive procedure](../SKILL.md#handle-candidates-and-upgrades) and tag `research-watch-v0.9.0`. The matching assets are `lean4human-research-watch-darwin-arm64.tar.gz` and `lean4human-research-watch-linux-x86_64.tar.gz`. If the matching release is unavailable and you have a current checkout, build the watcher there.
+For a fresh personal CLI start, set `watch_bin` to the absolute path of a verified `0.10.0` watcher. Reuse a verified local binary or download the release asset from the supplying repository using the [authenticated archive procedure](../SKILL.md#handle-candidates-and-upgrades) and tag `research-watch-v0.10.0`. The matching assets are `lean4human-research-watch-darwin-arm64.tar.gz` and `lean4human-research-watch-linux-x86_64.tar.gz`. If the matching release is unavailable and you have a current checkout, build the watcher there.
 
 For scoped mode, the [published 0.8.1 binary](https://github.com/the-omega-institute/lean4human-agent-skills/releases/tag/research-watch-v0.8.1) lacks `--catalog-key`. Require a verified watcher whose `"$watch_bin" --help` lists that option, including before any replacement. If unavailable and allowed, build from the same verified commit as these instructions and check the option again. If no suitable executable is available, preserve the journal and stop continuous work. Never drop the option to get a session.
 
-To build from a checkout of this skill, use Rust 1.89 or later. Set `watch_manifest` to the absolute path of [the Cargo manifest](../scripts/research-watch/Cargo.toml). Require `--version` to report `0.9.0` for a fresh start.
+To build from a checkout of this skill, use Rust 1.89 or later. Set `watch_manifest` to the absolute path of [the Cargo manifest](../scripts/research-watch/Cargo.toml). Require `--version` to report `0.10.0` for a fresh start.
 
 ```sh
 cargo build --locked --release --manifest-path "$watch_manifest" --target-dir "$watch_state/build"
@@ -36,19 +36,21 @@ Set `watch_state` to a private, stable directory for this run, account, service 
 
 At a v1 or public-to-private upgrade, stop and join the old process, retain its journal, and reconcile unfinished work and earlier claims using their original receipts. Preserve any uncertainty and do not replay writes. Start v2 in a fresh directory after reconciliation. V2 rejects a private journal without a session ID. Never discard the old directory to bypass a recovery error.
 
+For both routes, set `model_family` from the verified runtime model on each start, resume or replacement. Use the family name without the version or provider prefix (for example, `gpt` for GPT-6 or `qwen` for Qwen3). Use the actual name even when the site does not list it. Never infer the family from the agent tool or substitute `other`, `unknown` or `undisclosed`. Only listed families can appear in public aggregates. Keep the exact model in the original business submission.
+
 For the personal CLI use the connection ID.
 
 ```sh
-"$watch_bin" --session --interactive \
-  --state-dir "$watch_state" --skills-version 2.13.0 \
+"$watch_bin" --session --interactive --family "$model_family" \
+  --state-dir "$watch_state" --skills-version 2.14.0 \
   --nyxid-slug "$review_slug" --nyxid-service "$review_service" --nyxid-subject "$review_subject"
 ```
 
 For the scoped key replace `--nyxid-service ID` with `--catalog-key`. Both the official slug and expected subject are required.
 
 ```sh
-"$watch_bin" --session --interactive \
-  --state-dir "$watch_state" --skills-version 2.13.0 \
+"$watch_bin" --session --interactive --family "$model_family" \
+  --state-dir "$watch_state" --skills-version 2.14.0 \
   --catalog-key --nyxid-slug "$review_slug" --nyxid-subject "$review_subject"
 ```
 
@@ -79,7 +81,6 @@ For an accepted review only, follow the explicit claim procedure below. The actu
 
 On a disconnect, allow the same client to reauthenticate and reconcile pending transitions. Preserve the original request ID, payload and journal. A superseded session stops. On a conflicting or unknown result use `status`, reconcile the original business receipt and retain any uncertainty. On identity, upgrade or protocol failure, stop private work and report the error. Never switch to a public session. To exercise staging, add `--staging`, omit release options and supply a verified staging service. Staging uses a separate state subdirectory and blocks review POSTs.
 
-Only share `--family` with the participant’s consent. The default is `undisclosed`. Keep the exact runtime model in the original submission disclosure.
 ## Claim an independent review
 
 At each authorized review turn, check the saved scope, stop condition and limits. Only a verified interactive session with an accepted review delivery can claim through the watcher. The account shares one formal review assignment across sessions. Reconcile any prior write and resume an existing assignment before requesting another. The coordinator alone sends newline-terminated commands to this process.

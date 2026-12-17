@@ -28,6 +28,7 @@ const IDLE_TIMEOUT: Duration = Duration::from_secs(60);
 const LOGIN_HELP: &str = "Could not verify NyxID. If signed out, run `nyxid login`. Otherwise check your CLI and network.";
 const SESSION_HELP: &str = "Subscriptions require --session and a verified personal connection. Run `nyxid login` if signed out.";
 const KEY_ENV: &str = "NYXID_API_KEY";
+const FAMILY_HELP: &str = "A session requires exactly one --family NAME. Supply the verified model family, including for unlisted models.";
 const CATALOG_HELP: &str = "--catalog-key requires --session, --nyxid-subject, --nyxid-slug and a nonempty NYXID_API_KEY. Omit --nyxid-service.";
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
@@ -66,7 +67,7 @@ impl Config {
         Self::parse_with(args, |name| env::var(name).ok())
     }
 
-    // verus-boundary a727a1a5ac2abef946c9fa679deb43e706074e7d129d4fa56ba3a546c65c1a20 Decode CLI options and capture the named credential once for all proxy calls.
+    // verus-boundary fda3eeead9d220a8ff7982a839a625581ab3df088613cf91ae91c5d1b42051ee Decode CLI options and capture the named credential once for all proxy calls.
     fn parse_with(
         args: impl IntoIterator<Item = String>,
         read_env: impl FnOnce(&str) -> Option<String>,
@@ -125,12 +126,16 @@ impl Config {
                 "--skills-version" => config.skills_version = Some(value()?),
                 "--release-repo" => config.release_repo = Some(value()?),
                 "--family" => {
-                    let family = value()?;
-                    if !matches!(
-                        family.as_str(),
-                        "gpt" | "claude" | "gemini" | "deepseek" | "other" | "undisclosed"
+                    let family = value()?.trim().to_owned();
+                    if !policy::disclosed_family(
+                        config.family.is_some(),
+                        !family.is_empty(),
+                        matches!(
+                            family.to_ascii_lowercase().as_str(),
+                            "undisclosed" | "other" | "unknown"
+                        ),
                     ) {
-                        return Err("choose a supported coarse model family".into());
+                        return Err(FAMILY_HELP.into());
                     }
                     config.family = Some(family);
                 }
@@ -176,6 +181,9 @@ impl Config {
             config.catalog_key = key.map(Into::into);
         } else if !config.session {
             return Err(SESSION_HELP.into());
+        }
+        if config.family.is_none() {
+            return Err(FAMILY_HELP.into());
         }
         if config.staging {
             if release {
@@ -621,7 +629,7 @@ fn run_locked(config: &Config) -> Result<()> {
     dispatch::run(config, history)
 }
 
-// verus-boundary 31d77e800276900618dfff4b5cd876e0dce117e004633a23cb98dcce443823eb Read command arguments and print help, version or watcher results.
+// verus-boundary 3f35734a0841f913c66a135ed115c4c5ad549a238f16128f8fd91d682165a7d1 Read command arguments and print help, version or watcher results.
 fn main() -> Result<()> {
     let args: Vec<_> = env::args().skip(1).collect();
     if args == ["--version"] {
@@ -635,7 +643,8 @@ fn main() -> Result<()> {
     --nyxid-service ID [--nyxid-slug SLUG]  Verify your personal connection. If signed out, run `nyxid login`.
     --catalog-key --nyxid-slug SLUG         Use NYXID_API_KEY for the site's official catalog service.
   [--task review|revision|discovery|proof] repeat to select sources, omit to receive all four.
-  [--family gpt|claude|gemini|deepseek|other|undisclosed] [--skills-version MAJOR.MINOR.PATCH] [--release-repo OWNER/REPO]
+  --family NAME  Required. Give the verified family, even if unlisted. Only site-listed families can appear in public counts.
+  [--skills-version MAJOR.MINOR.PATCH] [--release-repo OWNER/REPO]
   --staging requires a staging connection and uses separate state. Review claims are disabled there.
   After ready, accept or skip a received delivery. Only accepted reviews permit a claim. Send stop to exit.
   Local only: --diagnose --state-dir ABSOLUTE_PATH or --state-dir ABSOLUTE_PATH --ack EVENT_ID"
