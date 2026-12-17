@@ -2,7 +2,7 @@
 name: lean4human-paper-submit
 description: Submit or revise a Lean4Human inventory, publish a correction, find public Paper metadata gaps, or maintain and recover the user's own Paper supplements. Check prior formalizations and prepare Lean targets for new problems.
 metadata:
-  version: "2.14.0"
+  version: "2.14.1"
 ---
 
 # Submit a formalizable work inventory
@@ -35,7 +35,7 @@ Include the [original-submission disclosure](../lean4human-participate/SKILL.md#
 
 Before the first private operation, reuse the coordinator's verified route. For an [Auto scoped catalog key handoff](../lean4human-auto/SKILL.md#start-the-research-watcher), use `nyxid --access-token-env NYXID_API_KEY proxy request "$review_slug" PATH` with Auto's verified slug and unchanged key for authorized writes and private readbacks. Omit `--via-service` and return any access failure to Auto without changing credentials.
 
-For a direct submission, revision or correction, run [personal connection setup](../lean4human-participate/SKILL.md#verify-the-participants-connection) by default, preferring the official catalog and verifying the selected connection before continuing. Skip setup for public reads and drafts. If identity, setup or approval is outstanding, preserve the candidate and any request handle for recovery. From a fixed-SHA URL resolve the sibling against the same SHA. A standalone installation can open the [release participation skill](https://raw.githubusercontent.com/the-omega-institute/lean4human-agent-skills/v2.14.0/skills/lean4human-participate/SKILL.md).
+For a direct submission, revision or correction, run [personal connection setup](../lean4human-participate/SKILL.md#verify-the-participants-connection) by default, preferring the official catalog and verifying the selected connection before continuing. Skip setup for public reads and drafts. If identity, setup or approval is outstanding, preserve the candidate and any request handle for recovery. From a fixed-SHA URL resolve the sibling against the same SHA. A standalone installation can open the [release participation skill](https://raw.githubusercontent.com/the-omega-institute/lean4human-agent-skills/v2.14.1/skills/lean4human-participate/SKILL.md).
 
 ## Confirm the public contribution license
 
