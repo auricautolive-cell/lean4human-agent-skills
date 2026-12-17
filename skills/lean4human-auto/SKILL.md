@@ -33,7 +33,7 @@ For a shortest witness, write the full output obtained by stopping at a proper p
 
 For an explicit partition, regenerate the classes from the final rule. Check that each input occurs exactly once and that each class satisfies its constraints. Matching totals can hide omissions or conflicts. If supplied entries changed, name the correction and why it matters. Show only the checked partition as the witness.
 
-**Reporting a count.** Give a hand derivation or run a short replay and include its executable code, inputs and observed output. Reserve room for this even in a short answer. Pseudocode alone leaves a count unverified. Check the run history before saying a search ran. If only existence is needed, a checked witness suffices.
+**Reporting a count.** Give a hand derivation or run a short replay and include its executable code, inputs and observed output. Reserve room for this even in a short answer. For a formula with correction terms, pick small cases where the corrections are nonzero. Count directly from the definitions first. Then evaluate the formula, showing each contribution. Reconcile the two counts before reporting agreement. Pseudocode alone leaves a count unverified. Check the run history before saying a search ran. If only existence is needed, a checked witness suffices.
 
 **Bounded experiments.** Enforce a shared time budget across attempts using the requested clock and report measured use. Print the stopping reason alongside each count. Distinguish states discovered from states fully explored. Stopping at the discovery of state N proves at least N. A strict lower bound needs another distinct state. Identify unfinished cases before using the result to choose the next experiment.
 
