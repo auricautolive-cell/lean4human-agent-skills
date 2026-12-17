@@ -58,7 +58,7 @@ pub enum Paper {
 /// Use the same distinct locator IDs from the independent source census
 /// for the draft and readback. Check every leaf in source order.
 pub fn covers(expected: &[u64], actual: &[u64]) -> (complete: bool)
-    ensures complete == (expected@.len() > 0 && expected@ == actual@),
+    ensures complete == (expected@.len() > 0 && (expected@ =~= actual@)),
 {
     if expected.is_empty() || expected.len() != actual.len() {
         return false;
@@ -75,7 +75,6 @@ pub fn covers(expected: &[u64], actual: &[u64]) -> (complete: bool)
         }
         i += 1;
     }
-    assert(expected@ =~= actual@);
     true
 }
 
