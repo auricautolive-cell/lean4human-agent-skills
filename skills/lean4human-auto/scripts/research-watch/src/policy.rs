@@ -2,6 +2,13 @@
 use vstd::prelude::*;
 
 #[cfg_attr(verus_keep_ghost, verus_spec(result =>
+    ensures result == (!duplicate && named && !placeholder)
+))]
+pub fn disclosed_family(duplicate: bool, named: bool, placeholder: bool) -> bool {
+    !duplicate && named && !placeholder
+}
+
+#[cfg_attr(verus_keep_ghost, verus_spec(result =>
     ensures result == (day + 1 < today)
 ))]
 pub fn expired_log(day: u64, today: u64) -> bool {

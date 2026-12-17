@@ -218,10 +218,16 @@ fn no_public_watcher_or_http_fallback_can_start() {
 fn private_dispatch_requires_a_session_and_pinned_identity() {
     let parse = |args: &[&str]| {
         Config::parse(
-            ["--state-dir", "/private/watch", "--interactive"]
-                .into_iter()
-                .chain(args.iter().copied())
-                .map(str::to_owned),
+            [
+                "--state-dir",
+                "/private/watch",
+                "--interactive",
+                "--family",
+                "gpt",
+            ]
+            .into_iter()
+            .chain(args.iter().copied())
+            .map(str::to_owned),
         )
     };
     assert!(parse(&[]).is_err());
@@ -271,13 +277,60 @@ fn catalog_args(extra: &[&str], key: Option<&str>) -> Result<Config> {
     )
 }
 
-const CATALOG: [&str; 5] = [
+const CATALOG: [&str; 7] = [
     "--session",
     "--nyxid-subject",
     "subject-1",
     "--nyxid-slug",
     "official",
+    "--family",
+    "claude",
 ];
+
+#[test]
+fn both_routes_require_one_disclosed_family_before_opening_a_session() {
+    for route in [
+        &["--nyxid-service", "svc"][..],
+        &["--catalog-key", "--nyxid-slug", "official"],
+    ] {
+        let parse = |extra: &[&str]| {
+            Config::parse_with(
+                [
+                    "--session",
+                    "--state-dir",
+                    "/private/watch",
+                    "--nyxid-subject",
+                    "alice",
+                ]
+                .into_iter()
+                .chain(route.iter().chain(extra).copied())
+                .map(str::to_owned),
+                |_| Some("fixture-key".into()),
+            )
+        };
+        for args in [
+            &[][..],
+            &["--family"],
+            &["--family", ""],
+            &["--family", "undisclosed"],
+            &["--family", "  "],
+            &["--family", " UNDISCLOSED "],
+            &["--family", "other"],
+            &["--family", "Unknown"],
+            &["--family", "gpt", "--family", "claude"],
+            &["--staging"],
+        ] {
+            let err = parse(args)
+                .err()
+                .expect("missing or invalid family accepted");
+            assert!(err.to_string().contains("--family"), "{err}");
+        }
+        for family in ["gpt", "Qwen", "New Family", "新模型"] {
+            let cfg = parse(&["--family", family]).unwrap();
+            assert_eq!(cfg.family.as_deref(), Some(family));
+        }
+    }
+}
 
 #[test]
 fn catalog_key_requires_an_explicit_exclusive_session_route() {

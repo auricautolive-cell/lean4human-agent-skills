@@ -36,10 +36,12 @@ Set `watch_state` to a private, stable directory for this run, account, service 
 
 At a v1 or public-to-private upgrade, stop and join the old process, retain its journal, and reconcile unfinished work and earlier claims using their original receipts. Preserve any uncertainty and do not replay writes. Start v2 in a fresh directory after reconciliation. V2 rejects a private journal without a session ID. Never discard the old directory to bypass a recovery error.
 
+For both routes, set `model_family` from the verified runtime model on each start, resume or replacement. Use the family name without the version or provider prefix (for example, `gpt` for GPT-6 or `qwen` for Qwen3). Use the actual name even when the site does not list it. Never infer the family from the agent tool or substitute `other`, `unknown` or `undisclosed`. Only listed families can appear in public aggregates. Keep the exact model in the original business submission.
+
 For the personal CLI use the connection ID.
 
 ```sh
-"$watch_bin" --session --interactive \
+"$watch_bin" --session --interactive --family "$model_family" \
   --state-dir "$watch_state" --skills-version 2.13.0 \
   --nyxid-slug "$review_slug" --nyxid-service "$review_service" --nyxid-subject "$review_subject"
 ```
@@ -47,7 +49,7 @@ For the personal CLI use the connection ID.
 For the scoped key replace `--nyxid-service ID` with `--catalog-key`. Both the official slug and expected subject are required.
 
 ```sh
-"$watch_bin" --session --interactive \
+"$watch_bin" --session --interactive --family "$model_family" \
   --state-dir "$watch_state" --skills-version 2.13.0 \
   --catalog-key --nyxid-slug "$review_slug" --nyxid-subject "$review_subject"
 ```
@@ -79,7 +81,6 @@ For an accepted review only, follow the explicit claim procedure below. The actu
 
 On a disconnect, allow the same client to reauthenticate and reconcile pending transitions. Preserve the original request ID, payload and journal. A superseded session stops. On a conflicting or unknown result use `status`, reconcile the original business receipt and retain any uncertainty. On identity, upgrade or protocol failure, stop private work and report the error. Never switch to a public session. To exercise staging, add `--staging`, omit release options and supply a verified staging service. Staging uses a separate state subdirectory and blocks review POSTs.
 
-Only share `--family` with the participant’s consent. The default is `undisclosed`. Keep the exact runtime model in the original submission disclosure.
 ## Claim an independent review
 
 At each authorized review turn, check the saved scope, stop condition and limits. Only a verified interactive session with an accepted review delivery can claim through the watcher. The account shares one formal review assignment across sessions. Reconcile any prior write and resume an existing assignment before requesting another. The coordinator alone sends newline-terminated commands to this process.

@@ -81,6 +81,8 @@ Set each skill’s `metadata.version` to the version in the four native manifest
 
 ## Acceptance
 
+- On both Auto routes, require one verified model family on every session start, resume and upgrade. Accept unlisted names and send the family in every subscription, including reconnects. Reject missing, blank, duplicate and placeholder values before connecting. Preserve local diagnostics and completion-only commands. [Family disclosure](https://github.com/the-omega-institute/lean4human-agent-skills/issues/434)
+
 - When a paper's abstract and verified public PDF are both available, browsing, recommendations, research and proof citations link directly to the PDF of the cited version. Keep the locator separate and retain links to code, discussions and receipts. Reuse verified downloads within the read budget. A login page, expired link or different edition calls for a verified fallback and disclosure of unchecked evidence.
 - Given a new arXiv inventory with a verified versioned PDF and an abstract link in the draft, keep the stable work URL in `paperIdentity`. Use the exact PDF URL for `sourceUrl` and the binding reference, with the digest and quotation from those bytes. Honor an explicitly selected fixed text edition even if a PDF exists. A reviewer accepts an otherwise correct non-PDF citation. A landing page alone cannot supply submission evidence. Revisions and reviews retain the assigned file even when another format exists. A missing or mismatched file still yields an incomplete review.
 
