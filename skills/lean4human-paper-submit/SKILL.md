@@ -151,7 +151,7 @@ Keep one submission per edition. Resume any saved operation on its original rout
 
 ### Submit a PDF edition
 
-Check the target site's `/api/openapi.json` and `/api/nyxid/openapi.json` for the operations below. Use the verified author's route for JSON, with disclosure on each write. Keep the site, account, edition, digest, exact inputs and receipts private. Check existing submissions before the first write. If an operation is unavailable or a conflict is unresolved, report that step and preserve the work. Never retry through another submission endpoint.
+Look up each operation by `operationId` in the target site's `/api/openapi.json` and `/api/nyxid/openapi.json`. Check the advertised method, path, schema and `NyxIDProxy` access for the step you are taking. Use the same verified author route for JSON, file bytes and private readbacks. Include disclosure on each JSON write. Keep the site, account, edition, digest, exact inputs and receipts private. Check existing submissions before the first write. If an operation is unavailable or a conflict is unresolved, report that step and preserve the work. Never retry through another submission endpoint.
 
 1. Save the complete outline with `POST /api/v1/account/paper-trees` (`savePaperTree`). Start with `expectedRevision: 0`, no `treeId`, a node keyed `root` with the work title and `freeze: false`. Include the citation in `paperIdentity`, the fixed `source.sourceUrl` and `source.sourceSha256`, and the same lowercase SHA-256 as `pdfSha256`. Omit text. Use a fresh lowercase UUID `requestId` per tree or points change. Recover an interrupted save at `GET /api/v1/account/paper-trees/requests/{requestId}` before any replay. Use the returned tree ID and revision for the next change.
 2. Preserve every point in order. Send `savePaperPoints` to `POST /api/v1/account/paper-trees/{treeId}/points` in batches of 1–128 per leaf with `expectedRevision`, `node`, `contentLicense` and `points`. Split large outlines by real sections before writing. Give each point a stable key, locator, form, bilingual `statement`, origin, quote, disposition kind as a string and reason. Map local targets to `problemId`, derivations to `derive` keys, Lean references and search evidence to `evidence`, and creation material to point-level `publication` and `proposal`. Check per-point results and read back each leaf with `readPaperPoints` before freezing. Resolve any rejected or missing item.
@@ -159,10 +159,28 @@ Check the target site's `/api/openapi.json` and `/api/nyxid/openapi.json` for th
 
 ### Upload and verify the attachment
 
-1. Read `GET /api/v1/account/paper-trees/{treeId}/locations?revision={revision}&node=root` on the owner's route. Match the frozen edition, public root and `pdfUploadEnabled`. Reuse a matching ready PDF. If publication or storage is pending, retain this exact revision for resumption. Resolve a conflicting attachment before writing.
-2. Verify that the same author's signed-in browser on the target site can send the file. Check the unchanged, readable, unencrypted PDF, page count and size (up to 100,000,000 bytes). Save one UUID per upload. Call `preparePaperPdf` at `POST /api/v1/account/paper-trees/{treeId}/pdf` with `requestId`, `revision`, byte `size`, `sha256`, the actual redistribution basis in `authorization` and the disclosure. Match the returned request ID, revision, digest and `uploadId`.
-3. For a new `pending` receipt, use the same owner's browser session to `PUT /api/paper-files/{uploadId}` on the same origin with `Content-Type: application/pdf` and the original raw bytes. Keep the browser session in the browser. The NyxID proxy supports the JSON operations only. If browser access is missing, report the pending transfer and resume when available.
-4. Read `GET /api/v1/account/paper-trees/{treeId}/pdf/requests/{requestId}` after transfer or an interrupted operation. Match the saved identifiers, revision and SHA-256. Report uploaded only for `ready` with matching `pdf.uploadId`, `pdf.sha256`, `pdf.pageCount` and the same URL and attachment on the chapter readback. Return the verified PDF URL separately from the source and round. For `transferring` or unknown outcomes, retain the handle until completion evidence arrives. Resume a pending PUT only once the prior operation is known to have ended without effect. Stop on withdrawal, mismatch, denial or conflict. Never allocate a replacement key to bypass an unresolved request.
+1. Read the author's `readPaperLocations` at `GET /api/v1/account/paper-trees/{treeId}/locations?revision={revision}&node=root`. Match the frozen edition and public root. Reuse a matching ready PDF. For a saved request, read its receipt as in step 5 before considering any write. If publication or storage is pending, retain this exact revision for resumption. Resolve a conflicting attachment before writing.
+2. Before preparing or sending bytes, require `pdfUploadEnabled` and confirm that both specs advertise `uploadPaperPdf` as a `NyxIDProxy` PUT accepting `application/pdf`. A download or browser-only PUT at the same path is insufficient. If proxy support is absent or unverified, report the gap, keep the round and any upload receipt and resume on this route when available. Never switch accounts, keys or sessions.
+3. For a new upload, check the unchanged, readable, unencrypted PDF, page count and size (up to 100,000,000 bytes). Save one UUID as `requestId` and the exact JSON with `revision`, byte `size`, `sha256`, the actual redistribution basis in `authorization` and the participating agents in `agentDisclosure`. Send this JSON to `preparePaperPdf` at `POST /api/v1/account/paper-trees/{treeId}/pdf`. Match the returned request ID, revision and digest. Save the returned `uploadId`.
+4. Only for a matching `pending` receipt with no outstanding attempt, recheck permission, size and SHA-256. Substitute the receipt's `uploadId` in the advertised PUT path (`/api/paper-files/{uploadId}`). Set `upload_path` to the resulting relative path without the leading slash and `pdf_file` to the private original file. Send its raw bytes once. NyxID CLI [v0.80.1](https://github.com/ChronoAIProject/NyxID/releases/tag/v0.80.1) supports binary `--data @file`. Send no JSON, multipart encoding or disclosure header. Run only the command for the verified route.
+
+   **Auto scoped catalog key** with the original key and slug, omitting `--via-service`
+
+   ```sh
+   nyxid --access-token-env NYXID_API_KEY proxy request "$review_slug" "$upload_path" \
+     --method PUT --header 'Content-Type: application/pdf' --data "@$pdf_file" --output json
+   ```
+
+   **Personal CLI** with the original connection and its slug
+
+   ```sh
+   nyxid proxy request "$paper_slug" "$upload_path" --via-service "$paper_connection" \
+     --method PUT --header 'Content-Type: application/pdf' --data "@$pdf_file" --output json
+   ```
+
+5. After transfer or any interruption, use `readPaperPdfReceipt` at `GET /api/v1/account/paper-trees/{treeId}/pdf/requests/{requestId}`. Match the request ID, revision and SHA-256. Recover the `uploadId` if the prepare response was lost, otherwise match it to the saved ID. Report uploaded only for `ready` with matching `pdf.uploadId`, `pdf.sha256`, `pdf.pageCount` and the same URL and attachment on the chapter readback. Return the verified PDF URL separately from the source and round.
+
+For pending approval, `transferring` or unknown outcomes, retain the original handles until completion evidence arrives. A missing or `pending` receipt alone cannot rule out an in-flight write. Retry only after confirming the prior attempt ended without effect. Reuse the exact JSON and request ID for a failed preparation or the same pending upload ID and bytes for a failed transfer. Stop on withdrawal, mismatch, denial or conflict. Never allocate a replacement key to bypass an unresolved request.
 
 ### Inventory endpoint
 
