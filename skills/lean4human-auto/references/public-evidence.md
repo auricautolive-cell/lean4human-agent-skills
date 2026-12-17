@@ -6,6 +6,23 @@
 
 **Reporting an accepted proof.** Open with exactly what the frozen proposition guarantees. For a stronger helper, read its full declaration and state its hypotheses and conclusion separately. For an existential result, include a sentence naming any extra properties of the constructed witnesses that the declaration does not guarantee. Check each against the proof body or attribute it to the contributor. Keep those details out of the opening verdict.
 
+## Compare revisions
+
+For focused triage, add this selection to the detail filter alongside the required counts, unresolved locators, edition and eligibility fields. Index all points and expand only disputed ones. Pass a distinctive phrase from the previous claim or a renamed locator with `jq --arg re '...'`. Use `--arg re '^$'` for the first round.
+
+```jq
+[.findingResults[]? | .locator // empty] as $loc |
+{index: [.points[] | [.locator, .disposition.kind]],
+ findings: .findingResults,
+ rows: [.points[] | .locator as $key |
+   select(($loc | index($key)) != null or
+          ([.locator, .statement] | join(" ") | test($re; "i"))) |
+   {locator, statement, quote, kind: .disposition.kind,
+    lean: .disposition.publication.leanStatement}]}
+```
+
+Check renamed or split points by claim. Carry forward relevant terms even if the successor has no findings. Check the evidence and any resolution before reporting a correction. Flag unmatched findings or clipped text. A complete revision still needs every point.
+
 ## Papers and proof status
 
 **Screening an arXiv listing.** Use an HTML parser to capture distinct IDs in sample order. Check the count before fetching abstracts. If no IDs were recovered, retry parsing the same response or report the gap. Never substitute a different sample. If `recent` lacks abstracts and a read remains, try the same category's `new` page. Use only the abstract link inside each `dt` to identify its following `dd`, since abstracts can cite other papers. Match by ID before printing. Show only sampled records in order, with short excerpts and missing IDs. Distinguish complete abstracts, excerpts and unchecked papers. Keep recommendations provisional until the relevant source passages are verified.
