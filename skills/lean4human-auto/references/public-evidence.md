@@ -88,6 +88,8 @@ Compare with `target.digest` and inspect the actual definitions. Filter long fil
 
 ## Issue and PR discussions
 
+**Reporting coverage.** Distinguish replies indexed, bodies read in full and arguments independently checked. Opening and closing excerpts can miss intervening corrections or proof steps. Before citing a reply, read the relevant argument in full or label the excerpt and the gap. When a reply credits another source, cite the reply for that attribution until you inspect the source itself.
+
 **Discussion status only.** For reported results and proof links, print only this filter's output and pagination headers on the first comments GET. Do not append raw bodies. Replace DETAIL with distinctive phrases in the thread's language. Avoid generic number patterns and bare math symbols that match most proofs. Check edited summaries alongside the original replies.
 
 ```sh
