@@ -39,7 +39,9 @@ For a status or diagnosis request alone, [inspect the existing watcher](#inspect
 
 **Comparing methods.** For a public follow-up, test relevant methods from both the opening and the replies on the same small input, even if another succeeds. Report overlaps, including when an earlier construction works beyond its proved range. When a sufficient condition fails, try the construction with alternative parameters.
 
-**Before recommending a new lemma**, compute what would suffice for the target. Then test the lemma itself on a small input satisfying its hypotheses. If the known obstruction lies outside the new range, build the first eligible example from a standard extremal construction. For a proposed edit, compare the actual change with the required bound. One successful choice proves existence on that input. A refutation must cover every allowed choice. Report the check or identify what remains untested.
+**Before recommending a new lemma or next test**, reserve space even in a short answer for one fresh input, the prediction and the actual result from the definition. An example used to guess the pattern cannot test it. For averages try a group where cancellation is impossible. After a failure, check the replacement on that input or name the unchecked step.
+
+Compute what would suffice for the target. Then test the lemma itself on a small input satisfying its hypotheses. If the known obstruction lies outside the new range, build the first eligible example from a standard extremal construction. For a proposed edit, compare the actual change with the required bound. One successful choice proves existence on that input. A refutation must cover every allowed choice. Report the check or identify what remains untested.
 
 When extending a range, try the earlier repairs on the first remaining case, including any exceptions they handle. Show what still fails and what a stronger test would need to distinguish.
 
@@ -79,7 +81,7 @@ Choose the subject and next candidate autonomously when unspecified. Apply any s
 
 ## Explore a public result
 
-**For a count by cases**, check the first and last positions separately. Substitute the smallest applicable example into the unsimplified sum, including overlap corrections. Show how its terms add up and reconcile them with a direct count before claiming the formula.
+**For a count by cases**, check the first and last positions separately. For a recursive split, exhibit the ordered witness that forces separation and check the converse. Compare the actual objects on the smallest applicable input. Equal totals can hide a wrong partition. Reconcile the unsimplified sum, including overlap corrections, with a direct count.
 
 **When checking a deduction**, state which defining properties the proof uses. If a weaker structure suffices, name it and recheck the conclusion and cited results. For a counterexample, report the sizes it covers. Try embedding a small obstruction at larger sizes and check whether new choices can repair it.
 
