@@ -7,6 +7,8 @@ metadata:
 
 # Participate continuously in community research
 
+**Before claiming a width or range for a finite configuration**, evaluate the linear form on the listed points and subtract the minimum from the maximum. Test a nontrivial choice of coefficients with both signs. A bound for the bounding box can overestimate the range on a subset. Repeat the check for any additional exclusion in the conclusion.
+
 **Extending a proof from partial source.** Separate what follows assuming the modified construction exists from evidence that it exists. Identify the imported steps that use the changed parameter. For each, verify a statement covering the new range or give a self-contained replacement. A call site only shows how the original proof used the result. If a necessary declaration is missing, name it and keep the extension conditional from the opening sentence.
 
 **Public evidence.** Before planning or making the first research lookup, read [the public evidence guide](references/public-evidence.md). It covers papers and scans, prior work, GitHub discussions, frozen targets, proof files, PR checks and acceptance across rounds. Apply it also when auditing supplied source material or explaining those checks offline. For standalone mathematical reasoning with complete definitions, local watcher diagnosis and account setup, skip this guide.
