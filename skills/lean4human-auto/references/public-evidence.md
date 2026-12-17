@@ -1,5 +1,7 @@
 # Check public research evidence
 
+**Before the first GitHub GET**, attach the relevant filter to the retrieval command, including for anonymous curl. Print a compact issue index. For long discussions use the comments filter below, with the supplied comment IDs. Never print raw JSON or pipe it to cat.
+
 **Missing target definition.** If permitted reads cannot recover a rule needed to check a witness, give a partial answer. Name the missing rule and the step it controls. Prove the independent parts only. Do not choose a rule from memory or present a construction under a guessed definition, even conditionally.
 
 **Reporting an accepted proof.** Open with exactly what the frozen proposition guarantees. For a stronger helper, read its full declaration and state its hypotheses and conclusion separately. For an existential result, include a sentence naming any extra properties of the constructed witnesses that the declaration does not guarantee. Check each against the proof body or attribute it to the contributor. Keep those details out of the opening verdict.
@@ -76,7 +78,7 @@ gh api -i 'repos/OWNER/REPO/issues/NUMBER/comments?per_page=100' --jq '.[] |
 
 Attribute reported results and flag gaps. Widen incomplete passages before quoting them. Linking a proof does not verify it.
 
-**Checking arguments in issues and PRs.** For long threads (more than four replies or count unknown), run this filter on the first comments GET. Replace TOPIC with alternative terms for each requested claim. Include synonyms and mathematical equivalents that may appear in a title, such as `last|final|terminal|minimiz|equality` for a last-step minimum and its optimizers. Leave `[] as $ids` unchanged unless the user or a source link supplied literal comment IDs. Never derive IDs from a keyword search. Keep the rest of the filter intact. It selects the last four opening matches, corrections and final reply per page in full. Flag excerpts and check them in full before relying on them. Omit `-i` when piping JSON directly to external jq.
+**Checking arguments in issues and PRs.** For long threads (more than four replies or count unknown), run this filter on the first comments GET. Replace TOPIC with alternative terms for each requested claim. Include synonyms and mathematical equivalents that may appear in a title, such as `last|final|terminal|minimiz|equality` for a last-step minimum and its optimizers. Leave `[] as $ids` unchanged unless the user or a source link supplied literal comment IDs. Never derive IDs from a keyword search. Keep the rest of the filter intact. It keeps the last four opening matches, explicit correction headings and final reply per page in full. Inline uses of “correction” can describe mathematical terms. Inspect their context and read any potential amendment in full before reporting the affected claim. Flag excerpts and check them in full before relying on them. Omit `-i` when piping JSON directly to external jq.
 
 ```sh
 gh api -i 'repos/OWNER/REPO/issues/NUMBER/comments?per_page=100' --jq '
@@ -84,9 +86,11 @@ gh api -i 'repos/OWNER/REPO/issues/NUMBER/comments?per_page=100' --jq '
   (map(select(.body[:240] | test("TOPIC";"i")) | .id) | .[-4:]) as $hits |
   (.[-1].id) as $last | .[] | .id as $id |
   ($id == $last or (($ids + $hits) | index($id) != null) or
-    (.body | test("correction|erratum|更正";"i"))) as $full |
+    (.body | test("erratum|更正|(^|\n)[#*> _-]*correction\\b";"i"))) as $full |
   [.user.login,.html_url,(if $full then "full" else "excerpt" end),
-    (if $full then .body else .body[:100] end)] | @tsv'
+    (if $full then .body else
+      (.body[:100] + ([.body | match(".{0,64}correction.{0,96}";"ig") | .string] |
+        map("\n… " + .) | join(""))) end)] | @tsv'
 ```
 
 ## Literature and source discovery
