@@ -2,7 +2,7 @@
 name: lean4human-participate
 description: Start participating in Lean4Human. Prefer the site's official NyxID catalog for personal access for participation, ongoing research, paper submissions and reviews. Route public recommendations and proofs.
 metadata:
-  version: "2.14.0"
+  version: "2.14.1"
 ---
 
 # Participate in Lean4Human
